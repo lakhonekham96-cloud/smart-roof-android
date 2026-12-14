@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
+      - boq-user-photos.json
       - .github/workflows/build-apk.yml
 permissions:
   contents: read
@@ -410,6 +411,25 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle -p project assembleDebug lintDebug testDebugUnitTest
+      - name: Verify embedded user photos
+        run: |
+          python - <<'PY'
+          import json, zipfile, base64, hashlib
+          from pathlib import Path
+          expected=json.loads(Path("boq-user-photos.json").read_text())
+          assert len(expected)==15
+          with zipfile.ZipFile("project/app/build/outputs/apk/debug/app-debug.apk") as z:
+            actual=json.loads(z.read("assets/reference-photos.json"))
+            html=z.read("assets/index.html").decode()
+            for k,v in expected.items():
+              assert actual[k]==v,k
+              raw=base64.b64decode(v["src"].split(",",1)[1],validate=True)
+              assert raw.startswith(bytes.fromhex("ffd8ff")),k
+              assert v["src"] in html,k
+              assert v["license"],k
+              print(k,hashlib.sha256(raw).hexdigest(),v["license"])
+          print("15 embedded references verified; redistribution rights not certified")
+          PY
       - name: Verify APK signature
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose project/app/build/outputs/apk/debug/app-debug.apk
