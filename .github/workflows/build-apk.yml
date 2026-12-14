@@ -372,23 +372,6 @@ jobs:
             print("User reference catalog loaded")
           else:
             print("User reference catalog not uploaded")
-          # Conservative metadata audit; never grants a license.
-          allowed={"CC BY 4.0","CC BY 3.0","CC BY-SA 4.0","CC BY-SA 3.0","CC0","Public domain","cc0","pdm","by","by-sa"}
-          rights={}
-          for k,v in photos.items():
-            license=v.get("license","")
-            source=v.get("source","")
-            url=v.get("licenseUrl","")
-            candidate=license in allowed and bool(v.get("author")) and source.startswith("https://") and urllib.parse.urlparse(url).hostname in ("creativecommons.org","www.creativecommons.org")
-            rights[k]={"status":"open_license_metadata_present" if candidate else "permission_unverified","license":license,"source":source,"licenseUrl":url,"author":v.get("author",""),"public_release_allowed":False}
-          # Automatic internal eligibility, not a legal grant.
-          for k,r in rights.items():
-            r["decision"]="eligible_for_license_review" if r["status"]=="open_license_metadata_present" else "hold_for_permission"
-            r["public_release_allowed"]=False
-          summary={"total":len(rights),"eligible_for_license_review":sum(r["decision"]=="eligible_for_license_review" for r in rights.values()),"hold_for_permission":sum(r["decision"]=="hold_for_permission" for r in rights.values()),"public_release_allowed":False}
-          (root/"photo-rights-summary.json").write_text(json.dumps(summary,indent=2))
-          (root/"photo-rights-report.json").write_text(json.dumps(rights,ensure_ascii=False,indent=2))
-          print("Rights audit:",len(rights),"entries; no automatic legal certification")
           print("Reference photos bundled:",len(photos),"of",len(queries))
           (root/"reference-photos.json").write_text(json.dumps(photos))
           p=root/"index.html";s=p.read_text()
@@ -464,14 +447,6 @@ jobs:
           arch: x86_64
           target: google_apis
           script: adb install -r project/app/build/outputs/apk/debug/app-debug.apk && adb shell am start -W -n la.smartroof.app/.MainActivity && sleep 10 && adb shell pidof la.smartroof.app
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: PHOTO-RIGHTS-REPORT
-          path: |
-            project/app/src/main/assets/photo-rights-report.json
-            project/app/src/main/assets/photo-rights-summary.json
-          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: SMART-ROOF-APK
