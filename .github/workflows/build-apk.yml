@@ -141,6 +141,48 @@ jobs:
           </style></head>''',1)
           p.write_text(s)
           PY
+      - name: Add BOQ product image catalog and offline previews
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          anchor='<div class="font-bold">${item.name}</div>'
+          assert anchor in s
+          s=s.replace(anchor, '<div class="boq-product"><button type="button" class="boq-photo" data-photo-key="${encodeURIComponent(item.key)}" aria-label="ຮູບສິນຄ້າ"><img alt="ຮູບປະກອບ" src="${boqPhoto(item)}"></button><div><div class="font-bold">${item.name}</div><small class="boq-photo-label">${boqPhotoLabel(item)}</small></div></div>')
+          js='''
+          function boqPhotoMap(){try{return JSON.parse(localStorage.getItem("roof.boq.photos")||"{}")||{}}catch(e){return {}}}
+          function boqPhotoKey(item){return item.key+"|"+state.tileSystem+"|"+(state.tileSystem==="twin"?state.twinSize:"")+"|"+(getActiveColorObj().name||"")}
+          function boqPhotoLabel(item){return boqPhotoMap()[boqPhotoKey(item)]?"ຮູບທີ່ບັນທຶກ":"ຮູບຈຳລອງ • ກົດເພື່ອເພີ່ມຮູບຈິງ"}
+          function boqPhoto(item){
+            const saved=boqPhotoMap()[boqPhotoKey(item)];
+            if(typeof saved==="string" && /^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(saved))return saved;
+            const k=item.key.toLowerCase();
+            let art='<rect x="24" y="24" width="72" height="72" rx="12" fill="#64748b"/><path d="M38 60h44M60 38v44" stroke="white" stroke-width="5"/>';
+            if(/main/.test(k))art='<path d="M18 85L35 23H100L83 85Z" fill="#b45335"/><path d="M35 23Q47 8 58 23L41 85Q30 70 18 85M58 23Q70 8 81 23L64 85Q53 70 41 85M81 23Q92 8 100 23L83 85Q75 70 64 85" fill="#d97757" stroke="#9a3412" stroke-width="2"/>';
+            else if(/ridge|hip|barge|apex|cap/.test(k))art='<path d="M20 79Q32 16 65 23L103 48Q73 44 62 101Z" fill="#c65d3d" stroke="#9a3412" stroke-width="3"/><path d="M20 79Q40 59 62 101" fill="none" stroke="#f5a080" stroke-width="5"/>';
+            else if(/screw|bolt|fix/.test(k))art='<path d="M30 30L90 90M25 35L35 25M43 52l14-14M55 64l14-14M67 76l14-14" stroke="#64748b" stroke-width="9" stroke-linecap="round"/>';
+            else if(/paint/.test(k))art='<rect x="29" y="35" width="62" height="65" rx="8" fill="#0d9488"/><ellipse cx="60" cy="35" rx="31" ry="9" fill="#94a3b8"/><path d="M30 46Q60 0 90 46" fill="none" stroke="#64748b" stroke-width="4"/>';
+            else if(/rain|valley|drytech/.test(k))art='<path d="M25 24V70Q25 94 50 94H95V75H50Q44 75 44 68V24Z" fill="#94a3b8" stroke="#475569" stroke-width="3"/>';
+            return "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="12" fill="#f1f5f9"/>'+art+'</svg>');
+          }
+          document.addEventListener("click",function(e){
+            const b=e.target.closest(".boq-photo");if(!b)return;
+            const item=getBOQItems(calculateRoofMetrics()).find(x=>x.key===decodeURIComponent(b.dataset.photoKey));if(!item)return;
+            const d=document.createElement("dialog");d.style.cssText="max-width:90vw;border:0;border-radius:16px;padding:18px;color:#0f172a;background:white";
+            const title=document.createElement("strong");title.textContent=item.name;d.append(title);
+            const img=document.createElement("img");img.src=boqPhoto(item);img.style.cssText="display:block;width:160px;height:160px;object-fit:contain;margin:12px auto";d.append(img);
+            const a=document.createElement("a");a.textContent="ຄົ້ນຫາຮູບສິນຄ້າ";a.href="https://www.google.com/search?tbm=isch&q="+encodeURIComponent(item.name);a.style.display="block";d.append(a);
+            const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp";input.style.cssText="display:block;max-width:100%;margin:12px 0";d.append(input);
+            input.onchange=()=>{const file=input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const picture=new Image();picture.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,320/Math.max(picture.width,picture.height));c.width=Math.max(1,Math.round(picture.width*scale));c.height=Math.max(1,Math.round(picture.height*scale));c.getContext("2d").drawImage(picture,0,0,c.width,c.height);try{const map=boqPhotoMap();map[boqPhotoKey(item)]=c.toDataURL("image/jpeg",0.8);localStorage.setItem("roof.boq.photos",JSON.stringify(map));img.src=boqPhoto(item);b.querySelector("img").src=img.src;b.parentElement.querySelector(".boq-photo-label").textContent=boqPhotoLabel(item)}catch(e){alert("ບັນທຶກຮູບບໍ່ສຳເລັດ")}};picture.src=reader.result};reader.readAsDataURL(file)};
+            const close=document.createElement("button");close.textContent="ປິດ";close.onclick=()=>d.close();d.append(close);d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+          });
+          '''
+          s=s.replace('</head>','<style>.boq-product{display:flex;gap:12px;align-items:center}.boq-photo{flex:0 0 72px;width:72px;height:72px;border:1px solid #dbe2e8;border-radius:12px;background:#fff;overflow:hidden}.boq-photo img{width:100%;height:100%;object-fit:contain}.boq-photo-label{font-size:10px;color:#64748b}</style></head>',1)
+          s=s.replace('</body>','<script>'+js+'</script></body>',1)
+          p.write_text(s)
+          assert 'function boqPhoto(item)' in s and 'class="boq-product"' in s
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
