@@ -42,6 +42,41 @@ jobs:
           a.set('{'+ns+'}roundIcon','@drawable/smart_roof_icon')
           t.write(p,encoding='utf-8',xml_declaration=True)
           PY
+      - name: Improve Android API settings and offline startup
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/java/la/smartroof/app/MainActivity.java')
+          s=p.read_text()
+          s=s.replace('setup.setText("Serper API / Settings")','setup.setText("ຕັ້ງຄ່າ API • Serper")')
+          s=s.replace('if(key.isEmpty())configure();','')
+          a=s.index(' void configure()')
+          b=s.index(' WebResourceResponse json',a)
+          s=s[:a]+''' void configure(){
+            EditText input=new EditText(this);
+            input.setSingleLine();input.setInputType(129);
+            input.setHint(key.isEmpty()?"API Key":"••••••••");
+            new AlertDialog.Builder(this).setTitle("ຕັ້ງຄ່າ Serper API")
+            .setMessage(key.isEmpty()?"ປ້ອນ Key ຄັ້ງດຽວ ຫຼື ໃຊ້ແອັບແບບ Offline. ການຄົ້ນຫາອາດໃຊ້ເຄຣດິດ.":"ມີ Key ບັນທຶກແລ້ວ. ປ້ອນໃໝ່ສະເພາະເມື່ອຕ້ອງການປ່ຽນ.")
+            .setView(input).setPositiveButton("ບັນທຶກ",(d,w)->{
+              String k=input.getText().toString().trim();
+              if(k.isEmpty())return;
+              key=k;prefs.edit().putString("key",key).apply();
+              Toast.makeText(this,"ບັນທຶກແລ້ວ",Toast.LENGTH_SHORT).show();
+              web.evaluateJavascript("window.dispatchEvent(new Event('online'))",null);
+            }).setNegativeButton("ປິດ",null).setNeutralButton("ທົດສອບ API",(d,w)->{
+              new Thread(()->{String msg;try{JSONObject r=search("TOA paint catalog");msg=r.optBoolean("cached")?"ມີຂໍ້ມູນເກົ່າ; ຍັງບໍ່ຢືນຢັນ Internet":"ເຊື່ອມຕໍ່ API ສຳເລັດ";}catch(Exception e){msg="ກວດ Key, Internet ແລະ ເຄຣດິດ";}final String m=msg;runOnUiThread(()->Toast.makeText(this,m,Toast.LENGTH_LONG).show());}).start();
+            }).show();
+          }
+          '''+s[b:]
+          p.write_text(s)
+          p=Path('project/app/build.gradle')
+          s=p.read_text().replace('versionCode 66','versionCode 67').replace("versionName '6.6'","versionName '6.7'")
+          p.write_text(s)
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
+          p.write_text(s)
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
