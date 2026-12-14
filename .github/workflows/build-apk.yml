@@ -17,6 +17,31 @@ jobs:
           test -f SMART_ROOF_ANDROID_SOURCE.zip
           mkdir project
           unzip -q SMART_ROOF_ANDROID_SOURCE.zip -d project
+      - name: Add SMART ROOF launcher icon
+        run: |
+          mkdir -p project/app/src/main/res/drawable
+          cat > project/app/src/main/res/drawable/smart_roof_icon.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#10263B" android:pathData="M0,0H108V108H0Z"/>
+            <path android:fillColor="#14B8A6" android:pathData="M15,51L54,19L94,51L80,57L54,36L28,57Z"/>
+            <path android:fillColor="#087F83" android:pathData="M54,19L94,51L80,57L54,36Z"/>
+            <path android:fillColor="#F4F7FA" android:pathData="M29,58L54,39L79,58V84H29Z"/>
+            <path android:fillColor="#D5A84C" android:pathData="M15,51L54,19L94,51L91,55L54,25L18,55Z"/>
+            <path android:fillColor="#10263B" android:pathData="M47,65H61V84H47ZM34,62H43V72H34ZM65,62H74V72H65Z"/>
+            <path android:fillColor="#D5A84C" android:pathData="M25,89H83V93H25Z"/>
+          </vector>
+          EOF
+          python - <<'PY'
+          import xml.etree.ElementTree as E
+          p='project/app/src/main/AndroidManifest.xml'
+          ns='http://schemas.android.com/apk/res/android'
+          E.register_namespace('android',ns)
+          t=E.parse(p)
+          a=t.getroot().find('application')
+          a.set('{'+ns+'}icon','@drawable/smart_roof_icon')
+          a.set('{'+ns+'}roundIcon','@drawable/smart_roof_icon')
+          t.write(p,encoding='utf-8',xml_declaration=True)
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
