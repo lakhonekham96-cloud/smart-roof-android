@@ -243,6 +243,65 @@ jobs:
           </style></head>''',1)
           p.write_text(s)
           PY
+      - name: Discover product photo candidates and bundle source index
+        env:
+          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request, datetime
+          from pathlib import Path
+          queries = {
+            "cpac":"SCG CPAC Monier concrete roof tile product",
+            "twin120":"SCG double wave roof sheet 50 120",
+            "twin150":"SCG double wave roof sheet 50 150",
+            "ridge":"SCG CPAC ridge cap",
+            "hip":"SCG CPAC hip cap",
+            "verge":"SCG CPAC left right verge cap",
+            "junction":"SCG CPAC three way junction cap",
+            "drytech":"SCG Drytech roof kit",
+            "screw":"SCG roofing screw washer",
+            "gutter":"SCG rain gutter",
+            "pipe":"PVC downpipe elbow connector bracket",
+            **{b:b+" paint bucket official product color catalog" for b in ["TOA","JOTUN","BEGER","U90","DENZO"]}
+          }
+          key=os.environ.get("SERPER_API_KEY","")
+          result={}
+          for name,q in queries.items():
+            entry={"query":q,"status":"missing_api_key","candidates":[]}
+            if key:
+              try:
+                req=urllib.request.Request("https://google.serper.dev/images",data=json.dumps({"q":q,"gl":"th","num":5}).encode(),headers={"X-API-KEY":key,"Content-Type":"application/json"})
+                with urllib.request.urlopen(req,timeout=15) as response:
+                  data=json.load(response)
+                entry["candidates"]=[{k:x.get(k) for k in ("title","link","imageUrl","source")} for x in data.get("images",[])[:5] if str(x.get("link","")).startswith("https://")]
+                entry["status"]="unverified_candidates"
+              except Exception as e:
+                entry["status"]="request_failed"
+            result[name]=entry
+          p=Path("project/app/src/main/assets/index.html")
+          s=p.read_text()
+          payload=json.dumps(result,ensure_ascii=True).replace("<","\\u003c")
+          js=r'''
+          (function(){
+          const index=CATALOG_PAYLOAD;
+          const original=window.boqPhotoLabel;
+          document.addEventListener("click",function(e){
+            const b=e.target.closest(".boq-photo");if(!b)return;
+            const k=decodeURIComponent(b.dataset.photoKey||"").toLowerCase();
+            const category=/main/.test(k)?(state.tileSystem==="twin"?"twin"+state.twinSize:"cpac"):/apex|junction/.test(k)?"junction":/ridge/.test(k)?"ridge":/hip/.test(k)?"hip":/barge|verge/.test(k)?"verge":/drytech/.test(k)?"drytech":/screw|bolt|fix/.test(k)?"screw":/gutter|rain/.test(k)?"gutter":/pipe/.test(k)?"pipe":null;
+            const d=document.querySelector("dialog[open]");if(!d||!category)return;
+            const entry=index[category];if(!entry)return;
+            const section=document.createElement("section");
+            const label=document.createElement("p");label.textContent="Internet: "+entry.status+" • ຮູບຍັງບໍ່ຢືນຢັນ SKU ຫຼື ສິດນຳໃຊ້";section.append(label);
+            for(const c of entry.candidates){const a=document.createElement("a");a.href=c.link;a.textContent=c.title||c.source||"Source";a.style.display="block";section.append(a)}
+            d.append(section);
+          });
+          })();
+          '''
+          assert "</body>" in s
+          p.write_text(s.replace("</body>","<script>"+js.replace("CATALOG_PAYLOAD",payload)+"</script></body>",1))
+          Path("project/app/src/main/assets/product-source-index.json").write_text(json.dumps(result,ensure_ascii=False))
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
