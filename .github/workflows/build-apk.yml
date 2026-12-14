@@ -363,6 +363,14 @@ jobs:
                 photos[k]={"src":"data:"+mime+";base64,"+base64.b64encode(raw).decode(),"title":page["title"],"author":clean(val("Artist")),"license":license,"licenseUrl":val("LicenseUrl"),"source":i["descriptionurl"]}
                 break
             except Exception as e: print(k,type(e).__name__)
+          supplied=Path("boq-user-photos.json")
+          if supplied.is_file():
+            for k,v in json.loads(supplied.read_text()).items():
+              if re.fullmatch(r"[a-z_]+",k) and re.fullmatch(r"data:image/jpeg;base64,[A-Za-z0-9+/=]+",v.get("src","")):
+                photos[k]=v
+            print("User reference catalog loaded")
+          else:
+            print("User reference catalog not uploaded")
           print("Reference photos bundled:",len(photos),"of",len(queries))
           (root/"reference-photos.json").write_text(json.dumps(photos))
           p=root/"index.html";s=p.read_text()
@@ -371,7 +379,8 @@ jobs:
           function referencePhoto(item){
             const k=item.key.toLowerCase();
             const cat=/main/.test(k)?(state.tileSystem==="twin"?"twin":"cpac"):/apex|junction/.test(k)?"junction":/ridge/.test(k)?"ridge":/hip/.test(k)?"hip":/barge|verge/.test(k)?"verge":/screw|bolt|fix/.test(k)?"screw":/gutter|rain/.test(k)?"gutter":/pipe/.test(k)?"pipe":/paint/.test(k)?"paint":/valley/.test(k)?"valley":null;
-            return referencePhotos[cat];
+            const variant=state.tileSystem==="twin"?cat+"_twin":cat;
+            return referencePhotos[/elbow|coupling|fitting|connector/.test(k)?"fitting":/waterproof|roofseal/.test(k)?"waterproof":variant]||referencePhotos[cat];
           }
           '''
           payload=json.dumps(photos,ensure_ascii=True).replace("<","\\u003c")
