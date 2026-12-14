@@ -5,13 +5,13 @@ on:
     paths:
       - '.github/workflows/boq-photo-discovery.yml'
   schedule:
-    - cron: '23 2 * * 1'
+    - cron: '23 */6 * * *'
 permissions:
   contents: read
 jobs:
   discover:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Discover reference candidates with provenance
@@ -27,6 +27,7 @@ jobs:
             with urllib.request.urlopen(req,timeout=15) as r:
               return json.loads(r.read(4000000))
           report={}
+          extra_terms={'twin':['corrugated cement roofing','fibre cement roofing sheets','กระเบื้องลอนคู่'],'junction':['three way ridge fitting','roof ridge intersection','ครอบสามทาง'],'screw':['self drilling screw','roof fastener','สกรูหลังคา'],'gutter':['rainwater gutter','PVC gutter','รางน้ำฝน'],'fitting':['pipe elbow','plastic plumbing fittings','ข้อต่อพีวีซี'],'drytech':['dry ridge system','ridge roll roofing','ชุดครอบแห้ง']}
           rejected_words=('broken','damaged','rusted','scrap','asbestos','illustration','drawing','logo')
           for key,q in queries.items():
             entry={"query":q,"candidates":[],"errors":[]}
@@ -60,6 +61,23 @@ jobs:
                 except Exception as e: entry["errors"].append("Serper: "+type(e).__name__)
             else: entry["errors"].append("Serper: missing_api_key")
             entry["external_candidates"]=list({x["image_url"]:x for x in external}.values())
+            if key in extra_terms:
+              for term in extra_terms[key]:
+                try:
+                  params={"q":term,"page_size":20,"license":"cc0,pdm,by,by-sa"}
+                  for i in get("https://api.openverse.org/v1/images/?"+urllib.parse.urlencode(params)).get("results",[]):
+                    if i.get("license") not in ("cc0","pdm","by","by-sa") or not all(i.get(k) for k in ("creator","license_url","foreign_landing_url","url")): continue
+                    entry["candidates"].append({"provider":"Openverse","title":i.get("title"),"author":i["creator"],"license":i["license"],"license_url":i["license_url"],"source":i["foreign_landing_url"],"image_url":i["url"],"status":"requires_source_and_visual_review"})
+                except Exception as e: entry["errors"].append("Openverse alternate: "+type(e).__name__)
+                try:
+                  params={"action":"query","generator":"search","gsrsearch":term+" filetype:bitmap","gsrnamespace":6,"gsrlimit":15,"prop":"imageinfo","iiprop":"url|extmetadata","format":"json"}
+                  for p in get("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params)).get("query",{}).get("pages",{}).values():
+                    i=p["imageinfo"][0]; m=i.get("extmetadata",{})
+                    val=lambda k:m.get(k,{}).get("value","")
+                    if val("LicenseShortName") not in ("CC0","Public domain","CC BY 4.0","CC BY 3.0","CC BY-SA 4.0","CC BY-SA 3.0") or not val("Artist") or not i.get("descriptionurl"): continue
+                    entry["candidates"].append({"provider":"Wikimedia Commons","title":p["title"],"author":val("Artist"),"license":val("LicenseShortName"),"license_url":val("LicenseUrl"),"source":i["descriptionurl"],"image_url":i["url"],"status":"requires_source_and_visual_review"})
+                except Exception as e: entry["errors"].append("Commons alternate: "+type(e).__name__)
+                time.sleep(1)
             seen=set()
             filtered=[]
             for candidate in entry["candidates"]:
