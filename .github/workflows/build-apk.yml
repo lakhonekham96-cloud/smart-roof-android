@@ -381,6 +381,12 @@ jobs:
             url=v.get("licenseUrl","")
             candidate=license in allowed and bool(v.get("author")) and source.startswith("https://") and urllib.parse.urlparse(url).hostname in ("creativecommons.org","www.creativecommons.org")
             rights[k]={"status":"open_license_metadata_present" if candidate else "permission_unverified","license":license,"source":source,"licenseUrl":url,"author":v.get("author",""),"public_release_allowed":False}
+          # Automatic internal eligibility, not a legal grant.
+          for k,r in rights.items():
+            r["decision"]="eligible_for_license_review" if r["status"]=="open_license_metadata_present" else "hold_for_permission"
+            r["public_release_allowed"]=False
+          summary={"total":len(rights),"eligible_for_license_review":sum(r["decision"]=="eligible_for_license_review" for r in rights.values()),"hold_for_permission":sum(r["decision"]=="hold_for_permission" for r in rights.values()),"public_release_allowed":False}
+          (root/"photo-rights-summary.json").write_text(json.dumps(summary,indent=2))
           (root/"photo-rights-report.json").write_text(json.dumps(rights,ensure_ascii=False,indent=2))
           print("Rights audit:",len(rights),"entries; no automatic legal certification")
           print("Reference photos bundled:",len(photos),"of",len(queries))
@@ -462,7 +468,9 @@ jobs:
         if: always()
         with:
           name: PHOTO-RIGHTS-REPORT
-          path: project/app/src/main/assets/photo-rights-report.json
+          path: |
+            project/app/src/main/assets/photo-rights-report.json
+            project/app/src/main/assets/photo-rights-summary.json
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
