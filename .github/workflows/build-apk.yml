@@ -323,7 +323,28 @@ jobs:
             with urllib.request.urlopen(req,timeout=12) as r:
               return r.read(limit+1)
           def clean(v): return html.unescape(re.sub("<[^>]+>","",v))
+          aliases={"twin":["corrugated roofing sheet","corrugated fibre cement","corrugated roof panel"],"ridge":["ridge tile","roof ridge cap"],"hip":["hip tile","hip ridge tile"],"verge":["verge tile","barge tile"],"junction":["three way ridge tile","roof ridge junction"],"screw":["roofing screw","self drilling screw washer"],"gutter":["rain gutter","roof gutter"],"pipe":["PVC elbow","PVC pipe fitting"],"valley":["roof valley flashing","metal roof valley"]}
           for k,q in queries.items():
+            for term in aliases.get(k,[q]):
+              try:
+                params={"q":term,"page_size":20,"license":"cc0,pdm,by,by-sa"}
+                data=json.loads(get("https://api.openverse.org/v1/images/?"+urllib.parse.urlencode(params),2000000))
+                for i in data.get("results",[]):
+                  if i.get("license") not in ("cc0","pdm","by","by-sa") or not i.get("creator") or not i.get("foreign_landing_url") or not i.get("license_url"): continue
+                  if i.get("category") not in (None,"photograph"): continue
+                  title=str(i.get("title",""))
+                  if not any(w in title.lower() for w in term.lower().split() if len(w)>3): continue
+                  url=i.get("thumbnail","")
+                  if urllib.parse.urlparse(url).hostname!="api.openverse.org": continue
+                  raw=get(url,500000)
+                  if len(raw)>500000: continue
+                  mime="image/jpeg" if raw.startswith(bytes.fromhex("ffd8ff")) else "image/png" if raw.startswith(bytes.fromhex("89504e470d0a1a0a")) else None
+                  if not mime: continue
+                  photos[k]={"src":"data:"+mime+";base64,"+base64.b64encode(raw).decode(),"title":title,"author":i["creator"],"license":i["license"],"licenseUrl":i["license_url"],"source":i["foreign_landing_url"]}
+                  break
+              except Exception as e: print(k,"Openverse",type(e).__name__)
+              if k in photos: break
+            if k in photos: continue
             try:
               params={"action":"query","generator":"search","gsrsearch":q+" filetype:bitmap","gsrnamespace":6,"gsrlimit":8,"prop":"imageinfo","iiprop":"url|extmetadata|mime","iiurlwidth":320,"format":"json"}
               data=json.loads(get("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params),2000000))
