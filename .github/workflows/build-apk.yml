@@ -252,118 +252,13 @@ jobs:
           </style></head>''',1)
           p.write_text(s)
           PY
-      - name: Discover product photo candidates and bundle source index
-        env:
-          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
-        run: |
-          python - <<'PY'
-          import json, os, urllib.request, datetime
-          from pathlib import Path
-          queries = {
-            "cpac":"SCG CPAC Monier concrete roof tile product",
-            "twin120":"SCG double wave roof sheet 50 120",
-            "twin150":"SCG double wave roof sheet 50 150",
-            "ridge":"SCG CPAC ridge cap",
-            "hip":"SCG CPAC hip cap",
-            "verge":"SCG CPAC left right verge cap",
-            "junction":"SCG CPAC three way junction cap",
-            "drytech":"SCG Drytech roof kit",
-            "screw":"SCG roofing screw washer",
-            "gutter":"SCG rain gutter",
-            "pipe":"PVC downpipe elbow connector bracket",
-            **{b:b+" paint bucket official product color catalog" for b in ["TOA","JOTUN","BEGER","U90","DENZO"]}
-          }
-          key=os.environ.get("SERPER_API_KEY","")
-          result={}
-          for name,q in queries.items():
-            entry={"query":q,"status":"missing_api_key","candidates":[]}
-            if key:
-              try:
-                req=urllib.request.Request("https://google.serper.dev/images",data=json.dumps({"q":q,"gl":"th","num":5}).encode(),headers={"X-API-KEY":key,"Content-Type":"application/json"})
-                with urllib.request.urlopen(req,timeout=15) as response:
-                  data=json.load(response)
-                entry["candidates"]=[{k:x.get(k) for k in ("title","link","imageUrl","source")} for x in data.get("images",[])[:5] if str(x.get("link","")).startswith("https://")]
-                entry["status"]="unverified_candidates"
-              except Exception as e:
-                entry["status"]="request_failed"
-            result[name]=entry
-          p=Path("project/app/src/main/assets/index.html")
-          s=p.read_text()
-          payload=json.dumps(result,ensure_ascii=True).replace("<","\\u003c")
-          js=r'''
-          (function(){
-          const index=CATALOG_PAYLOAD;
-          const original=window.boqPhotoLabel;
-          document.addEventListener("click",function(e){
-            const b=e.target.closest(".boq-photo");if(!b)return;
-            const k=decodeURIComponent(b.dataset.photoKey||"").toLowerCase();
-            const category=/main/.test(k)?(state.tileSystem==="twin"?"twin"+state.twinSize:"cpac"):/apex|junction/.test(k)?"junction":/ridge/.test(k)?"ridge":/hip/.test(k)?"hip":/barge|verge/.test(k)?"verge":/drytech/.test(k)?"drytech":/screw|bolt|fix/.test(k)?"screw":/gutter|rain/.test(k)?"gutter":/pipe/.test(k)?"pipe":null;
-            const d=document.querySelector("dialog[open]");if(!d||!category)return;
-            const entry=index[category];if(!entry)return;
-            const section=document.createElement("section");
-            const label=document.createElement("p");label.textContent="Internet: "+entry.status+" • ຮູບຍັງບໍ່ຢືນຢັນ SKU ຫຼື ສິດນຳໃຊ້";section.append(label);
-            for(const c of entry.candidates){const a=document.createElement("a");a.href=c.link;a.textContent=c.title||c.source||"Source";a.style.display="block";section.append(a)}
-            d.append(section);
-          });
-          })();
-          '''
-          assert "</body>" in s
-          p.write_text(s.replace("</body>","<script>"+js.replace("CATALOG_PAYLOAD",payload)+"</script></body>",1))
-          Path("project/app/src/main/assets/product-source-index.json").write_text(json.dumps(result,ensure_ascii=False))
-          PY
-      - name: Bundle open-license reference photographs without API key
+      - name: Bundle curated offline reference photographs
         run: |
           python - <<'PY'
           import json, urllib.request, urllib.parse, re, html, base64
           from pathlib import Path
           root=Path("project/app/src/main/assets")
-          queries={"cpac":"concrete roof tile","twin":"corrugated fibre cement roofing sheet","ridge":"ridge roof tile","hip":"hip roof tile","verge":"verge roof tile","junction":"roof junction tile","screw":"roofing screw","gutter":"rain gutter","pipe":"PVC pipe fitting","paint":"paint bucket","valley":"roof valley flashing"}
           photos={}
-          def get(url,limit):
-            req=urllib.request.Request(url,headers={"User-Agent":"SmartRoofCatalog/1.0 (https://github.com/lakhonekham96-cloud/smart-roof-android)"})
-            with urllib.request.urlopen(req,timeout=12) as r:
-              return r.read(limit+1)
-          def clean(v): return html.unescape(re.sub("<[^>]+>","",v))
-          aliases={"twin":["corrugated roofing sheet","corrugated fibre cement","corrugated roof panel"],"ridge":["ridge tile","roof ridge cap"],"hip":["hip tile","hip ridge tile"],"verge":["verge tile","barge tile"],"junction":["three way ridge tile","roof ridge junction"],"screw":["roofing screw","self drilling screw washer"],"gutter":["rain gutter","roof gutter"],"pipe":["PVC elbow","PVC pipe fitting"],"valley":["roof valley flashing","metal roof valley"]}
-          for k,q in queries.items():
-            for term in aliases.get(k,[q]):
-              try:
-                params={"q":term,"page_size":20,"license":"cc0,pdm,by,by-sa"}
-                data=json.loads(get("https://api.openverse.org/v1/images/?"+urllib.parse.urlencode(params),2000000))
-                for i in data.get("results",[]):
-                  if i.get("license") not in ("cc0","pdm","by","by-sa") or not i.get("creator") or not i.get("foreign_landing_url") or not i.get("license_url"): continue
-                  if i.get("category") not in (None,"photograph"): continue
-                  title=str(i.get("title",""))
-                  if not any(w in title.lower() for w in term.lower().split() if len(w)>3): continue
-                  url=i.get("thumbnail","")
-                  if urllib.parse.urlparse(url).hostname!="api.openverse.org": continue
-                  raw=get(url,500000)
-                  if len(raw)>500000: continue
-                  mime="image/jpeg" if raw.startswith(bytes.fromhex("ffd8ff")) else "image/png" if raw.startswith(bytes.fromhex("89504e470d0a1a0a")) else None
-                  if not mime: continue
-                  photos[k]={"src":"data:"+mime+";base64,"+base64.b64encode(raw).decode(),"title":title,"author":i["creator"],"license":i["license"],"licenseUrl":i["license_url"],"source":i["foreign_landing_url"]}
-                  break
-              except Exception as e: print(k,"Openverse",type(e).__name__)
-              if k in photos: break
-            if k in photos: continue
-            try:
-              params={"action":"query","generator":"search","gsrsearch":q+" filetype:bitmap","gsrnamespace":6,"gsrlimit":8,"prop":"imageinfo","iiprop":"url|extmetadata|mime","iiurlwidth":320,"format":"json"}
-              data=json.loads(get("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params),2000000))
-              for page in sorted(data.get("query",{}).get("pages",{}).values(),key=lambda p:p.get("index",999)):
-                i=page["imageinfo"][0]; m=i["extmetadata"]
-                val=lambda x:m.get(x,{}).get("value","")
-                license=val("LicenseShortName")
-                if license not in ["CC BY 4.0","CC BY 3.0","CC BY-SA 4.0","CC BY-SA 3.0","CC0","Public domain"]: continue
-                if not val("Artist") or not i.get("descriptionurl"): continue
-                url=i.get("thumburl","")
-                if urllib.parse.urlparse(url).hostname!="upload.wikimedia.org": continue
-                raw=get(url,500000)
-                if len(raw)>500000: continue
-                mime="image/jpeg" if raw.startswith(bytes.fromhex("ffd8ff")) else "image/png" if raw.startswith(bytes.fromhex("89504e470d0a1a0a")) else None
-                if not mime: continue
-                photos[k]={"src":"data:"+mime+";base64,"+base64.b64encode(raw).decode(),"title":page["title"],"author":clean(val("Artist")),"license":license,"licenseUrl":val("LicenseUrl"),"source":i["descriptionurl"]}
-                break
-            except Exception as e: print(k,type(e).__name__)
           supplied=Path("boq-user-photos.json")
           if supplied.is_file():
             for k,v in json.loads(supplied.read_text()).items():
@@ -372,7 +267,7 @@ jobs:
             print("User reference catalog loaded")
           else:
             print("User reference catalog not uploaded")
-          print("Reference photos bundled:",len(photos),"of",len(queries))
+          print("Reference photos bundled:",len(photos))
           (root/"reference-photos.json").write_text(json.dumps(photos))
           p=root/"index.html";s=p.read_text()
           js=r'''
