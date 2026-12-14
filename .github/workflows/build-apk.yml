@@ -71,12 +71,51 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 67').replace("versionName '6.6'","versionName '6.7'")
+          s=p.read_text().replace('versionCode 66','versionCode 68').replace("versionName '6.6'","versionName '6.8'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
           p.write_text(s)
           PY
+      - name: Improve roof tile quantity estimates and test formulas
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          old='const baseMainTiles = Math.ceil(slopedArea * density);'
+          new="""const coverW = isCpac ? 0.30 : 0.45;
+                const coverL = isCpac ? Number(state.cpacSpacing)/100 : Number(state.twinSize)/100-0.20;
+                const rectangular = ['gable','modern_gable','lean'].includes(state.shape);
+                const baseMainTiles = rectangular
+                  ? (state.shape === 'lean' ? 1 : 2) * Math.ceil(totalX/coverW) * Math.ceil(slopeRunLen/coverL)
+                  : Math.ceil(slopedArea * density);"""
+          assert old in s
+          s=s.replace(old,new).replace('Math.ceil(slopedArea * density * wastageFactor)','Math.ceil(baseMainTiles * wastageFactor)')
+          s=s.replace('ridgeTiles = Math.ceil(ridgeLength * 3.3);','ridgeTiles = state.shape === "lean" || state.shape === "split_shed" ? 0 : Math.ceil(ridgeLength * 3.3);')
+          s=s.replace('ridgeTiles = Math.ceil(ridgeLength * 2.25);','ridgeTiles = state.shape === "lean" || state.shape === "split_shed" ? 0 : Math.ceil(ridgeLength * 2.25);')
+          s=s.replace('hipTiles = Math.ceil(hipLength * 3.3);','hipTiles = state.shape === "hip" ? 4*Math.ceil(hipLength/4*3.3) : Math.ceil(hipLength * 3.3);')
+          s=s.replace('hipTiles = Math.ceil(hipLength * 2.25);','hipTiles = state.shape === "hip" ? 4*Math.ceil(hipLength/4*2.25) : Math.ceil(hipLength * 2.25);')
+          s=s.replace('vergeTiles = Math.ceil(vergeLength * 3.3);','vergeTiles = rectangular ? (state.shape === "lean" ? 2 : 4)*Math.ceil(slopeRunLen*3.3) : Math.ceil(vergeLength * 3.3);')
+          s=s.replace('vergeTiles = Math.ceil(vergeLength * 1.05);','vergeTiles = rectangular ? (state.shape === "lean" ? 2 : 4)*Math.ceil(slopeRunLen*1.05) : Math.ceil(vergeLength * 1.05);')
+          s=s.replace('const totalCaps = ridgeTiles + hipTiles + vergeTiles + apexJunctionCount;', 'if (state.shape === "lean" || state.shape === "split_shed") apexJunctionCount = 0;\n      const totalCaps = ridgeTiles + hipTiles + vergeTiles + apexJunctionCount;')
+          p.write_text(s)
+          # Extract actual calculation function for isolated regression tests.
+          a=s.index('function calculateRoofMetrics()')
+          b=s.index('\n    /**',a)
+          Path('/tmp/roof-test.js').write_text('const assert=require("node:assert/strict");\nlet state;\n'+s[a:b]+'''
+          state={width:8.5,length:11,eave:0.7,pitch:30,shape:"gable",tileSystem:"cpac",cpacSpacing:33,twinSize:120,wastagePct:6};
+          let m=calculateRoofMetrics();
+          assert.equal(m.baseMainTiles,1512);
+          assert.equal(m.totalMainTiles,1603);
+          state.tileSystem="twin"; m=calculateRoofMetrics(); assert.equal(m.baseMainTiles,336);
+          state.shape="lean"; m=calculateRoofMetrics(); assert.equal(m.ridgeTiles,0);
+          for(const shape of ["gable","modern_gable","hip","manila","gold_manila","lean","split_shed","u_hip","l_hip_porch","thai_porch_hip","modern_2shed"]){
+            state.shape=shape; for(const tileSystem of ["cpac","twin"]){state.tileSystem=tileSystem;const x=calculateRoofMetrics();assert(Number.isFinite(x.totalMainTiles)&&x.totalMainTiles>=x.baseMainTiles);}
+          }
+          ''')
+          PY
+          node /tmp/roof-test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
