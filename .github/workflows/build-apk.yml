@@ -194,7 +194,7 @@ jobs:
           s=s.replace(old,old+'''const catalog=document.createElement("a");catalog.textContent="SCG • ຮູບສິນຄ້າ ແລະ ສະເປັກຕົ້ນສະບັບ";catalog.href="https://storage.googleapis.com/scgsmartliving/product_file/AW_SCG_Catalog_20260108.pdf#page="+(state.tileSystem==="twin"?15:13);catalog.style.cssText="display:block;margin:12px 0";if(/main|ridge|hip|barge|apex|cap|screw/i.test(item.key))d.append(catalog);''')
           p.write_text(s)
           PY
-      - name: Add paint catalog discovery center
+      - name: Replace floating paint catalog with offline paint calculator
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -202,27 +202,35 @@ jobs:
           s=p.read_text()
           js=r'''
           (function(){
-          const brands=["TOA","JOTUN","BEGER","U90","DENZO"];
-          const sources=["https://www.toagroup.com/color-search","https://www.jotun.com/","https://beger.co.th/en/ecatalog","",""];
-          const key="roof.paint.discovery.v1";
-          function read(){try{return JSON.parse(localStorage.getItem(key)||"{}")}catch(e){return {}}}
-          const button=document.createElement("button");button.textContent="Paint Catalog • ສີ";button.style.cssText="position:fixed;right:12px;top:110px;z-index:40;background:#087f83;color:white;padding:8px;border-radius:10px";
+          const products={TOA:["4 Seasons Advance","SuperShield","Hydro Quick Primer"],JOTUN:["Jotashield","Majestic"],BEGER:["Cool","Woodstain"],U90:[],DENZO:["D110","D10","D-A 200"]};
+          const urls={TOA:"https://www.toagroup.com/color-search",JOTUN:"https://www.jotun.com/",BEGER:"https://beger.co.th/en/ecatalog"};
+          const button=document.createElement("button");button.textContent="ສູນຂໍ້ມູນສີ";button.style.cssText="display:block;margin:8px auto;padding:10px 18px;background:#087f83;color:white;border-radius:10px";
           button.onclick=()=>{
-          const d=document.createElement("dialog");d.style.cssText="width:90vw;max-width:480px;max-height:80vh;overflow:auto;background:white;color:#10263b;border:0;border-radius:16px;padding:16px";
-          const title=document.createElement("h2");title.textContent="Smart Paint Catalog";d.append(title);
-          const select=document.createElement("select");brands.forEach(b=>select.add(new Option(b,b)));d.append(select);
-          const out=document.createElement("div");d.append(out);
-          function render(){out.replaceChildren();const b=select.value;const links=[["Google", "https://www.google.com/search?q="+encodeURIComponent(b+" paint official color chart product catalog")],["Google Images","https://www.google.com/search?tbm=isch&q="+encodeURIComponent(b+" paint bucket product")],["Facebook","https://www.facebook.com/search/top?q="+encodeURIComponent(b+" paint Laos")],["Dealer catalog","https://www.homepaint.co.th/catalog"]];if(sources[brands.indexOf(b)])links.unshift(["Official catalog",sources[brands.indexOf(b)]]);links.forEach(([label,url])=>{const a=document.createElement("a");a.href=url;a.textContent=label;a.style.cssText="display:block;padding:10px";out.append(a)});const data=read()[b];if(data){const pre=document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.textContent=JSON.stringify(data,null,2);out.append(pre)}}
-          select.onchange=render;render();
-          const note=document.createElement("p");note.textContent="ຂໍ້ມູນຄົ້ນຫາຍັງບໍ່ແມ່ນລະຫັດສີທີ່ຢືນຢັນ";d.append(note);
-          const close=document.createElement("button");close.textContent="ປິດ";close.onclick=()=>d.close();d.append(close);d.onclose=()=>d.remove();document.body.append(d);d.showModal();
-          };document.body.append(button);
+            const d=document.createElement("dialog");d.style.cssText="position:fixed;inset:0;margin:auto;width:min(92vw,480px);max-height:82vh;overflow:auto;background:white;color:#10263b;border:0;border-radius:16px;padding:16px;box-sizing:border-box";
+            function el(tag,t){const x=document.createElement(tag);if(t)x.textContent=t;return x}
+            function field(label,node){const l=el("label",label);l.style.cssText="display:block;margin:10px 0";node.style.cssText="display:block;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box";l.append(node);d.append(l);return node}
+            const close=el("button","ປິດ");close.style.cssText="float:right;padding:8px";close.onclick=()=>d.close();d.append(close,el("h2","ສູນຂໍ້ມູນສີ"));
+            const brand=field("ຍີ່ຫໍ້",el("select"));Object.keys(products).forEach(x=>brand.add(new Option(x,x)));
+            const model=field("ລຸ້ນສີ (ລາຍການອ້າງອີງ)",el("select"));
+            const code=field("ລະຫັດສີຈາກສະຫຼາກ / Catalog",el("input"));code.placeholder="ປ້ອນລະຫັດຈິງ";
+            const color=field("ສີຈຳລອງ (ບໍ່ແມ່ນລະຫັດທາງການ)",el("input"));color.type="color";color.value="#e8dfcc";
+            function num(label,v){const n=field(label,el("input"));n.type="number";n.min="0";n.step="any";n.value=v;return n}
+            const area=num("ພື້ນທີ່ (ມ²)",100),coverage=num("ອັດຕາປົກຄຸມ (ມ²/ລິດ/ຮອບ)",10),coats=num("ຈຳນວນຮອບ",2),size=num("ຂະໜາດຖັງ (ລິດ)",18),price=num("ລາຄາ/ຖັງ (ກີບ)",0);
+            const out=el("p");d.append(out);function calc(){const a=+area.value,c=+coverage.value,n=+coats.value,z=+size.value,p=+price.value;if(![a,c,n,z,p].every(Number.isFinite)||a<0||c<=0||n<=0||z<=0||p<0){out.textContent="ກວດຄ່າປ້ອນ";return}const l=a*n/c*1.1,b=Math.ceil(l/z);out.textContent=l.toFixed(2)+" ລິດ • "+b+" ຖັງ • "+(b*p).toLocaleString()+" ກີບ"}d.addEventListener("input",calc);
+            const link=el("a","ເບິ່ງ Catalog ຕົ້ນສະບັບ");link.style.cssText="display:block;padding:10px 0";d.append(link);
+            function refresh(){model.replaceChildren();(products[brand.value].length?products[brand.value]:["ຍັງບໍ່ມີລຸ້ນຢືນຢັນ"]).forEach(x=>model.add(new Option(x,x)));link.href=urls[brand.value]||"https://www.google.com/search?q="+encodeURIComponent(brand.value+" paint catalog Laos");code.value=""}
+            brand.onchange=refresh;refresh();calc();
+            d.append(el("p","ຄ່າເລີ່ມຕົ້ນແມ່ນຕົວຢ່າງ ເຜື່ອ 10%. ກວດສະເປັກຈິງກ່ອນສັ່ງຊື້. ຍັງບໍ່ລວມ BOQ ຫຼື ປ່ຽນສີ 3D."));
+            d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+          };
+          document.body.prepend(button);
           })();
           '''
           assert '</body>' in s
-          s=s.replace('</body>','<script>'+js+'</script></body>',1)
-          p.write_text(s)
+          p.write_text(s.replace('</body>','<script>'+js+'</script></body>',1))
+          Path('/tmp/paint-center.js').write_text(js)
           PY
+          node --check /tmp/paint-center.js
       - name: Improve BOQ photo cards and product source matching
         run: |
           python - <<'PY'
