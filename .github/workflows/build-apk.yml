@@ -223,6 +223,26 @@ jobs:
           s=s.replace('</body>','<script>'+js+'</script></body>',1)
           p.write_text(s)
           PY
+      - name: Improve BOQ photo cards and product source matching
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          old='const a=document.createElement("a");a.textContent="ຄົ້ນຫາຮູບສິນຄ້າ";'
+          assert old in s
+          s=s.replace(old,'''const source=document.createElement("p");source.textContent="ກວດຍີ່ຫໍ້, ລຸ້ນ, ສີ ແລະ SKU ກ່ອນບັນທຶກຮູບ";d.append(source);
+          const a=document.createElement("a");a.textContent="ຄົ້ນຫາຮູບສິນຄ້າ";''')
+          s=s.replace('encodeURIComponent(item.name);a.style.display','encodeURIComponent(item.name+" "+(state.tileSystem==="twin"?state.twinSize:"")+" "+(getActiveColorObj().name||""));a.style.display')
+          s=s.replace('</head>','''<style>
+          .boq-product{gap:14px;align-items:flex-start}
+          .boq-photo{flex:0 0 88px;width:88px;height:88px;padding:0;box-shadow:0 2px 6px #0002}
+          .boq-product>div{flex:1;min-width:0}
+          .boq-photo-label{display:block;margin-top:6px;line-height:1.5}
+          @media(max-width:700px){.boq-product{width:100%}table:has(.boq-product) tbody tr{padding:16px 12px;gap:10px}table:has(.boq-product) tbody td:nth-child(5){grid-column:2}table:has(.boq-product) tbody td:nth-child(n+6){grid-column:1/-1}}
+          </style></head>''',1)
+          p.write_text(s)
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
