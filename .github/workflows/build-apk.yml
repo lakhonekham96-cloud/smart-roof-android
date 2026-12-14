@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Extract Android source
@@ -136,13 +136,20 @@ jobs:
       - name: Verify APK signature
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose project/app/build/outputs/apk/debug/app-debug.apk
+      - name: Enable KVM for Android emulator
+        run: |
+          test -c /dev/kvm
+          sudo chmod 666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
       - name: Android emulator installation and launch smoke test
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 600
           arch: x86_64
           target: google_apis
-          script: adb install -r project/app/build/outputs/apk/debug/app-debug.apk && adb shell am start -W -n la.smartroof.app/.MainActivity && adb shell pidof la.smartroof.app
+          script: adb install -r project/app/build/outputs/apk/debug/app-debug.apk && adb shell am start -W -n la.smartroof.app/.MainActivity && sleep 10 && adb shell pidof la.smartroof.app
       - uses: actions/upload-artifact@v4
         with:
           name: SMART-ROOF-APK
