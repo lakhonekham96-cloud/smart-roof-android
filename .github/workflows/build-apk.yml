@@ -310,6 +310,60 @@ jobs:
           p.write_text(s.replace("</body>","<script>"+js.replace("CATALOG_PAYLOAD",payload)+"</script></body>",1))
           Path("project/app/src/main/assets/product-source-index.json").write_text(json.dumps(result,ensure_ascii=False))
           PY
+      - name: Bundle open-license reference photographs without API key
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.parse, re, html, base64
+          from pathlib import Path
+          root=Path("project/app/src/main/assets")
+          queries={"cpac":"concrete roof tile","twin":"corrugated fibre cement roofing sheet","ridge":"ridge roof tile","hip":"hip roof tile","verge":"verge roof tile","junction":"roof junction tile","screw":"roofing screw","gutter":"rain gutter","pipe":"PVC pipe fitting","paint":"paint bucket","valley":"roof valley flashing"}
+          photos={}
+          def get(url,limit):
+            req=urllib.request.Request(url,headers={"User-Agent":"SmartRoofCatalog/1.0 (https://github.com/lakhonekham96-cloud/smart-roof-android)"})
+            with urllib.request.urlopen(req,timeout=12) as r:
+              return r.read(limit+1)
+          def clean(v): return html.unescape(re.sub("<[^>]+>","",v))
+          for k,q in queries.items():
+            try:
+              params={"action":"query","generator":"search","gsrsearch":q+" filetype:bitmap","gsrnamespace":6,"gsrlimit":8,"prop":"imageinfo","iiprop":"url|extmetadata|mime","iiurlwidth":320,"format":"json"}
+              data=json.loads(get("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params),2000000))
+              for page in sorted(data.get("query",{}).get("pages",{}).values(),key=lambda p:p.get("index",999)):
+                i=page["imageinfo"][0]; m=i["extmetadata"]
+                val=lambda x:m.get(x,{}).get("value","")
+                license=val("LicenseShortName")
+                if license not in ["CC BY 4.0","CC BY 3.0","CC BY-SA 4.0","CC BY-SA 3.0","CC0","Public domain"]: continue
+                if not val("Artist") or not i.get("descriptionurl"): continue
+                url=i.get("thumburl","")
+                if urllib.parse.urlparse(url).hostname!="upload.wikimedia.org": continue
+                raw=get(url,500000)
+                if len(raw)>500000: continue
+                mime="image/jpeg" if raw.startswith(bytes.fromhex("ffd8ff")) else "image/png" if raw.startswith(bytes.fromhex("89504e470d0a1a0a")) else None
+                if not mime: continue
+                photos[k]={"src":"data:"+mime+";base64,"+base64.b64encode(raw).decode(),"title":page["title"],"author":clean(val("Artist")),"license":license,"licenseUrl":val("LicenseUrl"),"source":i["descriptionurl"]}
+                break
+            except Exception as e: print(k,type(e).__name__)
+          print("Reference photos bundled:",len(photos),"of",len(queries))
+          (root/"reference-photos.json").write_text(json.dumps(photos))
+          p=root/"index.html";s=p.read_text()
+          js=r'''
+          const referencePhotos=PHOTO_DATA;
+          function referencePhoto(item){
+            const k=item.key.toLowerCase();
+            const cat=/main/.test(k)?(state.tileSystem==="twin"?"twin":"cpac"):/apex|junction/.test(k)?"junction":/ridge/.test(k)?"ridge":/hip/.test(k)?"hip":/barge|verge/.test(k)?"verge":/screw|bolt|fix/.test(k)?"screw":/gutter|rain/.test(k)?"gutter":/pipe/.test(k)?"pipe":/paint/.test(k)?"paint":/valley/.test(k)?"valley":null;
+            return referencePhotos[cat];
+          }
+          '''
+          payload=json.dumps(photos,ensure_ascii=True).replace("<","\\u003c")
+          s=s.replace("function boqPhoto(item){",js.replace("PHOTO_DATA",payload)+"\nfunction boqPhoto(item){",1)
+          anchor="const k=item.key.toLowerCase();"
+          pos=s.index(anchor,s.index("function boqPhoto(item){"))
+          s=s[:pos]+"const ref=referencePhoto(item);if(ref)return ref.src;\n"+s[pos:]
+          s=s.replace('?"ຮູບທີ່ບັນທຶກ":"ຮູບຈຳລອງ','?"ຮູບທີ່ບັນທຶກ":referencePhoto(item)?"ຮູບອ້າງອີງ • ອາດຕ່າງລຸ້ນ":"ຮູບຈຳລອງ',1)
+          anchor='d.append(img);'
+          assert anchor in s
+          s=s.replace(anchor,anchor+'const ref=referencePhoto(item);if(ref){const credit=document.createElement("p");credit.textContent=ref.title+" | "+ref.author+" | "+ref.license;d.append(credit);const link=document.createElement("a");link.href=ref.source;link.textContent="Photo source / license";d.append(link);}',1)
+          p.write_text(s)
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
