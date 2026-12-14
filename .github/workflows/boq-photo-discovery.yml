@@ -1,6 +1,9 @@
 name: BOQ photo discovery
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/boq-photo-discovery.yml'
   schedule:
     - cron: '23 2 * * 1'
 permissions:
@@ -22,6 +25,7 @@ jobs:
             with urllib.request.urlopen(req,timeout=15) as r:
               return json.loads(r.read(4000000))
           report={}
+          rejected_words=('broken','damaged','rusted','scrap','asbestos','illustration','drawing','logo')
           for key,q in queries.items():
             entry={"query":q,"candidates":[],"errors":[]}
             try:
@@ -38,13 +42,33 @@ jobs:
                 if val("LicenseShortName") not in ("CC0","Public domain","CC BY 4.0","CC BY 3.0","CC BY-SA 4.0","CC BY-SA 3.0") or not val("Artist") or not i.get("descriptionurl"): continue
                 entry["candidates"].append({"provider":"Wikimedia Commons","title":p["title"],"author":val("Artist"),"license":val("LicenseShortName"),"license_url":val("LicenseUrl"),"source":i["descriptionurl"],"image_url":i["url"],"status":"requires_source_and_visual_review"})
             except Exception as e: entry["errors"].append("Commons: "+type(e).__name__)
+            seen=set()
+            filtered=[]
+            for candidate in entry["candidates"]:
+              title=str(candidate.get("title") or "").lower()
+              source=urllib.parse.urlparse(candidate.get("source") or "")
+              image=urllib.parse.urlparse(candidate.get("image_url") or "")
+              license_url=urllib.parse.urlparse(candidate.get("license_url") or "")
+              if any(w in title for w in rejected_words): continue
+              if source.scheme!="https" or image.scheme!="https": continue
+              if license_url.scheme!="https" or license_url.hostname not in ("creativecommons.org","www.creativecommons.org"): continue
+              if candidate["image_url"] in seen: continue
+              seen.add(candidate["image_url"])
+              candidate["usage"]="illustrative reference only; not an exact SKU"
+              filtered.append(candidate)
+            entry["candidates"]=filtered
+            entry["status"]="review_required" if filtered else "no_eligible_candidates"
             report[key]=entry
             time.sleep(1)
           Path("boq-photo-candidates.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
-          print({k:len(v["candidates"]) for k,v in report.items()})
+          summary={"categories":len(report),"with_candidates":sum(bool(v["candidates"]) for v in report.values()),"missing":[k for k,v in report.items() if not v["candidates"]],"approved_for_redistribution":0}
+          Path("boq-photo-summary.json").write_text(json.dumps(summary,indent=2))
+          print(summary)
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: BOQ-PHOTO-CANDIDATES
-          path: boq-photo-candidates.json
+          path: |
+            boq-photo-candidates.json
+            boq-photo-summary.json
           if-no-files-found: error
