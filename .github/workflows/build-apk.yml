@@ -183,6 +183,17 @@ jobs:
           p.write_text(s)
           assert 'function boqPhoto(item)' in s and 'class="boq-product"' in s
           PY
+      - name: Add official product catalog references
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          old='a.style.display="block";d.append(a);'
+          assert old in s
+          s=s.replace(old,old+'''const catalog=document.createElement("a");catalog.textContent="SCG • ຮູບສິນຄ້າ ແລະ ສະເປັກຕົ້ນສະບັບ";catalog.href="https://storage.googleapis.com/scgsmartliving/product_file/AW_SCG_Catalog_20260108.pdf#page="+(state.tileSystem==="twin"?15:13);catalog.style.cssText="display:block;margin:12px 0";if(/main|ridge|hip|barge|apex|cap|screw/i.test(item.key))d.append(catalog);''')
+          p.write_text(s)
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
