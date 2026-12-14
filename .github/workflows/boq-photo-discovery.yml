@@ -11,13 +11,15 @@ permissions:
 jobs:
   discover:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Discover reference candidates with provenance
+        env:
+          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
         run: |
           python - <<'PY'
-          import json, urllib.request, urllib.parse, time
+          import json, urllib.request, urllib.parse, time, os
           from pathlib import Path
           queries={"cpac":"concrete interlocking roof tile","twin":"double wave fibre cement roof tile","ridge":"roof ridge cap","hip":"roof hip cap","verge":"roof verge tile","junction":"three way roof ridge cap","screw":"roofing screw washer","gutter":"rain gutter profile","pipe":"PVC pipe","fitting":"PVC pipe elbow coupling","valley":"roof valley flashing","paint":"house paint bucket","waterproof":"roof waterproofing coating","drytech":"dry ridge roofing kit"}
           def get(url):
@@ -42,6 +44,22 @@ jobs:
                 if val("LicenseShortName") not in ("CC0","Public domain","CC BY 4.0","CC BY 3.0","CC BY-SA 4.0","CC BY-SA 3.0") or not val("Artist") or not i.get("descriptionurl"): continue
                 entry["candidates"].append({"provider":"Wikimedia Commons","title":p["title"],"author":val("Artist"),"license":val("LicenseShortName"),"license_url":val("LicenseUrl"),"source":i["descriptionurl"],"image_url":i["url"],"status":"requires_source_and_visual_review"})
             except Exception as e: entry["errors"].append("Commons: "+type(e).__name__)
+            # Broaden missing categories with multilingual aliases and indexed public pages.
+            aliases={"twin":"กระเบื้องลอนคู่ แผ่นหลังคา","screw":"สกรูยึดกระเบื้องหลังคา","gutter":"รางน้ำฝน หลังคา","fitting":"ข้อต่อท่อ PVC ข้องอ","drytech":"ชุดครอบหลังคาแห้ง"}
+            key_api=os.environ.get("SERPER_API_KEY","")
+            external=[]
+            if key_api:
+              for term in [aliases.get(key,q),q+" site:facebook.com",q+" site:instagram.com",q+" manufacturer catalog"]:
+                try:
+                  req=urllib.request.Request("https://google.serper.dev/images",data=json.dumps({"q":term,"gl":"th","num":10}).encode(),headers={"X-API-KEY":key_api,"Content-Type":"application/json"})
+                  with urllib.request.urlopen(req,timeout=10) as response:
+                    data=json.load(response)
+                  for item in data.get("images",[]):
+                    if str(item.get("link","")).startswith("https://") and str(item.get("imageUrl","")).startswith("https://"):
+                      external.append({"title":item.get("title"),"source":item["link"],"image_url":item["imageUrl"],"status":"permission_unverified","provider":"Serper indexed public pages"})
+                except Exception as e: entry["errors"].append("Serper: "+type(e).__name__)
+            else: entry["errors"].append("Serper: missing_api_key")
+            entry["external_candidates"]=list({x["image_url"]:x for x in external}.values())
             seen=set()
             filtered=[]
             for candidate in entry["candidates"]:
@@ -61,7 +79,7 @@ jobs:
             report[key]=entry
             time.sleep(1)
           Path("boq-photo-candidates.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
-          summary={"categories":len(report),"with_candidates":sum(bool(v["candidates"]) for v in report.values()),"missing":[k for k,v in report.items() if not v["candidates"]],"approved_for_redistribution":0}
+          summary={"categories":len(report),"with_candidates":sum(bool(v["candidates"]) for v in report.values()),"missing":[k for k,v in report.items() if not v["candidates"]],"external_candidates":sum(len(v["external_candidates"]) for v in report.values()),"approved_for_redistribution":0}
           Path("boq-photo-summary.json").write_text(json.dumps(summary,indent=2))
           print(summary)
           PY
