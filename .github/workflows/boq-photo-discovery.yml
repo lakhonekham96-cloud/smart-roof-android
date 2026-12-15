@@ -22,6 +22,7 @@ jobs:
           import json, urllib.request, urllib.parse, time, os
           from pathlib import Path
           queries={"cpac":"concrete interlocking roof tile","twin":"double wave fibre cement roof tile","ridge":"roof ridge cap","hip":"roof hip cap","verge":"roof verge tile","junction":"three way roof ridge cap","screw":"roofing screw washer","gutter":"rain gutter profile","pipe":"PVC pipe","fitting":"PVC pipe elbow coupling","valley":"roof valley flashing","paint":"house paint bucket","waterproof":"roof waterproofing coating","drytech":"dry ridge roofing kit"}
+          queries.update({"foil":"reflective aluminium foil roof insulation roll","gutter_end":"rain gutter end cap","gutter_bracket":"rain gutter hanger bracket","pipe_clamp":"downspout pipe clamp","elbow":"rainwater downpipe elbow","outlet":"gutter downspout outlet","gutter_joint":"rain gutter union connector"})
           def get(url):
             req=urllib.request.Request(url,headers={"User-Agent":"SmartRoofCatalog/2.0 (https://github.com/lakhonekham96-cloud/smart-roof-android)"})
             with urllib.request.urlopen(req,timeout=15) as r:
