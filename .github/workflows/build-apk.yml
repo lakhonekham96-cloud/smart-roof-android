@@ -341,7 +341,8 @@ jobs:
           import json, zipfile, base64, hashlib
           from pathlib import Path
           expected=json.loads(Path("boq-user-photos.json").read_text())
-          assert expected, "Reference catalog is empty"
+          required={"waterproof","valley","pipe","fitting","gutter","screw_twin","screw","ridge","hip","verge","junction","ridge_twin","hip_twin","verge_twin","junction_twin"}
+          assert required <= expected.keys(), f"Missing baseline categories: {sorted(required-expected.keys())}"
           with zipfile.ZipFile("project/app/build/outputs/apk/debug/app-debug.apk") as z:
             actual=json.loads(z.read("assets/reference-photos.json"))
             html=z.read("assets/index.html").decode()
@@ -351,6 +352,7 @@ jobs:
               assert raw.startswith(bytes.fromhex("ffd8ff")),k
               assert v["src"] in html,k
               assert v["license"],k
+              assert actual[k]["src"] == v["src"],k
               print(k,hashlib.sha256(raw).hexdigest(),v["license"])
           print(f"{len(expected)} embedded references verified; redistribution rights not certified")
           PY
