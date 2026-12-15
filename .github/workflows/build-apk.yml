@@ -267,6 +267,18 @@ jobs:
             print("User reference catalog loaded")
           else:
             print("User reference catalog not uploaded")
+          # Keep original reference catalog; missing categories get explicit local illustrations.
+          # Original generic diagrams, not photographs or manufacturer representations.
+          shapes={
+            "cpac":'<path d="M30 30 Q55 10 80 30 T130 30 L150 105 Q125 85 100 105 T50 105 Z" fill="#a74c32" stroke="#703522" stroke-width="3"/>',
+            "twin":'<path d="M20 40 Q40 15 60 40 T100 40 T140 40 L160 100 Q140 75 120 100 T80 100 T40 100 Z" fill="#a74c32" stroke="#703522" stroke-width="3"/>',
+            "paint":'<path d="M48 35 L58 110 H122 L132 35 Z" fill="#e5e7eb" stroke="#475569" stroke-width="3"/><ellipse cx="90" cy="35" rx="42" ry="12" fill="#94a3b8"/><rect x="57" y="58" width="66" height="30" fill="#0d9488"/>',
+            "drytech":'<rect x="24" y="55" width="132" height="38" rx="5" fill="#475569"/><ellipse cx="44" cy="74" rx="20" ry="19" fill="#94a3b8"/><ellipse cx="44" cy="74" rx="8" ry="8" fill="#334155"/>'
+          }
+          for k,shape in shapes.items():
+            if k not in photos:
+              svg='<svg xmlns="http://www.w3.org/2000/svg" width="180" height="130" viewBox="0 0 180 130">'+shape+'</svg>'
+              photos[k]={"src":"data:image/svg+xml;base64,"+base64.b64encode(svg.encode()).decode(),"title":k,"author":"SMART ROOF original diagram","license":"Original generic illustration","source":"","illustration":True}
           print("Reference photos bundled:",len(photos))
           (root/"reference-photos.json").write_text(json.dumps(photos))
           p=root/"index.html";s=p.read_text()
@@ -274,7 +286,7 @@ jobs:
           const referencePhotos=PHOTO_DATA;
           function referencePhoto(item){
             const k=item.key.toLowerCase();
-            const cat=/main/.test(k)?(state.tileSystem==="twin"?"twin":"cpac"):/apex|junction/.test(k)?"junction":/ridge/.test(k)?"ridge":/hip/.test(k)?"hip":/barge|verge/.test(k)?"verge":/screw|bolt|fix/.test(k)?"screw":/gutter|rain/.test(k)?"gutter":/pipe/.test(k)?"pipe":/paint/.test(k)?"paint":/valley/.test(k)?"valley":null;
+            const cat=/main/.test(k)?(state.tileSystem==="twin"?"twin":"cpac"):/apex|junction/.test(k)?"junction":/ridge/.test(k)?"ridge":/hip/.test(k)?"hip":/barge|verge/.test(k)?"verge":/screw|bolt|fix/.test(k)?"screw":/gutter|rain/.test(k)?"gutter":/pipe/.test(k)?"pipe":/drytech|dryridge/.test(k)?"drytech":/paint/.test(k)?"paint":/valley/.test(k)?"valley":null;
             const variant=state.tileSystem==="twin"?cat+"_twin":cat;
             return referencePhotos[/elbow|coupling|fitting|connector/.test(k)?"fitting":/waterproof|roofseal/.test(k)?"waterproof":variant]||referencePhotos[cat];
           }
@@ -284,7 +296,7 @@ jobs:
           anchor="const k=item.key.toLowerCase();"
           pos=s.index(anchor,s.index("function boqPhoto(item){"))
           s=s[:pos]+"const ref=referencePhoto(item);if(ref)return ref.src;\n"+s[pos:]
-          s=s.replace('?"ຮູບທີ່ບັນທຶກ":"ຮູບຈຳລອງ','?"ຮູບທີ່ບັນທຶກ":referencePhoto(item)?"ຮູບອ້າງອີງ • ອາດຕ່າງລຸ້ນ":"ຮູບຈຳລອງ',1)
+          s=s.replace('?"ຮູບທີ່ບັນທຶກ":"ຮູບຈຳລອງ','?"ຮູບທີ່ບັນທຶກ":referencePhoto(item)?(referencePhoto(item).illustration?"ຮູບຈຳລອງ":"ຮູບອ້າງອີງ • ອາດຕ່າງລຸ້ນ"):"ຮູບຈຳລອງ',1)
           anchor='d.append(img);'
           assert anchor in s
           s=s.replace(anchor,anchor+'const ref=referencePhoto(item);if(ref){const credit=document.createElement("p");credit.textContent=ref.title+" | "+ref.author+" | "+ref.license;d.append(credit);const link=document.createElement("a");link.href=ref.source;link.textContent="Photo source / license";d.append(link);}',1)
