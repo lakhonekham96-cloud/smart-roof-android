@@ -313,10 +313,10 @@ jobs:
           anchor="const k=item.key.toLowerCase();"
           pos=s.index(anchor,s.index("function boqPhoto(item){"))
           s=s[:pos]+"const ref=referencePhoto(item);if(ref)return ref.src;\n"+s[pos:]
-          s=s.replace('?"ຮູບທີ່ບັນທຶກ":"ຮູບຈຳລອງ','?"ຮູບທີ່ບັນທຶກ":referencePhoto(item)?(referencePhoto(item).illustration?"ຮູບຈຳລອງ":"ຮູບອ້າງອີງ • ອາດຕ່າງລຸ້ນ"):"ຮູບຈຳລອງ',1)
+          s=s.replace('?"ຮູບທີ່ບັນທຶກ":"ຮູບຈຳລອງ','?"ຮູບທີ່ບັນທຶກ":referencePhoto(item)?(referencePhoto(item).illustration?"ຮູບຈຳລອງ":"ຮູບປະກອບ BOQ • ອາດຕ່າງລຸ້ນ"):"ຮູບຈຳລອງ',1)
           anchor='d.append(img);'
           assert anchor in s
-          s=s.replace(anchor,anchor+'const ref=referencePhoto(item);if(ref){const credit=document.createElement("p");credit.textContent=ref.title+" | "+ref.author+" | "+ref.license;d.append(credit);const link=document.createElement("a");link.href=ref.source;link.textContent="Photo source / license";d.append(link);}',1)
+          s=s.replace(anchor,anchor+'const ref=referencePhoto(item);if(ref){const credit=document.createElement("p");credit.textContent=ref.title+" | "+ref.author+" | "+ref.license;d.append(credit);const notice=document.createElement("p");notice.textContent="ຮູບພາບໃຊ້ປະກອບລາຍການວັດສະດຸ BOQ ເທົ່ານັ້ນ. ຍີ່ຫໍ້, ລຸ້ນ, ສີ ແລະ ຂະໜາດອາດແຕກຕ່າງຈາກສິນຄ້າຈິງ. ຈຳນວນ ແລະ ລາຄາອີງຕາມຂໍ້ມູນ BOQ ບໍ່ແມ່ນຮູບພາບ.";d.append(notice);const link=document.createElement("a");link.href=ref.source;link.textContent="Photo source / license";if(ref.source)d.append(link);}',1)
           p.write_text(s)
           PY
       - uses: actions/setup-java@v4
