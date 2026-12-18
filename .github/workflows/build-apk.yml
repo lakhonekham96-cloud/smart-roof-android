@@ -405,6 +405,38 @@ jobs:
           "$WEB/node_modules/.bin/tailwindcss" --input "$WEB/input.css" --content "$ASSETS/index.html" --output "$ASSETS/offline-ui.css" --minify
           test -s "$ASSETS/offline-ui.css"
           node --check "$ASSETS/offline-three.js"
+      - name: Add editable offline company profile
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          js=r'''
+          (() => {
+            const key='smartroof.sales.profile.v1';
+            const fields=[['company','ຊື່ບໍລິສັດ'],['address','ທີ່ຢູ່'],['companyPhone','ເບີໂທ'],['tax','ເລກພາສີ'],['bank','ທະນາຄານ'],['accountName','ຊື່ບັນຊີ'],['accountNo','ເລກບັນຊີ'],['branch','ຫົວໜ້າສາຂາ'],['inspector','ຜູ້ກວດສອບ'],['summarizer','ຜູ້ສະຫຼຸບ']];
+            function init(){
+              const pane=document.getElementById('paneBOQ');
+              if(!pane||document.getElementById('salesProfile'))return;
+              const panel=document.createElement('details');panel.id='salesProfile';panel.style.cssText='padding:12px;margin:8px 0;border:1px solid #94a3b8;border-radius:10px;background:white;color:#17283a';
+              const title=document.createElement('summary');title.textContent='ຂໍ້ມູນບໍລິສັດ / ບັນຊີ / ລາຍເຊັນ';panel.append(title);
+              let profile={};try{const saved=JSON.parse(localStorage.getItem(key)||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))profile=saved}catch(e){}
+              const inputs=[];
+              for(const [k,label] of fields){const l=document.createElement('label');l.textContent=label;l.style.cssText='display:block;margin:8px 0';const x=document.createElement('input');x.type='text';x.maxLength=300;x.value=typeof profile[k]==='string'?profile[k]:'';x.style.cssText='display:block;width:100%;padding:8px;border:1px solid #94a3b8;border-radius:6px';l.append(x);panel.append(l);inputs.push([k,x]);}
+              const status=document.createElement('p');status.setAttribute('role','status');
+              const save=document.createElement('button');save.type='button';save.textContent='ບັນທຶກ';save.style.cssText='background:#075e62;color:white;padding:10px;border-radius:8px';
+              save.onclick=()=>{try{const latest=JSON.parse(localStorage.getItem(key)||'{}');const next=latest&&typeof latest==='object'&&!Array.isArray(latest)?latest:{};for(const [k,x] of inputs)next[k]=x.value.trim();localStorage.setItem(key,JSON.stringify(next));status.textContent='ບັນທຶກໃນເຄື່ອງແລ້ວ';}catch(e){status.textContent='ບັນທຶກບໍ່ສຳເລັດ';}};
+              panel.append(save,status);pane.prepend(panel);
+            }
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+          })();
+          '''
+          assert s.count('</body>')==1
+          assert 'id="paneBOQ"' in s or "id='paneBOQ'" in s
+          p.write_text(s.replace('</body>','<script>'+js+'</script></body>',1))
+          Path('/tmp/sales-profile.js').write_text(js)
+          PY
+          node --check /tmp/sales-profile.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
