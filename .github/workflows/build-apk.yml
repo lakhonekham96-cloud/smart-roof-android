@@ -342,6 +342,34 @@ jobs:
           s=re.sub(r'<small class="boq-photo-label">.*?</small>','',s)
           p.write_text(s)
           PY
+      - name: Regression test final roof calculation after inclusive dimension patch
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          s=Path('project/app/src/main/assets/index.html').read_text()
+          a=s.index('function calculateRoofMetrics()')
+          b=s.index('\n    /**',a)
+          Path('/tmp/final-roof-test.js').write_text('const assert=require("node:assert/strict");\nlet state;\n'+s[a:b]+'''
+          const base={width:8,length:9,eave:0.8,pitch:30,shape:"gable",tileSystem:"cpac",cpacSpacing:33,twinSize:120,wastagePct:6};
+          state={...base};
+          const m=calculateRoofMetrics();
+          assert.equal(m.baseMainTiles,840);
+          assert.equal(m.totalMainTiles,891);
+          state={...base,tileSystem:"twin"};
+          assert.equal(calculateRoofMetrics().baseMainTiles,200);
+          let count=0;
+          for(const shape of ["gable","modern_gable","hip","manila","gold_manila","lean","split_shed","u_hip","l_hip_porch","thai_porch_hip","modern_2shed"]){
+            for(const [tileSystem,twinSize] of [["cpac",120],["twin",120],["twin",150]]){
+              state={...base,shape,tileSystem,twinSize};
+              const x=calculateRoofMetrics();
+              assert(Number.isFinite(x.totalMainTiles)&&x.totalMainTiles>=x.baseMainTiles);
+              count++;
+            }
+          }
+          console.log("Final regression: "+count+" combinations; not engineering certification.");
+          ''')
+          PY
+          node /tmp/final-roof-test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
