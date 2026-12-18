@@ -1,0 +1,26 @@
+name: Exterior Paint Contract
+on:
+  push:
+    paths:
+      - 'design/exterior-paint*'
+      - '.github/workflows/exterior-paint-ci.yml'
+  pull_request:
+    paths:
+      - 'design/exterior-paint*'
+      - '.github/workflows/exterior-paint-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: exterior-paint-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check design/exterior-paint.js
+      - run: node design/exterior-paint.test.cjs
