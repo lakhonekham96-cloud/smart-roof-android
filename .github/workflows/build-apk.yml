@@ -561,6 +561,31 @@ jobs:
           for(const k of ['boq','quote','invoice']){const h=documentHtml(k,{branch:'Left',inspector:'Middle',summarizer:'Right'},t,'THB',{});a(h.includes('Full &lt;name&gt;'));a(h.indexOf('Left')<h.indexOf('Middle')&&h.indexOf('Middle')<h.indexOf('Right'));a(!h.includes('<name>'));}
           console.log('Sales arithmetic and markup passed; native printing needs interaction tests.');
           JS
+      - name: Polish compact mobile BOQ layout
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          css='''<style id="compact-boq-v2">
+          @media(max-width:700px){
+            #paneBOQ table:has(input[type="number"]){display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;border:0!important}
+            #paneBOQ table:has(input[type="number"]) tbody{display:block!important;width:100%!important;min-width:0!important}
+            #paneBOQ table:has(input[type="number"]) tbody tr{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:4px 12px!important;width:100%!important;max-width:100%!important;padding:10px 12px!important;margin:0 0 8px!important;border:1px solid #dbe5eb!important;border-radius:12px;background:#fff;color:#17283a;box-shadow:0 2px 5px #0f172a08}
+            #paneBOQ table:has(input[type="number"]) tbody td{padding:2px!important;min-width:0!important;line-height:1.4}
+            #paneBOQ table:has(input[type="number"]) tbody td:first-child{grid-column:1/-1;font-size:11px;color:#64748b}
+            #paneBOQ table:has(input[type="number"]) tbody td:nth-child(2){grid-column:1/-1;font-size:14px}
+            #paneBOQ table:has(input[type="number"]) tbody td:nth-child(5){grid-column:1!important;align-self:end}
+            #paneBOQ table:has(input[type="number"]) tbody td:nth-child(6){grid-column:2!important;align-self:end;text-align:right!important;color:#087c75;font-weight:700;font-variant-numeric:tabular-nums}
+            #paneBOQ table:has(input[type="number"]) tbody td:nth-child(6)::before{content:"ລວມ";display:block;font-size:11px;font-weight:400;color:#64748b}
+            #paneBOQ table:has(input[type="number"]) tbody input[type="number"]{font-size:16px!important;padding:6px!important;min-height:40px;border-radius:8px!important;border:1px solid #b8cbd3!important;background:#f8fafc;color:#17283a}
+            #paneBOQ .boq-product{display:block!important;min-width:0!important;width:100%!important}
+          }
+          </style>'''
+          assert s.count('</head>')==1
+          assert 'compact-boq-v2' not in s
+          p.write_text(s.replace('</head>',css+'</head>',1))
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
