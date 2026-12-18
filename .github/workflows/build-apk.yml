@@ -437,6 +437,130 @@ jobs:
           Path('/tmp/sales-profile.js').write_text(js)
           PY
           node --check /tmp/sales-profile.js
+      - name: Add sales document preview and native PDF printing
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          js=r'''
+          (() => {
+            const key='smartroof.sales.profile.v1';
+            const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            function totals(items,pct,ship,currency){
+              if(!['LAK','THB'].includes(currency))throw Error('Currency');
+              const scale=currency==='THB'?100:1;
+              function minor(v){const x=Number(v),n=Math.round(x*scale);if(v==null||v===''||!Number.isFinite(x)||x<0||!Number.isSafeInteger(n))throw Error('Invalid BOQ amount');return n;}
+              if(!Number.isFinite(+pct)||+pct<0||+pct>100)throw Error('Discount 0-100%');
+              const lines=items.map(x=>{minor(x.qty);minor(x.unitPrice);return {...x,qty:+x.qty,unitPrice:+x.unitPrice,amount:minor(+x.qty * +x.unitPrice)/scale};}).filter(x=>x.qty>0);
+              if(!lines.length)throw Error('Empty BOQ');
+              const sub=lines.reduce((a,x)=>a+minor(x.amount),0),off=Math.round(sub*+pct/100),delivery=minor(ship),total=sub-off+delivery;
+              if(!Number.isSafeInteger(sub)||!Number.isSafeInteger(total))throw Error('Total too large');
+              return {lines,subtotal:sub/scale,discount:off/scale,delivery:delivery/scale,total:total/scale};
+            }
+            function money(n,c){return new Intl.NumberFormat('en-US',{minimumFractionDigits:c==='THB'?2:0,maximumFractionDigits:c==='THB'?2:0}).format(n);}
+            function documentHtml(kind,p,t,c,meta){
+              const title={boq:'ບັນຊີລາຍການວັດສະດຸ (BOQ)',quote:'ໃບສະເໜີລາຄາ (Quotation)',invoice:'ໃບແຈ້ງໜີ້ສະບັບຮ່າງ (Draft Invoice)'}[kind];if(!title)throw Error('Document type');
+              const rows=t.lines.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+(kind==='boq'&&x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td>'+esc(x.qty)+'</td><td>'+esc(x.unit)+'</td><td class="num">'+money(x.unitPrice,c)+'</td><td class="num">'+money(x.amount,c)+'</td></tr>').join('');
+              const sums=[['ລວມວັດສະດຸ',t.subtotal],['ສ່ວນຫຼຸດ',-t.discount],['ຂົນສົ່ງ',t.delivery],['ລວມສຸດທິ',t.total]].map(([k,v])=>'<tr><td>'+k+'</td><td class="num">'+money(v,c)+' '+c+'</td></tr>').join('');
+              const sig=[['ຫົວໜ້າສາຂາ',p.branch],['ຜູ້ກວດສອບ',p.inspector],['ຜູ້ສະຫຼຸບ',p.summarizer]].map(([k,v])=>'<td>________________<br>'+esc(v)+'<br>'+k+'</td>').join('');
+              return '<!doctype html><html lang="lo"><head><meta charset="utf-8"><style>body{font-family:sans-serif;color:#17283a;font-size:11px;line-height:1.5;margin:12px}h1{font-size:18px}h2{font-size:15px}p{margin:4px 0}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ccd5dc;padding:5px;vertical-align:top;overflow-wrap:anywhere}th{background:#e2eeee;text-align:left}.num{text-align:right;white-space:nowrap}small{display:block;color:#475569}.sum{width:65%;margin:12px 0 12px auto}.sum tr:last-child{font-weight:bold;border-top:2px solid #075e62}.sign{margin-top:25px;table-layout:fixed;page-break-inside:avoid}.sign td{text-align:center;border:0}tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body><h2>'+esc(p.company)+'</h2><p>'+esc(p.address)+'</p><p>ໂທ: '+esc(p.companyPhone)+' | ເລກພາສີ: '+esc(p.tax)+'</p><h1>'+title+'</h1><p>ເລກທີ: '+esc(meta.reference)+' | '+esc(meta.date)+'</p><p>ລູກຄ້າ: '+esc(meta.customer)+' | '+esc(meta.phone)+'</p><p>ໂຄງການ: '+esc(meta.project)+'</p><p>'+esc(meta.roof)+'</p><table><thead><tr><th>#</th><th>ລາຍການວັດສະດຸ</th><th>ຈຳນວນ</th><th>ໜ່ວຍ</th><th>ລາຄາ/ໜ່ວຍ</th><th>ລວມ '+c+'</th></tr></thead><tbody>'+rows+'</tbody></table><table class="sum">'+sums+'</table><p>ທະນາຄານ: '+esc(p.bank)+'</p><p>ຊື່ບັນຊີ: '+esc(p.accountName)+' | ເລກບັນຊີ: '+esc(p.accountNo)+'</p><p>ຈຳນວນແມ່ນຄ່າປະເມີນ. ກວດສະເປັກ ແລະ ລາຄາກ່ອນຢືນຢັນ. '+(t.lines.some(x=>x.unitPrice===0)?'ມີລາຄາ 0. ':'')+(kind==='invoice'?'ສະບັບຮ່າງ: ບໍ່ແມ່ນໃບກຳກັບພາສີ ຫຼືຫຼັກຖານຊຳລະ.':'')+'</p><table class="sign"><tr>'+sig+'</tr></table></body></html>';
+            }
+            if(typeof module!=='undefined'&&module.exports){module.exports={totals,documentHtml};return;}
+            function init(){
+              const pane=document.getElementById('paneBOQ');if(!pane||document.getElementById('salesDocuments'))return;
+              const panel=document.createElement('section');panel.id='salesDocuments';panel.style.cssText='background:white;color:#17283a;border:1px solid #94a3b8;border-radius:10px;padding:12px';
+              panel.innerHTML='<h2>SMART ROOF SALES PRO • ເອກະສານຂາຍ</h2><p>ບັນທຶກ Company Profile ກ່ອນສ້າງເອກະສານ.</p><label>ປະເພດ <select id="salesKind"><option value="quote">Quotation</option><option value="boq">BOQ</option><option value="invoice">Draft Invoice</option></select></label><label>ເລກທີ <input id="salesRef" maxlength="80"></label><label>ສ່ວນຫຼຸດ % <input type="number" id="salesDiscount" min="0" max="100" step="0.01" value="0"></label><label>ຂົນສົ່ງ <input type="number" id="salesDelivery" min="0" step="any" value="0"></label><p id="salesCurrency"></p><button id="salesMake" type="button">ກວດເອກະສານ</button> <a id="salesPrint" hidden>PDF / Print</a><p id="salesStatus" role="status"></p><iframe id="salesPreview" title="Sales preview" sandbox hidden style="width:100%;height:420px;border:1px solid #94a3b8"></iframe>';
+              pane.prepend(panel);
+              const $=id=>document.getElementById(id);
+              panel.querySelectorAll('label').forEach(x=>x.style.cssText='display:block;margin:8px 0');
+              panel.querySelectorAll('input,select').forEach(x=>x.style.cssText='display:block;width:100%;padding:8px;border:1px solid #94a3b8;border-radius:6px');
+              for(const id of ['salesMake','salesPrint'])$(id).style.cssText='background:#075e62;color:white;padding:9px;border-radius:7px';
+              let currency=state.currency;
+              $('salesCurrency').textContent=currency;
+              function invalidate(){window.salesDocumentHtml='';$('salesPrint').hidden=true;$('salesPreview').hidden=true;}
+              function preview(){
+                try{
+                  if(currency!==state.currency){currency=state.currency;$('salesCurrency').textContent=currency;$('salesDelivery').value='0';throw Error('Currency changed: re-enter delivery cost.');}
+                  const p=JSON.parse(localStorage.getItem(key)||'{}')||{},snap=proSnapshot(),kind=$('salesKind').value;
+                  if(kind!=='boq'&&(!p.company||!snap.customer))throw Error('ປ້ອນຊື່ບໍລິສັດ ແລະ ລູກຄ້າ');
+                  const t=totals(snap.items,$('salesDiscount').value,$('salesDelivery').value,snap.currency);
+                  window.salesDocumentHtml=documentHtml(kind,p,t,snap.currency,{reference:$('salesRef').value,date:new Date().toLocaleDateString('en-CA'),customer:snap.customer,phone:snap.phone,project:snap.name,roof:shapeNamesLao[state.shape]+' | '+snap.metrics.W+' × '+snap.metrics.L+' m | '+Number(snap.metrics.slopedArea).toFixed(2)+' m²'});
+                  $('salesPreview').srcdoc=window.salesDocumentHtml;$('salesPreview').hidden=false;
+                  $('salesPrint').href='/sales-print?kind='+kind+'&wide='+(kind==='boq'||t.lines.some(x=>String(x.name).length>80)?'1':'0');$('salesPrint').hidden=false;
+                  $('salesStatus').textContent='ລວມສຸດທິ '+money(t.total,snap.currency)+' '+snap.currency;return true;
+                }catch(e){invalidate();$('salesStatus').textContent=e.message;return false;}
+              }
+              $('salesMake').onclick=preview;
+              $('salesPrint').onclick=e=>{if(!preview())e.preventDefault();};
+              document.addEventListener('input',invalidate);
+              document.addEventListener('change',invalidate);
+            }
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+          })();
+          '''
+          assert s.count('</body>')==1 and 'function proSnapshot()' in s
+          p.write_text(s.replace('</body>','<script>'+js+'</script></body>',1))
+          Path('/tmp/sales-doc.js').write_text(js)
+          p=Path('project/app/src/main/java/la/smartroof/app/MainActivity.java')
+          s=p.read_text()
+          old='if("smartroof.local".equals(u.getHost()))return false;'
+          assert s.count(old)==1
+          s=s.replace(old,'''if("smartroof.local".equals(u.getHost())&&"https".equals(u.getScheme())){if("/sales-print".equals(u.getPath())){if(r.hasGesture())salesPrint(u);return true;}return false;}''')
+          anchor=' @Override public void onBackPressed()'
+          assert s.count(anchor)==1
+          native=r'''
+           WebView salesPrintView;
+           android.print.PrintJob salesJob;
+           boolean salesLoading=false;
+           void salesPrint(Uri uri){
+             if(!HOST.concat("/index.html").equals(web.getUrl()))return;
+             String kind=uri.getQueryParameter("kind");
+             if(!Arrays.asList("boq","quote","invoice").contains(kind))return;
+             if(salesLoading||(salesJob!=null&&!salesJob.isCompleted()&&!salesJob.isCancelled()&&!salesJob.isFailed()))return;
+             salesLoading=true;
+             final boolean wide="1".equals(uri.getQueryParameter("wide"));
+             web.evaluateJavascript("window.salesDocumentHtml||''",value->{
+               try{
+                 String html=new JSONArray("["+value+"]").getString(0);
+                 if(!html.startsWith("<!doctype html>")||html.length()>1500000)throw new IOException();
+                 if(salesPrintView!=null)salesPrintView.destroy();
+                 salesPrintView=new WebView(this);
+                 salesPrintView.getSettings().setJavaScriptEnabled(false);
+                 salesPrintView.getSettings().setBlockNetworkLoads(true);
+                 salesPrintView.getSettings().setAllowFileAccess(false);
+                 salesPrintView.getSettings().setAllowContentAccess(false);
+                 salesPrintView.setWebViewClient(new WebViewClient(){
+                   boolean started=false;
+                   @Override public void onPageFinished(WebView v,String url){
+                     if(started)return;started=true;
+                     try{
+                       android.print.PrintManager manager=(android.print.PrintManager)getSystemService(Context.PRINT_SERVICE);
+                       android.print.PrintAttributes.MediaSize size=android.print.PrintAttributes.MediaSize.ISO_A4;
+                       if(wide)size=size.asLandscape();
+                       String name="SMART ROOF "+kind;
+                       salesJob=manager.print(name,v.createPrintDocumentAdapter(name),new android.print.PrintAttributes.Builder().setMediaSize(size).setColorMode(android.print.PrintAttributes.COLOR_MODE_COLOR).build());
+                     }catch(Exception e){Toast.makeText(MainActivity.this,"PDF print unavailable",Toast.LENGTH_LONG).show();}
+                     finally{salesLoading=false;}
+                   }
+                 });
+                 salesPrintView.loadDataWithBaseURL(null,html,"text/html","UTF-8",null);
+               }catch(Exception e){salesLoading=false;Toast.makeText(this,"Create document preview first",Toast.LENGTH_SHORT).show();}
+             });
+           }
+          '''
+          p.write_text(s.replace(anchor,native+anchor,1))
+          PY
+          node --check /tmp/sales-doc.js
+          node - <<'JS'
+          const a=require('node:assert/strict'),{totals,documentHtml}=require('/tmp/sales-doc.js');
+          const rows=[{qty:3,unitPrice:10.25,name:'Full <name>',unit:'pcs'},{qty:2,unitPrice:12.5,name:'Second',unit:'pcs'}];
+          const t=totals(rows,10,5,'THB');a.equal(t.subtotal,55.75);a.equal(t.discount,5.58);a.equal(t.total,55.17);
+          a.equal(totals([{qty:2,unitPrice:1000}],5,100,'LAK').total,2000);
+          a.throws(()=>totals(rows,101,0,'THB'));a.throws(()=>totals(rows,0,-1,'THB'));a.throws(()=>totals([{qty:1,unitPrice:null}],0,0,'LAK'));
+          for(const k of ['boq','quote','invoice']){const h=documentHtml(k,{branch:'Left',inspector:'Middle',summarizer:'Right'},t,'THB',{});a(h.includes('Full &lt;name&gt;'));a(h.indexOf('Left')<h.indexOf('Middle')&&h.indexOf('Middle')<h.indexOf('Right'));a(!h.includes('<name>'));}
+          console.log('Sales arithmetic and markup passed; native printing needs interaction tests.');
+          JS
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
