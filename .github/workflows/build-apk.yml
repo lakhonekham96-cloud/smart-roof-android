@@ -6,11 +6,21 @@ on:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - boq-user-photos.json
       - .github/workflows/build-apk.yml
+  pull_request:
+    branches: [main, 'dev/integration']
+    paths:
+      - SMART_ROOF_ANDROID_SOURCE.zip
+      - boq-user-photos.json
+      - .github/workflows/build-apk.yml
 permissions:
   contents: read
+concurrency:
+  group: smart-roof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Extract Android source
