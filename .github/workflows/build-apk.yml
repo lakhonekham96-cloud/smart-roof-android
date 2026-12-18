@@ -629,6 +629,32 @@ jobs:
           Path('/tmp/boq-quantity-lock.js').write_text(js.split('>',1)[1].rsplit('</script>',1)[0])
           PY
           node --check /tmp/boq-quantity-lock.js
+      - name: Make BOQ cards fluid across available container widths
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          css='''<style id="boq-fluid-layout">
+          #paneBOQ{min-width:0;max-width:100%;overflow-wrap:anywhere}
+          #paneBOQ table:has(.boq-product){display:block!important;width:100%!important;min-width:0!important;max-width:100%!important}
+          #paneBOQ table:has(.boq-product) thead{display:none}
+          #paneBOQ table:has(.boq-product) tbody{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:8px;width:100%!important;min-width:0!important}
+          #paneBOQ table:has(.boq-product) tbody tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;box-sizing:border-box;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:12px!important;gap:6px 10px!important;border:1px solid #dbe5eb;border-radius:12px}
+          #paneBOQ table:has(.boq-product) tbody td{display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere;box-sizing:border-box}
+          #paneBOQ table:has(.boq-product) tbody td:nth-child(-n+2){grid-column:1/-1!important}
+          #paneBOQ table:has(.boq-product) tbody td:nth-child(5){grid-column:1!important}
+          #paneBOQ table:has(.boq-product) tbody td:nth-child(6){grid-column:2!important;text-align:right!important}
+          #paneBOQ table:has(.boq-product) input,#paneBOQ select,#paneBOQ iframe{box-sizing:border-box;min-width:0!important;max-width:100%!important}
+          #paneBOQ table:has(.boq-product) input{width:100%!important}
+          #paneBOQ .boq-product,#paneBOQ .boq-product>div{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere}
+          #salesDocuments,#salesProfile{box-sizing:border-box;min-width:0;max-width:100%}
+          </style>'''
+          end=s.find('</head>')
+          assert 0<=end<s.find('<body')
+          assert 'id="boq-fluid-layout"' not in s
+          p.write_text(s[:end]+css+s[end:])
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
