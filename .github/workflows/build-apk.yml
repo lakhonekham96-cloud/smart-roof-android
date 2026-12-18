@@ -594,6 +594,41 @@ jobs:
           assert result.count('id="compact-boq-v2"')==1
           p.write_text(result)
           PY
+      - name: Lock calculated BOQ quantity fields
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          js='''<script id="boq-quantity-lock">
+          (() => {
+            function init(){
+              const pane=document.getElementById('paneBOQ');
+              if(!pane)return;
+              function lock(){
+                pane.querySelectorAll('tbody tr').forEach(row=>{
+                  if(!row.querySelector('.boq-product'))return;
+                  const cell=row.cells[2];
+                  if(!cell)return;
+                  cell.querySelectorAll('input').forEach(input=>{
+                    input.readOnly=true;
+                    input.setAttribute('aria-readonly','true');
+                  });
+                });
+              }
+              new MutationObserver(lock).observe(pane,{childList:true,subtree:true});
+              lock();
+            }
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+          })();
+          </script>'''
+          assert 'id="boq-quantity-lock"' not in s
+          end=s.lower().rfind('</body>')
+          assert end>0 and 'boq-product' in s
+          p.write_text(s[:end]+js+s[end:])
+          Path('/tmp/boq-quantity-lock.js').write_text(js.split('>',1)[1].rsplit('</script>',1)[0])
+          PY
+          node --check /tmp/boq-quantity-lock.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
