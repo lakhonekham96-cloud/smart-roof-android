@@ -1,0 +1,25 @@
+const assert=require("node:assert/strict");
+require("./exterior-paint.js");
+const E=globalThis.SmartRoofExterior;
+const record=(code,hex)=>({code,hex,source:E.source,exterior:true});
+const scheme={primary60:record("TEST-A","#112233"),secondary30:record("TEST-B","#445566"),accent10:record("TEST-C","#778899")};
+function material(value="#ffffff"){return {color:{value,set(v){this.value=v}},roughness:.4,metalness:.2,clone(){return material(this.color.value)},dispose(){this.disposed=true}}}
+const mesh=(role,mat=material())=>({isMesh:true,userData:{exteriorPaintRole:role},material:mat,geometry:{id:1},position:{x:1}});
+const a=mesh("primary60"),b=mesh("secondary30"),c=mesh("accent10"),roof=mesh("roof",a.material);
+const nodes=[a,b,c,roof],house={traverse(fn){nodes.forEach(fn)}};
+const originals=nodes.map(m=>m.material),geometry=nodes.map(m=>m.geometry),positions=nodes.map(m=>m.position);
+const applied=E.apply(house,scheme);
+assert.deepEqual(applied.counts,{primary60:1,secondary30:1,accent10:1});
+assert.equal(a.material.color.value,"#112233");assert.equal(b.material.color.value,"#445566");assert.equal(c.material.color.value,"#778899");
+assert.equal(roof.material,originals[3]);assert.equal(roof.material.color.value,"#ffffff");
+nodes.forEach((m,i)=>{assert.equal(m.geometry,geometry[i]);assert.equal(m.position,positions[i]);});
+const copies=nodes.slice(0,3).map(m=>m.material);
+applied.restore();applied.restore();nodes.forEach((m,i)=>assert.equal(m.material,originals[i]));copies.forEach(m=>assert.equal(m.disposed,true));
+assert.throws(()=>E.apply({traverse(fn){fn(a)}},scheme),/Incomplete/);
+a.userData.protectedSurface=true;assert.throws(()=>E.apply(house,scheme),/Protected/);delete a.userData.protectedSurface;
+assert.throws(()=>E.validate({...scheme.primary60,exterior:false}));
+assert.throws(()=>E.validate({...scheme.primary60,hex:"red"}));
+assert.throws(()=>E.validate({...scheme.primary60,source:"https://example.org"}));
+assert.throws(()=>E.parsePalette([scheme.primary60,{...scheme.primary60,hex:"#ffffff"}]),/Conflicting/);
+assert.equal(E.parsePalette([scheme.primary60,scheme.primary60]).length,1);
+console.log("Exterior material contract tests passed; fixture codes are synthetic, not TOA catalog data.");
