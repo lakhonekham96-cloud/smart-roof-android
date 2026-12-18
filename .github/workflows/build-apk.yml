@@ -370,6 +370,41 @@ jobs:
           ''')
           PY
           node /tmp/final-roof-test.js
+      - name: Package offline 3D and interface dependencies
+        run: |
+          set -eu
+          WEB="$RUNNER_TEMP/roof-web"
+          ASSETS="$GITHUB_WORKSPACE/project/app/src/main/assets"
+          mkdir -p "$WEB" "$ASSETS/licenses"
+          npm install --prefix "$WEB" --ignore-scripts --no-audit --no-fund --save-exact three@0.128.0 tailwindcss@3.4.17
+          cp "$WEB/node_modules/three/build/three.min.js" "$ASSETS/offline-three.js"
+          cp "$WEB/node_modules/three/LICENSE" "$ASSETS/licenses/three.txt"
+          cp "$WEB/node_modules/tailwindcss/LICENSE" "$ASSETS/licenses/tailwindcss.txt"
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          old='<script src="https://cdn.tailwindcss.com"></script>'
+          assert s.count(old)==1
+          s=s.replace(old,'<link rel="stylesheet" href="/offline-ui.css" />')
+          old='<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>'
+          assert s.count(old)==1
+          s=s.replace(old,'<script src="/offline-three.js"></script>')
+          s=re.sub(r'<link[^>]+https://fonts\.(?:googleapis|gstatic)\.com[^>]*>','',s)
+          s=re.sub(r'<script>\s*if \(typeof tailwind !== "undefined"\) \{.*?</script>','',s,count=1,flags=re.S)
+          p.write_text(s)
+          p=Path('project/app/src/main/java/la/smartroof/app/MainActivity.java')
+          s=p.read_text()
+          old='if("/api/status".equals(u.getPath()))'
+          assert s.count(old)==1
+          s=s.replace(old,'if("/offline-ui.css".equals(u.getPath()))return new WebResourceResponse("text/css","UTF-8",getAssets().open("offline-ui.css"));if("/offline-three.js".equals(u.getPath()))return new WebResourceResponse("application/javascript","UTF-8",getAssets().open("offline-three.js"));'+old)
+          p.write_text(s)
+          PY
+          printf '%s\n' '@tailwind base;' '@tailwind components;' '@tailwind utilities;' > "$WEB/input.css"
+          "$WEB/node_modules/.bin/tailwindcss" --input "$WEB/input.css" --content "$ASSETS/index.html" --output "$ASSETS/offline-ui.css" --minify
+          test -s "$ASSETS/offline-ui.css"
+          node --check "$ASSETS/offline-three.js"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
