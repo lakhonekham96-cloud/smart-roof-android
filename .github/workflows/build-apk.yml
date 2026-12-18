@@ -582,9 +582,17 @@ jobs:
             #paneBOQ .boq-product{display:block!important;min-width:0!important;width:100%!important}
           }
           </style>'''
-          assert s.count('</head>')==1
-          assert 'compact-boq-v2' not in s
-          p.write_text(s.replace('</head>',css+'</head>',1))
+          def insert_style(html, style):
+              end=html.find('</head>')
+              body=html.find('<body')
+              assert 0 <= end < body, 'Outer document head not found'
+              assert 'id="compact-boq-v2"' not in html
+              return html[:end]+style+html[end:]
+          sample='<html><head></head><body><script>const printDoc="<head></head>";</script></body></html>'
+          assert insert_style(sample,css)==sample.replace('</head>',css+'</head>',1)
+          result=insert_style(s,css)
+          assert result.count('id="compact-boq-v2"')==1
+          p.write_text(result)
           PY
       - uses: actions/setup-java@v4
         with:
