@@ -16,7 +16,7 @@ function create(THREE,id,options={}){
  const group=new THREE.Group();group.name="reference-house-"+id;
  group.userData={modelId:id,boqVerified:false,previewOnly:true,dimensionsAssumed:true};
  const mat=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.86,...extra});
- const wall=mat(s.wall),roof=mat(options.roofColor??s.roof,{side:THREE.DoubleSide}),wood=mat(s.wood),trim=mat(0xe9e7de),dark=mat(0x303b42),glass=mat(0x678b9f,{roughness:.25,metalness:.15}),base=mat(0x969a97),steel=mat(0x9aa3a8);
+ const wall=mat(s.wall,{side:THREE.DoubleSide}),roof=mat(options.roofColor??s.roof,{side:THREE.DoubleSide}),wood=mat(s.wood,{side:THREE.DoubleSide}),trim=mat(0xe9e7de),dark=mat(0x303b42),glass=mat(0x678b9f,{roughness:.25,metalness:.15}),base=mat(0x969a97),steel=mat(0x9aa3a8);
  const roles={wall:"primary60",feature:"secondary30",trim:"accent10"};
  const put=(g,m,x,y,z,name,role)=>{
   const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.name=name;o.castShadow=true;o.receiveShadow=true;
@@ -28,7 +28,12 @@ function create(THREE,id,options={}){
  const plane=(points,m,name,role)=>{
   const g=new THREE.BufferGeometry();
   g.setAttribute("position",new THREE.Float32BufferAttribute(points.flat(),3));
-  g.setIndex(points.length===3?[0,1,2]:[0,1,2,0,2,3]);g.computeVertexNormals();
+  let indices=points.length===3?[0,1,2]:[0,1,2,0,2,3];
+  if(name.includes("roof-face")){
+   const a=new THREE.Vector3(...points[0]),b=new THREE.Vector3(...points[1]),c=new THREE.Vector3(...points[2]);
+   if(b.sub(a).cross(c.sub(a)).y<0)indices=points.length===3?[0,2,1]:[0,2,1,0,3,2];
+  }
+  g.setIndex(indices);g.computeVertexNormals();
   return put(g,m,0,0,0,name,role);
  };
  const tube=(x,y,z,r,h,m,name)=>put(new THREE.CylinderGeometry(r,r,h,16),m,x,y,z,name);
