@@ -5,11 +5,19 @@ on:
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - .github/workflows/build-apk.yml
+      - 'design/reference-models.js'
+  pull_request:
+    branches: [main, 'dev/integration']
+    paths:
+      - SMART_ROOF_ANDROID_SOURCE.zip
+      - .github/workflows/build-apk.yml
+      - 'design/reference-models.js'
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Extract Android source
@@ -488,6 +496,59 @@ jobs:
           assert 'id="boq-fluid-layout"' not in s
           p.write_text(s[:end]+css+s[end:])
           PY
+      - name: Add independent offline 3D reference preview
+        run: |
+          node --check design/reference-models.js
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          model=Path('design/reference-models.js').read_text()
+          assert '</script' not in model.lower()
+          ui=r'''
+          (() => {
+            function init(){
+              if(!window.THREE||!window.SmartRoofReferenceModels)return;
+              const panel=document.createElement('details');
+              panel.id='referencePreview';panel.style.cssText='margin:12px 0;padding:12px;border:1px solid #94a3b8;border-radius:12px;background:#fff;color:#17283a';
+              panel.innerHTML='<summary>3D ແບບອ້າງອີງ 12–16</summary><p>ຮູບຈຳລອງເທົ່ານັ້ນ — ບໍ່ນຳໄປຄຳນວນ BOQ. ຂະໜາດຍັງບໍ່ຢືນຢັນ.</p><label>ແບບ <select></select></label> <label>ສີຫຼັງຄາ <input type="color" value="#526778"></label><div style="width:100%;aspect-ratio:4/3;overflow:hidden"></div><label>ມຸມເບິ່ງ <input type="range" min="0" max="360" value="40" style="width:100%"></label><p role="status"></p>';
+              const [select,color,angle]=panel.querySelectorAll('select,input');
+              const host=panel.querySelector('div'),status=panel.querySelector('[role=status]');
+              const api=window.SmartRoofReferenceModels,T=window.THREE;
+              for(const id of api.ids){const opt=document.createElement('option');opt.value=id;opt.textContent=id+' — '+api.specs[id].name;select.append(opt);}
+              const target=document.querySelector('main')||document.body;target.append(panel);
+              let renderer,scene,camera,group,observer;
+              function draw(){
+                if(!panel.open||!renderer||!group)return;
+                const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
+                renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+                const a=Number(angle.value)*Math.PI/180;camera.position.set(22*Math.sin(a),14,22*Math.cos(a));camera.lookAt(0,3,0);renderer.render(scene,camera);
+              }
+              function rebuild(){
+                if(!panel.open)return;
+                try{
+                  if(!renderer){
+                    renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));host.append(renderer.domElement);
+                    scene=new T.Scene();scene.background=new T.Color(0xe5edf1);camera=new T.PerspectiveCamera(48,1,.1,120);
+                    scene.add(new T.HemisphereLight(0xffffff,0x777777,1.6));const sun=new T.DirectionalLight(0xffffff,1.1);sun.position.set(8,16,10);scene.add(sun);
+                    if(window.ResizeObserver){observer=new ResizeObserver(draw);observer.observe(host);}
+                  }
+                  if(group){scene.remove(group);api.dispose(group);group=null;}
+                  group=api.create(T,Number(select.value),{roofColor:color.value});scene.add(group);status.textContent='Preview only — BOQ not verified';draw();
+                }catch(e){status.textContent='3D preview unavailable on this device';}
+              }
+              panel.addEventListener('toggle',()=>{if(panel.open)rebuild();});
+              select.addEventListener('change',rebuild);color.addEventListener('input',rebuild);angle.addEventListener('input',draw);
+              window.addEventListener('resize',draw);
+            }
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+          })();
+          '''
+          assert s.count('</body>')==1
+          p.write_text(s.replace('</body>','<script>'+model+'</script><script>'+ui+'</script></body>',1))
+          Path('/tmp/reference-preview.js').write_text(ui)
+          PY
+          node --check /tmp/reference-preview.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -519,6 +580,7 @@ jobs:
             assert 'assets/reference-photos.json' not in names
             assert 'id="boq-quantity-lock"' in html
             assert 'id="boq-fluid-layout"' in html
+            assert 'SmartRoofReferenceModels' in html and 'referencePreview' in html
           PY
       - name: Verify APK signature
         run: |
