@@ -280,11 +280,12 @@ jobs:
             function totals(items,pct,ship,currency){
               if(!['LAK','THB'].includes(currency))throw Error('Currency');
               const scale=currency==='THB'?100:1;
-              function minor(v){const x=Number(v),n=Math.round(x*scale);if(v==null||v===''||!Number.isFinite(x)||x<0||!Number.isSafeInteger(n))throw Error('Invalid BOQ amount');return n;}
-              if(!Number.isFinite(+pct)||+pct<0||+pct>100)throw Error('Discount 0-100%');
+              function numeric(v){if(typeof v!=='number'&&typeof v!=='string')throw Error('Invalid BOQ amount');if(typeof v==='string'&&!v.trim())throw Error('Invalid BOQ amount');const x=Number(v);if(!Number.isFinite(x)||x<0)throw Error('Invalid BOQ amount');return x;}
+              function minor(v){const x=numeric(v),n=Math.round(x*scale);if(!Number.isSafeInteger(n))throw Error('Invalid BOQ amount');return n;}
+              const discountPct=numeric(pct);if(discountPct>100)throw Error('Discount 0-100%');
               const lines=items.map(x=>{minor(x.qty);minor(x.unitPrice);return {...x,qty:+x.qty,unitPrice:+x.unitPrice,amount:minor(+x.qty * +x.unitPrice)/scale};}).filter(x=>x.qty>0);
               if(!lines.length)throw Error('Empty BOQ');
-              const sub=lines.reduce((a,x)=>a+minor(x.amount),0),off=Math.round(sub*+pct/100),delivery=minor(ship),total=sub-off+delivery;
+              const sub=lines.reduce((a,x)=>a+minor(x.amount),0),off=Math.round(sub*discountPct/100),delivery=minor(ship),total=sub-off+delivery;
               if(!Number.isSafeInteger(sub)||!Number.isSafeInteger(total))throw Error('Total too large');
               return {lines,subtotal:sub/scale,discount:off/scale,delivery:delivery/scale,total:total/scale};
             }
@@ -389,6 +390,8 @@ jobs:
           a.equal(totals([{qty:2,unitPrice:1000}],5,100,'LAK').total,2000);
           a.throws(()=>totals(rows,101,0,'THB'));a.throws(()=>totals(rows,0,-1,'THB'));a.throws(()=>totals([{qty:1,unitPrice:null}],0,0,'LAK'));
           for(const k of ['boq','quote','invoice']){const h=documentHtml(k,{branch:'Left',inspector:'Middle',summarizer:'Right'},t,'THB',{});a(h.includes('Full &lt;name&gt;'));a(h.indexOf('Left')<h.indexOf('Middle')&&h.indexOf('Middle')<h.indexOf('Right'));a(!h.includes('<name>'));}
+          for(const invalid of [' ', '', null, true, [], {}, Infinity, -1]){a.throws(()=>totals([{qty:1,unitPrice:invalid}],0,0,'LAK'));a.throws(()=>totals([{qty:invalid,unitPrice:100}],0,0,'LAK'));a.throws(()=>totals(rows,invalid,0,'THB'));a.throws(()=>totals(rows,0,invalid,'THB'));}
+          a.equal(totals([{qty:'2',unitPrice:'1000'}],'0','0','LAK').total,2000);
           console.log('Sales arithmetic and markup passed; native printing needs interaction tests.');
           JS
       - name: Polish compact mobile BOQ layout
