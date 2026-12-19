@@ -1,0 +1,79 @@
+{
+  "status": "design-reference-only",
+  "existingModels": 11,
+  "proposedTotal": 16,
+  "dimensions": "Unknown; require measured roof planes before BOQ",
+  "models": [
+    {
+      "id": 12,
+      "name": "Single-storey intersecting gable",
+      "reference": "top left",
+      "features": [
+        "white walls",
+        "blue gray intersecting gables",
+        "white fascia",
+        "wood framed windows",
+        "side stairs",
+        "two beige water tanks"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Two-storey modern twin gable",
+      "reference": "top right",
+      "features": [
+        "offset tall and low gables",
+        "vertical timber cladding",
+        "dark frames",
+        "double height glazing",
+        "front terrace"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Single-storey Thai porch gable",
+      "reference": "middle left",
+      "features": [
+        "two offset gables",
+        "timber gable infill",
+        "white walls",
+        "lower porch canopy",
+        "wood railing",
+        "front columns"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Single-storey modern cross gable",
+      "reference": "bottom left",
+      "features": [
+        "intersecting gables",
+        "dark corrugated roofing",
+        "round window",
+        "wood entrance cladding",
+        "white walls",
+        "blue accent siding"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Two-storey modern garage",
+      "reference": "bottom right",
+      "features": [
+        "front gable and low right roof",
+        "upper balcony",
+        "glass railing",
+        "vertical timber accents",
+        "two-car open garage",
+        "large glazing"
+      ]
+    }
+  ],
+  "acceptance": [
+    "Preserve existing 11 models",
+    "Render each new model on first selection and reload",
+    "Use independently defined roof planes for BOQ; disable unverified quantities",
+    "Verify mobile and offline rendering",
+    "Compare visible facade to uploaded reference; unseen elevations are assumptions"
+  ]
+}
