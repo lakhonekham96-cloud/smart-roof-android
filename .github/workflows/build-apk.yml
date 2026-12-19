@@ -544,8 +544,9 @@ jobs:
             if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
           })();
           '''
-          assert s.count('</body>')==1
-          p.write_text(s.replace('</body>','<script>'+model+'</script><script>'+ui+'</script></body>',1))
+          end=s.lower().rfind('</body>')
+          assert end>0 and 'id="referencePreview"' not in s
+          p.write_text(s[:end]+'<script>'+model+'</script><script>'+ui+'</script>'+s[end:])
           Path('/tmp/reference-preview.js').write_text(ui)
           PY
           node --check /tmp/reference-preview.js
