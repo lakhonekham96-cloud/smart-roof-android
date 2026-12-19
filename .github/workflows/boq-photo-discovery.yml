@@ -1,11 +1,6 @@
 name: BOQ photo discovery
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/boq-photo-discovery.yml'
-  schedule:
-    - cron: '23 */6 * * *'
 permissions:
   contents: read
 jobs:
