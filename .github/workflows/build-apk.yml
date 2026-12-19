@@ -80,7 +80,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 68').replace("versionName '6.6'","versionName '6.8'")
+          s=p.read_text().replace('versionCode 66','versionCode 69').replace("versionName '6.6'","versionName '6.9'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -511,8 +511,8 @@ jobs:
               if(!window.THREE||!window.SmartRoofReferenceModels)return;
               const panel=document.createElement('details');
               panel.id='referencePreview';panel.style.cssText='margin:12px 0;padding:12px;border:1px solid #94a3b8;border-radius:12px;background:#fff;color:#17283a';
-              panel.innerHTML='<summary>3D ແບບອ້າງອີງ 12–16</summary><p>ຮູບຈຳລອງເທົ່ານັ້ນ — ບໍ່ນຳໄປຄຳນວນ BOQ. ຂະໜາດຍັງບໍ່ຢືນຢັນ.</p><label>ແບບ <select></select></label> <label>ສີຫຼັງຄາ <input type="color" value="#526778"></label><div style="width:100%;aspect-ratio:4/3;overflow:hidden"></div><label>ມຸມເບິ່ງ <input type="range" min="0" max="360" value="40" style="width:100%"></label><p role="status"></p>';
-              const [select,color,angle]=panel.querySelectorAll('select,input');
+              panel.innerHTML='<summary>3D ແບບອ້າງອີງ 12–16</summary><p>ຮູບຈຳລອງເທົ່ານັ້ນ — ບໍ່ນຳໄປຄຳນວນ BOQ. ຂະໜາດຍັງບໍ່ຢືນຢັນ.</p><label>ແບບ <select></select></label> <label>ສີຫຼັງຄາ <input type="color" value="#526778"></label><div style="width:100%;aspect-ratio:4/3;overflow:hidden"></div><label>ມຸມເບິ່ງ <input type="range" min="0" max="360" value="40" style="width:100%"></label><label>ຊູມ <input aria-label="Zoom" type="range" min="12" max="48" value="26" style="width:100%"></label><p role="status"></p>';
+              const [select,color,angle,zoom]=panel.querySelectorAll('select,input');
               const host=panel.querySelector('div'),status=panel.querySelector('[role=status]');
               const api=window.SmartRoofReferenceModels,T=window.THREE;
               for(const id of api.ids){const opt=document.createElement('option');opt.value=id;opt.textContent=id+' — '+api.specs[id].name;select.append(opt);}
@@ -522,7 +522,7 @@ jobs:
                 if(!panel.open||!renderer||!group)return;
                 const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
                 renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
-                const a=Number(angle.value)*Math.PI/180;camera.position.set(22*Math.sin(a),14,22*Math.cos(a));camera.lookAt(0,3,0);renderer.render(scene,camera);
+                const a=Number(angle.value)*Math.PI/180;const distance=Number(zoom.value);camera.position.set(distance*Math.sin(a),distance*.64,distance*Math.cos(a));camera.lookAt(0,3,0);renderer.render(scene,camera);
               }
               function rebuild(){
                 if(!panel.open)return;
@@ -538,7 +538,7 @@ jobs:
                 }catch(e){status.textContent='3D preview unavailable on this device';}
               }
               panel.addEventListener('toggle',()=>{if(panel.open)rebuild();});
-              select.addEventListener('change',rebuild);color.addEventListener('input',rebuild);angle.addEventListener('input',draw);
+              select.addEventListener('change',rebuild);color.addEventListener('input',rebuild);angle.addEventListener('input',draw);zoom.addEventListener('input',draw);
               window.addEventListener('resize',draw);
             }
             if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
@@ -550,6 +550,77 @@ jobs:
           Path('/tmp/reference-preview.js').write_text(ui)
           PY
           node --check /tmp/reference-preview.js
+      - name: Add offline draft recovery and reference geometry regression
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          old='const text = await e.target.files[0].text();'
+          assert s.count(old)==1
+          s=s.replace(old,"if(e.target.files[0].size>2*1024*1024)throw new Error('JSON > 2 MB');\n          "+old)
+          js=r'''
+          (() => {
+            const key='smartroof.project.draft.v1', pref='smartroof.project.draft.enabled';
+            function init(){
+              const host=document.getElementById('proSave')?.parentElement;
+              if(!host||document.getElementById('offlineDraft'))return;
+              const panel=document.createElement('div');panel.id='offlineDraft';
+              panel.style.cssText='width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px';
+              const label=document.createElement('label'),enabled=document.createElement('input');
+              enabled.type='checkbox';label.append(enabled,document.createTextNode(' Auto Save (Offline)'));
+              const restore=document.createElement('button'),clear=document.createElement('button'),status=document.createElement('span');
+              restore.type=clear.type='button';restore.textContent='ກູ້ຄືນ Draft';clear.textContent='ລຶບ Draft';status.setAttribute('role','status');
+              for(const b of [restore,clear])b.style.cssText='padding:6px;border:1px solid #94a3b8;border-radius:6px';
+              panel.append(label,restore,clear,status);host.append(panel);
+              let timer,dirty=false;
+              function refresh(){try{restore.disabled=clear.disabled=!localStorage.getItem(key);}catch(e){restore.disabled=clear.disabled=true;}}
+              function save(){
+                if(!enabled.checked||!dirty)return;
+                try{const snap=proSnapshot();const raw=JSON.stringify(snap);if(raw.length>1000000)throw Error('Draft too large');localStorage.setItem(key,raw);dirty=false;status.textContent='ບັນທຶກ Draft ແລ້ວ';refresh();}
+                catch(e){status.textContent='ບັນທຶກ Draft ບໍ່ສຳເລັດ';}
+              }
+              function schedule(e){if(!enabled.checked||panel.contains(e.target))return;dirty=true;clearTimeout(timer);timer=setTimeout(save,800);}
+              try{enabled.checked=localStorage.getItem(pref)==='1';}catch(e){enabled.disabled=true;}
+              enabled.onchange=()=>{try{localStorage.setItem(pref,enabled.checked?'1':'0');if(enabled.checked){status.textContent='Auto Save ON';}else{clearTimeout(timer);dirty=false;status.textContent='Auto Save OFF';}}catch(e){enabled.checked=false;status.textContent='Storage unavailable';}};
+              restore.onclick=()=>{try{const raw=localStorage.getItem(key);if(!raw)return;if(!confirm('Restore draft and replace current unsaved form?'))return;clearTimeout(timer);dirty=false;proRestore(JSON.parse(raw));status.textContent='ກູ້ຄືນ Draft ແລ້ວ';}catch(e){status.textContent='ກູ້ຄືນບໍ່ສຳເລັດ';}};
+              clear.onclick=()=>{try{if(!confirm('Delete saved draft?'))return;clearTimeout(timer);dirty=false;localStorage.removeItem(key);refresh();status.textContent='ລຶບ Draft ແລ້ວ';}catch(e){status.textContent='Storage unavailable';}};
+              document.addEventListener('input',schedule);document.addEventListener('change',schedule);
+              document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});window.addEventListener('pagehide',save);
+              refresh();
+            }
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+          })();
+          '''
+          assert 'id="proSave"' in s and 'function proSnapshot()' in s and 'function proRestore(p)' in s
+          end=s.lower().rfind('</body>')
+          assert end>0
+          p.write_text(s[:end]+'<script>'+js+'</script>'+s[end:])
+          Path('/tmp/offline-draft.js').write_text(js)
+          PY
+          node --check /tmp/offline-draft.js
+          node - <<'JS'
+          const a=require('node:assert/strict');
+          const T=require(process.cwd()+'/project/app/src/main/assets/offline-three.js');
+          require(process.cwd()+'/design/reference-models.js');
+          const api=global.SmartRoofReferenceModels;
+          a.deepEqual(api.ids,[12,13,14,15,16]);
+          for(const id of api.ids){
+            const g=api.create(T,id);g.updateMatrixWorld(true);let faces=0;
+            g.traverse(o=>{
+              if(!o.name.includes('roof-face'))return;
+              const p=o.geometry.attributes.position,ix=o.geometry.index;
+              for(let i=0;i<ix.count;i+=3){
+                const v=[0,1,2].map(j=>new T.Vector3().fromBufferAttribute(p,ix.getX(i+j)).applyMatrix4(o.matrixWorld));
+                const area=v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).length()/2;
+                a(Number.isFinite(area)&&area>0);faces++;
+              }
+            });
+            a(faces>0&&g.userData.boqVerified===false&&g.userData.dimensionsAssumed===true);
+            console.log('Reference model',id,'nondegenerate roof triangles',faces,'BOQ disabled');
+            api.dispose(g);
+          }
+          JS
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
