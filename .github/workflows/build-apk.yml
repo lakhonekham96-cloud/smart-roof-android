@@ -4,7 +4,6 @@ on:
   push:
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
-      - boq-user-photos.json
       - .github/workflows/build-apk.yml
 permissions:
   contents: read
@@ -67,7 +66,7 @@ jobs:
               Toast.makeText(this,"ບັນທຶກແລ້ວ",Toast.LENGTH_SHORT).show();
               web.evaluateJavascript("window.dispatchEvent(new Event('online'))",null);
             }).setNegativeButton("ປິດ",null).setNeutralButton("ທົດສອບ API",(d,w)->{
-              new Thread(()->{String msg;try{JSONObject r=search("TOA paint catalog");msg=r.optBoolean("cached")?"ມີຂໍ້ມູນເກົ່າ; ຍັງບໍ່ຢືນຢັນ Internet":"ເຊື່ອມຕໍ່ API ສຳເລັດ";}catch(Exception e){msg="ກວດ Key, Internet ແລະ ເຄຣດິດ";}final String m=msg;runOnUiThread(()->Toast.makeText(this,m,Toast.LENGTH_LONG).show());}).start();
+              new Thread(()->{String msg;try{JSONObject r=search("SCG roof tile catalog");msg=r.optBoolean("cached")?"ມີຂໍ້ມູນເກົ່າ; ຍັງບໍ່ຢືນຢັນ Internet":"ເຊື່ອມຕໍ່ API ສຳເລັດ";}catch(Exception e){msg="ກວດ Key, Internet ແລະ ເຄຣດິດ";}final String m=msg;runOnUiThread(()->Toast.makeText(this,m,Toast.LENGTH_LONG).show());}).start();
             }).show();
           }
           '''+s[b:]
@@ -142,7 +141,7 @@ jobs:
           </style></head>''',1)
           p.write_text(s)
           PY
-      - name: Add BOQ product image catalog and offline previews
+      - name: Render text-only BOQ product names
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -150,176 +149,10 @@ jobs:
           s=p.read_text()
           anchor='<div class="font-bold">${item.name}</div>'
           assert anchor in s
-          s=s.replace(anchor, '<div class="boq-product"><button type="button" class="boq-photo" data-photo-key="${encodeURIComponent(item.key)}" aria-label="ຮູບສິນຄ້າ"><img alt="ຮູບປະກອບ" src="${boqPhoto(item)}"></button><div><div class="font-bold">${item.name}</div><small class="boq-photo-label">${boqPhotoLabel(item)}</small></div></div>')
-          js='''
-          function boqPhotoMap(){try{return JSON.parse(localStorage.getItem("roof.boq.photos")||"{}")||{}}catch(e){return {}}}
-          function boqPhotoKey(item){return item.key+"|"+state.tileSystem+"|"+(state.tileSystem==="twin"?state.twinSize:"")+"|"+(getActiveColorObj().name||"")}
-          function boqPhotoLabel(item){return boqPhotoMap()[boqPhotoKey(item)]?"ຮູບທີ່ບັນທຶກ":"ຮູບຈຳລອງ • ກົດເພື່ອເພີ່ມຮູບຈິງ"}
-          function boqPhoto(item){
-            const saved=boqPhotoMap()[boqPhotoKey(item)];
-            if(typeof saved==="string" && /^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(saved))return saved;
-            const k=item.key.toLowerCase();
-            let art='<rect x="24" y="24" width="72" height="72" rx="12" fill="#64748b"/><path d="M38 60h44M60 38v44" stroke="white" stroke-width="5"/>';
-            if(/main/.test(k))art='<path d="M18 85L35 23H100L83 85Z" fill="#b45335"/><path d="M35 23Q47 8 58 23L41 85Q30 70 18 85M58 23Q70 8 81 23L64 85Q53 70 41 85M81 23Q92 8 100 23L83 85Q75 70 64 85" fill="#d97757" stroke="#9a3412" stroke-width="2"/>';
-            else if(/ridge|hip|barge|apex|cap/.test(k))art='<path d="M20 79Q32 16 65 23L103 48Q73 44 62 101Z" fill="#c65d3d" stroke="#9a3412" stroke-width="3"/><path d="M20 79Q40 59 62 101" fill="none" stroke="#f5a080" stroke-width="5"/>';
-            else if(/screw|bolt|fix/.test(k))art='<path d="M30 30L90 90M25 35L35 25M43 52l14-14M55 64l14-14M67 76l14-14" stroke="#64748b" stroke-width="9" stroke-linecap="round"/>';
-            else if(/paint/.test(k))art='<rect x="29" y="35" width="62" height="65" rx="8" fill="#0d9488"/><ellipse cx="60" cy="35" rx="31" ry="9" fill="#94a3b8"/><path d="M30 46Q60 0 90 46" fill="none" stroke="#64748b" stroke-width="4"/>';
-            else if(/rain|valley|drytech/.test(k))art='<path d="M25 24V70Q25 94 50 94H95V75H50Q44 75 44 68V24Z" fill="#94a3b8" stroke="#475569" stroke-width="3"/>';
-            return "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="12" fill="#f1f5f9"/>'+art+'</svg>');
-          }
-          document.addEventListener("click",function(e){
-            const b=e.target.closest(".boq-photo");if(!b)return;
-            const item=getBOQItems(calculateRoofMetrics()).find(x=>x.key===decodeURIComponent(b.dataset.photoKey));if(!item)return;
-            const d=document.createElement("dialog");d.style.cssText="max-width:90vw;border:0;border-radius:16px;padding:18px;color:#0f172a;background:white";
-            const title=document.createElement("strong");title.textContent=item.name;d.append(title);
-            const img=document.createElement("img");img.src=boqPhoto(item);img.style.cssText="display:block;width:160px;height:160px;object-fit:contain;margin:12px auto";d.append(img);
-            const a=document.createElement("a");a.textContent="ຄົ້ນຫາຮູບສິນຄ້າ";a.href="https://www.google.com/search?tbm=isch&q="+encodeURIComponent(item.name);a.style.display="block";d.append(a);
-            const input=document.createElement("input");input.type="file";input.accept="image/png,image/jpeg,image/webp";input.style.cssText="display:block;max-width:100%;margin:12px 0";d.append(input);
-            input.onchange=()=>{const file=input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const picture=new Image();picture.onload=()=>{const c=document.createElement("canvas");const scale=Math.min(1,320/Math.max(picture.width,picture.height));c.width=Math.max(1,Math.round(picture.width*scale));c.height=Math.max(1,Math.round(picture.height*scale));c.getContext("2d").drawImage(picture,0,0,c.width,c.height);try{const map=boqPhotoMap();map[boqPhotoKey(item)]=c.toDataURL("image/jpeg",0.8);localStorage.setItem("roof.boq.photos",JSON.stringify(map));img.src=boqPhoto(item);b.querySelector("img").src=img.src;b.parentElement.querySelector(".boq-photo-label").textContent=boqPhotoLabel(item)}catch(e){alert("ບັນທຶກຮູບບໍ່ສຳເລັດ")}};picture.src=reader.result};reader.readAsDataURL(file)};
-            const close=document.createElement("button");close.textContent="ປິດ";close.onclick=()=>d.close();d.append(close);d.onclose=()=>d.remove();document.body.append(d);d.showModal();
-          });
-          '''
-          s=s.replace('</head>','<style>.boq-product{display:flex;gap:12px;align-items:center}.boq-photo{flex:0 0 72px;width:72px;height:72px;border:1px solid #dbe2e8;border-radius:12px;background:#fff;overflow:hidden}.boq-photo img{width:100%;height:100%;object-fit:contain}.boq-photo-label{font-size:10px;color:#64748b}</style></head>',1)
-          s=s.replace('</body>','<script>'+js+'</script></body>',1)
-          p.write_text(s)
-          assert 'function boqPhoto(item)' in s and 'class="boq-product"' in s
-          PY
-      - name: Add official product catalog references
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('project/app/src/main/assets/index.html')
-          s=p.read_text()
-          old='a.style.display="block";d.append(a);'
-          assert old in s
-          s=s.replace(old,old+'''const catalog=document.createElement("a");catalog.textContent="SCG • ຮູບສິນຄ້າ ແລະ ສະເປັກຕົ້ນສະບັບ";catalog.href="https://storage.googleapis.com/scgsmartliving/product_file/AW_SCG_Catalog_20260108.pdf#page="+(state.tileSystem==="twin"?15:13);catalog.style.cssText="display:block;margin:12px 0";if(/main|ridge|hip|barge|apex|cap|screw/i.test(item.key))d.append(catalog);''')
+          s=s.replace(anchor,'<div class="boq-product"><div class="font-bold">${item.name}</div></div>')
           p.write_text(s)
           PY
-      - name: Replace floating paint catalog with offline paint calculator
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('project/app/src/main/assets/index.html')
-          s=p.read_text()
-          js=r'''
-          (function(){
-          const products={TOA:["4 Seasons Advance","SuperShield","Hydro Quick Primer"],JOTUN:["Jotashield","Majestic"],BEGER:["Cool","Woodstain"],U90:[],DENZO:["D110","D10","D-A 200"]};
-          const urls={TOA:"https://www.toagroup.com/color-search",JOTUN:"https://www.jotun.com/",BEGER:"https://beger.co.th/en/ecatalog"};
-          const button=document.createElement("button");button.textContent="ສູນຂໍ້ມູນສີ";button.style.cssText="display:block;margin:8px auto;padding:10px 18px;background:#087f83;color:white;border-radius:10px";
-          button.onclick=()=>{
-            const d=document.createElement("dialog");d.style.cssText="position:fixed;inset:0;margin:auto;width:min(92vw,480px);max-height:82vh;overflow:auto;background:white;color:#10263b;border:0;border-radius:16px;padding:16px;box-sizing:border-box";
-            function el(tag,t){const x=document.createElement(tag);if(t)x.textContent=t;return x}
-            function field(label,node){const l=el("label",label);l.style.cssText="display:block;margin:10px 0";node.style.cssText="display:block;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box";l.append(node);d.append(l);return node}
-            const close=el("button","ປິດ");close.style.cssText="float:right;padding:8px";close.onclick=()=>d.close();d.append(close,el("h2","ສູນຂໍ້ມູນສີ"));
-            const brand=field("ຍີ່ຫໍ້",el("select"));Object.keys(products).forEach(x=>brand.add(new Option(x,x)));
-            const model=field("ລຸ້ນສີ (ລາຍການອ້າງອີງ)",el("select"));
-            const code=field("ລະຫັດສີຈາກສະຫຼາກ / Catalog",el("input"));code.placeholder="ປ້ອນລະຫັດຈິງ";
-            const color=field("ສີຈຳລອງ (ບໍ່ແມ່ນລະຫັດທາງການ)",el("input"));color.type="color";color.value="#e8dfcc";
-            function num(label,v){const n=field(label,el("input"));n.type="number";n.min="0";n.step="any";n.value=v;return n}
-            const area=num("ພື້ນທີ່ (ມ²)",100),coverage=num("ອັດຕາປົກຄຸມ (ມ²/ລິດ/ຮອບ)",10),coats=num("ຈຳນວນຮອບ",2),size=num("ຂະໜາດຖັງ (ລິດ)",18),price=num("ລາຄາ/ຖັງ (ກີບ)",0);
-            const out=el("p");d.append(out);function calc(){const a=+area.value,c=+coverage.value,n=+coats.value,z=+size.value,p=+price.value;if(![a,c,n,z,p].every(Number.isFinite)||a<0||c<=0||n<=0||z<=0||p<0){out.textContent="ກວດຄ່າປ້ອນ";return}const l=a*n/c*1.1,b=Math.ceil(l/z);out.textContent=l.toFixed(2)+" ລິດ • "+b+" ຖັງ • "+(b*p).toLocaleString()+" ກີບ"}d.addEventListener("input",calc);
-            const link=el("a","ເບິ່ງ Catalog ຕົ້ນສະບັບ");link.style.cssText="display:block;padding:10px 0";d.append(link);
-            function refresh(){model.replaceChildren();(products[brand.value].length?products[brand.value]:["ຍັງບໍ່ມີລຸ້ນຢືນຢັນ"]).forEach(x=>model.add(new Option(x,x)));link.href=urls[brand.value]||"https://www.google.com/search?q="+encodeURIComponent(brand.value+" paint catalog Laos");code.value=""}
-            brand.onchange=refresh;refresh();calc();
-            d.append(el("p","ຄ່າເລີ່ມຕົ້ນແມ່ນຕົວຢ່າງ ເຜື່ອ 10%. ກວດສະເປັກຈິງກ່ອນສັ່ງຊື້. ຍັງບໍ່ລວມ BOQ ຫຼື ປ່ຽນສີ 3D."));
-            d.onclose=()=>d.remove();document.body.append(d);d.showModal();
-          };
-          document.body.prepend(button);
-          })();
-          '''
-          assert '</body>' in s
-          p.write_text(s.replace('</body>','<script>'+js+'</script></body>',1))
-          Path('/tmp/paint-center.js').write_text(js)
-          PY
-          node --check /tmp/paint-center.js
-      - name: Improve BOQ photo cards and product source matching
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('project/app/src/main/assets/index.html')
-          s=p.read_text()
-          old='const a=document.createElement("a");a.textContent="ຄົ້ນຫາຮູບສິນຄ້າ";'
-          assert old in s
-          s=s.replace(old,'''const source=document.createElement("p");source.textContent="ກວດຍີ່ຫໍ້, ລຸ້ນ, ສີ ແລະ SKU ກ່ອນບັນທຶກຮູບ";d.append(source);
-          const a=document.createElement("a");a.textContent="ຄົ້ນຫາຮູບສິນຄ້າ";''')
-          s=s.replace('encodeURIComponent(item.name);a.style.display','encodeURIComponent(item.name+" "+(state.tileSystem==="twin"?state.twinSize:"")+" "+(getActiveColorObj().name||""));a.style.display')
-          s=s.replace('</head>','''<style>
-          .boq-product{gap:14px;align-items:flex-start}
-          .boq-photo{flex:0 0 88px;width:88px;height:88px;padding:0;box-shadow:0 2px 6px #0002}
-          .boq-product>div{flex:1;min-width:0}
-          .boq-photo-label{display:block;margin-top:6px;line-height:1.5}
-          @media(max-width:700px){.boq-product{width:100%}table:has(.boq-product) tbody tr{padding:16px 12px;gap:10px}table:has(.boq-product) tbody td:nth-child(5){grid-column:2}table:has(.boq-product) tbody td:nth-child(n+6){grid-column:1/-1}}
-          </style></head>''',1)
-          p.write_text(s)
-          PY
-      - name: Bundle curated offline reference photographs
-        run: |
-          python - <<'PY'
-          import json, urllib.request, urllib.parse, re, html, base64
-          from pathlib import Path
-          root=Path("project/app/src/main/assets")
-          photos={}
-          supplied=Path("boq-user-photos.json")
-          if supplied.is_file():
-            for k,v in json.loads(supplied.read_text()).items():
-              if re.fullmatch(r"[a-z_]+",k) and re.fullmatch(r"data:image/jpeg;base64,[A-Za-z0-9+/=]+",v.get("src","")):
-                photos[k]=v
-            print("User reference catalog loaded")
-          else:
-            print("User reference catalog not uploaded")
-          # Keep original reference catalog; missing categories get explicit local illustrations.
-          # Original generic diagrams, not photographs or manufacturer representations.
-          shapes={
-            "cpac":'<path d="M30 30 Q55 10 80 30 T130 30 L150 105 Q125 85 100 105 T50 105 Z" fill="#a74c32" stroke="#703522" stroke-width="3"/>',
-            "twin":'<path d="M20 40 Q40 15 60 40 T100 40 T140 40 L160 100 Q140 75 120 100 T80 100 T40 100 Z" fill="#a74c32" stroke="#703522" stroke-width="3"/>',
-            "paint":'<path d="M48 35 L58 110 H122 L132 35 Z" fill="#e5e7eb" stroke="#475569" stroke-width="3"/><ellipse cx="90" cy="35" rx="42" ry="12" fill="#94a3b8"/><rect x="57" y="58" width="66" height="30" fill="#0d9488"/>',
-            "drytech":'<rect x="24" y="55" width="132" height="38" rx="5" fill="#475569"/><ellipse cx="44" cy="74" rx="20" ry="19" fill="#94a3b8"/><ellipse cx="44" cy="74" rx="8" ry="8" fill="#334155"/>'
-          }
-          for k,shape in shapes.items():
-            if k not in photos:
-              svg='<svg xmlns="http://www.w3.org/2000/svg" width="180" height="130" viewBox="0 0 180 130">'+shape+'</svg>'
-              photos[k]={"src":"data:image/svg+xml;base64,"+base64.b64encode(svg.encode()).decode(),"title":k,"author":"SMART ROOF original diagram","license":"Original generic illustration","source":"","illustration":True}
-          # Exact Commons file candidates; preserve attribution and license metadata.
-          for key,title in {"elbow":"Downspout Piece 01.jpg","pipe_clamp":"Downspout bracket (48880285626).jpg","gutter_end":"K-Style Rain Gutter Piece 04.jpg"}.items():
-            try:
-              params={"action":"query","titles":"File:"+title,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":320,"format":"json"}
-              req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params),headers={"User-Agent":"SmartRoofCatalog/3.0 (https://github.com/lakhonekham96-cloud/smart-roof-android)"})
-              with urllib.request.urlopen(req,timeout=12) as r: data=json.load(r)
-              i=next(iter(data["query"]["pages"].values()))["imageinfo"][0]
-              m=i["extmetadata"]; val=lambda k:m.get(k,{}).get("value","")
-              if val("LicenseShortName") not in ("CC BY 2.0","CC BY-SA 4.0","CC BY 4.0","CC BY-SA 3.0"): continue
-              url=i["thumburl"]
-              if urllib.parse.urlparse(url).hostname!="upload.wikimedia.org": continue
-              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"SmartRoofCatalog/3.0"}),timeout=12) as r: raw=r.read(500001)
-              if len(raw)>500000 or not raw.startswith(bytes.fromhex("ffd8ff")): continue
-              if key in photos: continue
-              photos[key]={"src":"data:image/jpeg;base64,"+base64.b64encode(raw).decode(),"title":title,"author":html.unescape(re.sub("<[^>]+>","",val("Artist"))),"license":val("LicenseShortName"),"licenseUrl":val("LicenseUrl"),"source":i["descriptionurl"]}
-            except Exception as e: print(key,type(e).__name__)
-          print("Reference photos bundled:",len(photos))
-          (root/"reference-photos.json").write_text(json.dumps(photos))
-          p=root/"index.html";s=p.read_text()
-          js=r'''
-          const referencePhotos=PHOTO_DATA;
-          function referencePhoto(item){
-            const k=item.key.toLowerCase();
-            const cat=/foil|insulation/.test(k)?"foil":/drytech|dryridge|dry_tech/.test(k)?"drytech":/gutter.*(end|cap)/.test(k)?"gutter_end":/gutter.*(bracket|hanger|support)/.test(k)?"gutter_bracket":/pipe.*(clip|clamp|bracket|strap)/.test(k)?"pipe_clamp":/elbow|bend/.test(k)?"elbow":/outlet|dropper/.test(k)?"outlet":/gutter.*(joint|join|connect)/.test(k)?"gutter_joint":/downpipe|downspout|pipe/.test(k)?"pipe":/main/.test(k)?(state.tileSystem==="twin"?"twin":"cpac"):/apex|junction/.test(k)?"junction":/ridge/.test(k)?"ridge":/hip/.test(k)?"hip":/barge|verge/.test(k)?"verge":/screw|bolt|fix/.test(k)?"screw":/waterproof|roofseal/.test(k)?"waterproof":/paint/.test(k)?"paint":/valley/.test(k)?"valley":/^(gutter|rain_gutter)$/.test(k)?"gutter":null;
-            const variant=state.tileSystem==="twin"?cat+"_twin":cat;
-            return referencePhotos[variant]||referencePhotos[cat];
-
-          }
-          '''
-          payload=json.dumps(photos,ensure_ascii=True).replace("<","\\u003c")
-          s=s.replace("function boqPhoto(item){",js.replace("PHOTO_DATA",payload)+"\nfunction boqPhoto(item){",1)
-          anchor="const k=item.key.toLowerCase();"
-          pos=s.index(anchor,s.index("function boqPhoto(item){"))
-          s=s[:pos]+"const ref=referencePhoto(item);if(ref)return ref.src;\n"+s[pos:]
-          s=s.replace('?"ຮູບທີ່ບັນທຶກ":"ຮູບຈຳລອງ','?"ຮູບທີ່ບັນທຶກ":referencePhoto(item)?(referencePhoto(item).illustration?"ຮູບຈຳລອງ":"ຮູບປະກອບ BOQ • ອາດຕ່າງລຸ້ນ"):"ຮູບຈຳລອງ',1)
-          anchor='d.append(img);'
-          assert anchor in s
-          s=s.replace(anchor,anchor+'const ref=referencePhoto(item);if(ref){const credit=document.createElement("p");credit.textContent=ref.title+" | "+ref.author+" | "+ref.license;d.append(credit);const notice=document.createElement("p");notice.textContent="ຮູບພາບໃຊ້ປະກອບລາຍການວັດສະດຸ BOQ ເທົ່ານັ້ນ. ຍີ່ຫໍ້, ລຸ້ນ, ສີ ແລະ ຂະໜາດອາດແຕກຕ່າງຈາກສິນຄ້າຈິງ. ຈຳນວນ ແລະ ລາຄາອີງຕາມຂໍ້ມູນ BOQ ບໍ່ແມ່ນຮູບພາບ.";d.append(notice);const link=document.createElement("a");link.href=ref.source;link.textContent="Photo source / license";if(ref.source)d.append(link);}',1)
-          p.write_text(s)
-          PY
-      - name: Use inclusive roof dimensions and remove BOQ thumbnails
+      - name: Use inclusive roof dimensions
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -337,9 +170,6 @@ jobs:
           t=t.replace("document.getElementById('inputEave').value","state.pitch = ({gable:30,hip:30,manila:35,lean:16,modern_gable:30,gold_manila:35,split_shed:16,u_hip:28,l_hip_porch:30,thai_porch_hip:28,modern_2shed:10})[shapeKey] || 30;\n      document.getElementById('inputEave').value")
           s=s[:a]+t+s[b:]
           s=s.replace('ຄວາມກວ້າງຕົວເຮືອນ','ຄວາມກວ້າງລວມຊາຍຄາ').replace('ຄວາມຍາວຕົວເຮືອນ','ຄວາມຍາວລວມຊາຍຄາ')
-          s,n=re.subn(r'<button type="button" class="boq-photo".*?</button>','',s)
-          assert n==1,n
-          s=re.sub(r'<small class="boq-photo-label">.*?</small>','',s)
           p.write_text(s)
           PY
       - name: Regression test final roof calculation after inclusive dimension patch
@@ -450,11 +280,12 @@ jobs:
             function totals(items,pct,ship,currency){
               if(!['LAK','THB'].includes(currency))throw Error('Currency');
               const scale=currency==='THB'?100:1;
-              function minor(v){const x=Number(v),n=Math.round(x*scale);if(v==null||v===''||!Number.isFinite(x)||x<0||!Number.isSafeInteger(n))throw Error('Invalid BOQ amount');return n;}
-              if(!Number.isFinite(+pct)||+pct<0||+pct>100)throw Error('Discount 0-100%');
+              function numeric(v){if(typeof v!=='number'&&typeof v!=='string')throw Error('Invalid BOQ amount');if(typeof v==='string'&&!v.trim())throw Error('Invalid BOQ amount');const x=Number(v);if(!Number.isFinite(x)||x<0)throw Error('Invalid BOQ amount');return x;}
+              function minor(v){const x=numeric(v),n=Math.round(x*scale);if(!Number.isSafeInteger(n))throw Error('Invalid BOQ amount');return n;}
+              const discountPct=numeric(pct);if(discountPct>100)throw Error('Discount 0-100%');
               const lines=items.map(x=>{minor(x.qty);minor(x.unitPrice);return {...x,qty:+x.qty,unitPrice:+x.unitPrice,amount:minor(+x.qty * +x.unitPrice)/scale};}).filter(x=>x.qty>0);
               if(!lines.length)throw Error('Empty BOQ');
-              const sub=lines.reduce((a,x)=>a+minor(x.amount),0),off=Math.round(sub*+pct/100),delivery=minor(ship),total=sub-off+delivery;
+              const sub=lines.reduce((a,x)=>a+minor(x.amount),0),off=Math.round(sub*discountPct/100),delivery=minor(ship),total=sub-off+delivery;
               if(!Number.isSafeInteger(sub)||!Number.isSafeInteger(total))throw Error('Total too large');
               return {lines,subtotal:sub/scale,discount:off/scale,delivery:delivery/scale,total:total/scale};
             }
@@ -559,6 +390,8 @@ jobs:
           a.equal(totals([{qty:2,unitPrice:1000}],5,100,'LAK').total,2000);
           a.throws(()=>totals(rows,101,0,'THB'));a.throws(()=>totals(rows,0,-1,'THB'));a.throws(()=>totals([{qty:1,unitPrice:null}],0,0,'LAK'));
           for(const k of ['boq','quote','invoice']){const h=documentHtml(k,{branch:'Left',inspector:'Middle',summarizer:'Right'},t,'THB',{});a(h.includes('Full &lt;name&gt;'));a(h.indexOf('Left')<h.indexOf('Middle')&&h.indexOf('Middle')<h.indexOf('Right'));a(!h.includes('<name>'));}
+          for(const invalid of [' ', '', null, true, [], {}, Infinity, -1]){a.throws(()=>totals([{qty:1,unitPrice:invalid}],0,0,'LAK'));a.throws(()=>totals([{qty:invalid,unitPrice:100}],0,0,'LAK'));a.throws(()=>totals(rows,invalid,0,'THB'));a.throws(()=>totals(rows,0,invalid,'THB'));}
+          a.equal(totals([{qty:'2',unitPrice:'1000'}],'0','0','LAK').total,2000);
           console.log('Sales arithmetic and markup passed; native printing needs interaction tests.');
           JS
       - name: Polish compact mobile BOQ layout
@@ -594,6 +427,67 @@ jobs:
           assert result.count('id="compact-boq-v2"')==1
           p.write_text(result)
           PY
+      - name: Lock calculated BOQ quantity fields
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          js='''<script id="boq-quantity-lock">
+          (() => {
+            function init(){
+              const pane=document.getElementById('paneBOQ');
+              if(!pane)return;
+              function lock(){
+                pane.querySelectorAll('tbody tr').forEach(row=>{
+                  if(!row.querySelector('.boq-product'))return;
+                  const cell=row.cells[2];
+                  if(!cell)return;
+                  cell.querySelectorAll('input').forEach(input=>{
+                    input.readOnly=true;
+                    input.setAttribute('aria-readonly','true');
+                  });
+                });
+              }
+              new MutationObserver(lock).observe(pane,{childList:true,subtree:true});
+              lock();
+            }
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+          })();
+          </script>'''
+          assert 'id="boq-quantity-lock"' not in s
+          end=s.lower().rfind('</body>')
+          assert end>0 and 'boq-product' in s
+          p.write_text(s[:end]+js+s[end:])
+          Path('/tmp/boq-quantity-lock.js').write_text(js.split('>',1)[1].rsplit('</script>',1)[0])
+          PY
+          node --check /tmp/boq-quantity-lock.js
+      - name: Make BOQ cards fluid across available container widths
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          css='''<style id="boq-fluid-layout">
+          #paneBOQ{min-width:0;max-width:100%;overflow-wrap:anywhere}
+          #paneBOQ table:has(.boq-product){display:block!important;width:100%!important;min-width:0!important;max-width:100%!important}
+          #paneBOQ table:has(.boq-product) thead{display:none}
+          #paneBOQ table:has(.boq-product) tbody{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:8px;width:100%!important;min-width:0!important}
+          #paneBOQ table:has(.boq-product) tbody tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;box-sizing:border-box;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:12px!important;gap:6px 10px!important;border:1px solid #dbe5eb;border-radius:12px}
+          #paneBOQ table:has(.boq-product) tbody td{display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere;box-sizing:border-box}
+          #paneBOQ table:has(.boq-product) tbody td:nth-child(-n+2){grid-column:1/-1!important}
+          #paneBOQ table:has(.boq-product) tbody td:nth-child(5){grid-column:1!important}
+          #paneBOQ table:has(.boq-product) tbody td:nth-child(6){grid-column:2!important;text-align:right!important}
+          #paneBOQ table:has(.boq-product) input,#paneBOQ select,#paneBOQ iframe{box-sizing:border-box;min-width:0!important;max-width:100%!important}
+          #paneBOQ table:has(.boq-product) input{width:100%!important}
+          #paneBOQ .boq-product,#paneBOQ .boq-product>div{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere}
+          #salesDocuments,#salesProfile{box-sizing:border-box;min-width:0;max-width:100%}
+          </style>'''
+          end=s.find('</head>')
+          assert 0<=end<s.find('<body')
+          assert 'id="boq-fluid-layout"' not in s
+          p.write_text(s[:end]+css+s[end:])
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -610,26 +504,21 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle -p project assembleDebug lintDebug testDebugUnitTest
-      - name: Verify embedded user photos
+      - name: Verify text-only BOQ and offline release assets
         run: |
           python - <<'PY'
-          import json, zipfile, base64, hashlib
-          from pathlib import Path
-          expected=json.loads(Path("boq-user-photos.json").read_text())
-          required={"waterproof","valley","pipe","fitting","gutter","screw_twin","screw","ridge","hip","verge","junction","ridge_twin","hip_twin","verge_twin","junction_twin"}
-          assert required <= expected.keys(), f"Missing baseline categories: {sorted(required-expected.keys())}"
+          import zipfile
           with zipfile.ZipFile("project/app/build/outputs/apk/debug/app-debug.apk") as z:
-            actual=json.loads(z.read("assets/reference-photos.json"))
+            names=set(z.namelist())
             html=z.read("assets/index.html").decode()
-            for k,v in expected.items():
-              assert actual[k]==v,k
-              raw=base64.b64decode(v["src"].split(",",1)[1],validate=True)
-              assert raw.startswith(bytes.fromhex("ffd8ff")),k
-              assert v["src"] in html,k
-              assert v["license"],k
-              assert actual[k]["src"] == v["src"],k
-              print(k,hashlib.sha256(raw).hexdigest(),v["license"])
-          print(f"{len(expected)} embedded references verified; redistribution rights not certified")
+            assert 'class="boq-product"' in html
+            assert 'ສູນຂໍ້ມູນສີ' not in html
+            assert 'const products={TOA:' not in html
+            assert 'class="boq-photo"' not in html
+            assert 'function boqPhoto(' not in html
+            assert 'assets/reference-photos.json' not in names
+            assert 'id="boq-quantity-lock"' in html
+            assert 'id="boq-fluid-layout"' in html
           PY
       - name: Verify APK signature
         run: |
