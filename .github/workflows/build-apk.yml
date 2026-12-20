@@ -7,6 +7,8 @@ on:
       - .github/workflows/build-apk.yml
       - 'design/reference-models.js'
       - 'design/roof-accessory-boq.js'
+      - 'design/roof-v7-validation.js'
+      - 'design/PdfSmokeRunner.java'
   pull_request:
     branches: [main, 'dev/integration']
     paths:
@@ -14,6 +16,8 @@ on:
       - .github/workflows/build-apk.yml
       - 'design/reference-models.js'
       - 'design/roof-accessory-boq.js'
+      - 'design/roof-v7-validation.js'
+      - 'design/PdfSmokeRunner.java'
 permissions:
   contents: read
 jobs:
@@ -311,10 +315,10 @@ jobs:
             function money(n,c){return new Intl.NumberFormat('en-US',{minimumFractionDigits:c==='THB'?2:0,maximumFractionDigits:c==='THB'?2:0}).format(n);}
             function documentHtml(kind,p,t,c,meta){
               const title={boq:'ບັນຊີລາຍການວັດສະດຸ (BOQ)',quote:'ໃບສະເໜີລາຄາ (Quotation)',invoice:'ໃບແຈ້ງໜີ້ສະບັບຮ່າງ (Draft Invoice)'}[kind];if(!title)throw Error('Document type');
-              const rows=t.lines.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+(kind==='boq'&&x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td>'+esc(x.qty)+'</td><td>'+esc(x.unit)+'</td><td class="num">'+money(x.unitPrice,c)+'</td><td class="num">'+money(x.amount,c)+'</td></tr>').join('');
+              const rows=t.lines.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+((kind==='boq'||String(x.key||'').startsWith('refboq_'))&&x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td>'+esc(x.qty)+'</td><td>'+esc(x.unit)+'</td><td class="num">'+money(x.unitPrice,c)+'</td><td class="num">'+money(x.amount,c)+'</td></tr>').join('');
               const sums=[['ລວມວັດສະດຸ',t.subtotal],['ສ່ວນຫຼຸດ',-t.discount],['ຂົນສົ່ງ',t.delivery],['ລວມສຸດທິ',t.total]].map(([k,v])=>'<tr><td>'+k+'</td><td class="num">'+money(v,c)+' '+c+'</td></tr>').join('');
               const sig=[['ຫົວໜ້າສາຂາ',p.branch],['ຜູ້ກວດສອບ',p.inspector],['ຜູ້ສະຫຼຸບ',p.summarizer]].map(([k,v])=>'<td>________________<br>'+esc(v)+'<br>'+k+'</td>').join('');
-              return '<!doctype html><html lang="lo"><head><meta charset="utf-8"><style>body{font-family:sans-serif;color:#17283a;font-size:11px;line-height:1.5;margin:12px}h1{font-size:18px}h2{font-size:15px}p{margin:4px 0}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ccd5dc;padding:5px;vertical-align:top;overflow-wrap:anywhere}th{background:#e2eeee;text-align:left}.num{text-align:right;white-space:nowrap}small{display:block;color:#475569}.sum{width:65%;margin:12px 0 12px auto}.sum tr:last-child{font-weight:bold;border-top:2px solid #075e62}.sign{margin-top:25px;table-layout:fixed;page-break-inside:avoid}.sign td{text-align:center;border:0}tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body><h2>'+esc(p.company)+'</h2><p>'+esc(p.address)+'</p><p>ໂທ: '+esc(p.companyPhone)+' | ເລກພາສີ: '+esc(p.tax)+'</p><h1>'+title+'</h1><p>ເລກທີ: '+esc(meta.reference)+' | '+esc(meta.date)+'</p><p>ລູກຄ້າ: '+esc(meta.customer)+' | '+esc(meta.phone)+'</p><p>ໂຄງການ: '+esc(meta.project)+'</p><p>'+esc(meta.roof)+'</p><table><thead><tr><th>#</th><th>ລາຍການວັດສະດຸ</th><th>ຈຳນວນ</th><th>ໜ່ວຍ</th><th>ລາຄາ/ໜ່ວຍ</th><th>ລວມ '+c+'</th></tr></thead><tbody>'+rows+'</tbody></table><table class="sum">'+sums+'</table><p>ທະນາຄານ: '+esc(p.bank)+'</p><p>ຊື່ບັນຊີ: '+esc(p.accountName)+' | ເລກບັນຊີ: '+esc(p.accountNo)+'</p><p>ຈຳນວນແມ່ນຄ່າປະເມີນ. ກວດສະເປັກ ແລະ ລາຄາກ່ອນຢືນຢັນ. '+(t.lines.some(x=>x.unitPrice===0)?'ມີລາຄາ 0. ':'')+(kind==='invoice'?'ສະບັບຮ່າງ: ບໍ່ແມ່ນໃບກຳກັບພາສີ ຫຼືຫຼັກຖານຊຳລະ.':'')+'</p><table class="sign"><tr>'+sig+'</tr></table></body></html>';
+              return '<!doctype html><html lang="lo"><head><meta charset="utf-8"><style>body{font-family:sans-serif;color:#17283a;font-size:11px;line-height:1.5;margin:12px}h1{font-size:18px}h2{font-size:15px}p{margin:4px 0}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ccd5dc;padding:5px;vertical-align:top;overflow-wrap:anywhere}th{background:#e2eeee;text-align:left}.num{text-align:right;white-space:nowrap}small{display:block;color:#475569}.sum{width:65%;margin:12px 0 12px auto}.sum tr:last-child{font-weight:bold;border-top:2px solid #075e62}.sign{margin-top:25px;table-layout:fixed;page-break-inside:avoid}.sign td{text-align:center;border:0}tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body><h2>'+esc(p.company)+'</h2><p>'+esc(p.address)+'</p><p>ໂທ: '+esc(p.companyPhone)+' | ເລກພາສີ: '+esc(p.tax)+'</p><h1>'+title+'</h1><p>ເລກທີ: '+esc(meta.reference)+' | '+esc(meta.date)+'</p><p>ລູກຄ້າ: '+esc(meta.customer)+' | '+esc(meta.phone)+'</p><p>ໂຄງການ: '+esc(meta.project)+'</p><p>'+esc(meta.roof)+'</p><table><thead><tr><th>#</th><th>ລາຍການວັດສະດຸ</th><th>ຈຳນວນ</th><th>ໜ່ວຍ</th><th>ລາຄາ/ໜ່ວຍ</th><th>ລວມ '+c+'</th></tr></thead><tbody>'+rows+'</tbody></table><table class="sum">'+sums+'</table><p>ທະນາຄານ: '+esc(p.bank)+'</p><p>ຊື່ບັນຊີ: '+esc(p.accountName)+' | ເລກບັນຊີ: '+esc(p.accountNo)+'</p><p>ຈຳນວນແມ່ນຄ່າປະເມີນ. ກວດສະເປັກ ແລະ ລາຄາກ່ອນຢືນຢັນ. '+(t.lines.some(x=>x.unitPrice===0)?'ມີລາຄາ 0 — ຍອດລວມຍັງບໍ່ຄົບ (TOTAL INCOMPLETE). ':'')+(kind==='invoice'?'ສະບັບຮ່າງ: ບໍ່ແມ່ນໃບກຳກັບພາສີ ຫຼືຫຼັກຖານຊຳລະ.':'')+'</p><table class="sign"><tr>'+sig+'</tr></table></body></html>';
             }
             if(typeof module!=='undefined'&&module.exports){module.exports={totals,documentHtml};return;}
             function init(){
@@ -712,16 +716,28 @@ jobs:
       - name: Add preliminary roof accessory and reference BOQ
         run: |
           node --check design/roof-accessory-boq.js
+          node --check design/roof-v7-validation.js
           python - <<'PY'
           from pathlib import Path
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text()
           engine=Path('design/roof-accessory-boq.js').read_text()
+          def engine_patch(old,new):
+              global engine
+              assert engine.count(old)==1,old
+              engine=engine.replace(old,new)
+          # Round along each independent run. Never combine ridge and hip kit quantities before rounding.
+          engine_patch('Math.ceil((length("ridge")+length("hip"))*factor/pos("dryCover"))','stock("ridge","dryCover")+stock("hip","dryCover")')
+          engine_patch('Math.ceil((length("eave")+length("verge"))*factor/pos("fasciaStock"))','stock("eave","fasciaStock")+stock("verge","fasciaStock")')
+          Path('/tmp/roof-accessory-final.js').write_text(engine)
+          validation=Path('design/roof-v7-validation.js').read_text()
+          assert '</script' not in validation.lower()
           ui=r'''
           (() => {
           function init(){
            const host=document.getElementById('referencePreview'),api=window.SmartRoofAccessoryBOQ,models=window.SmartRoofReferenceModels,T=window.THREE;
-           if(!host||!api||!models||!T)return;
+           const audit=window.SmartRoofV7Validation;
+           if(!host||!api||!models||!T||!audit)return;
            const panel=document.createElement('section');panel.id='accessoryBOQ';panel.style.cssText='margin:12px 0;padding:12px;border:1px solid #94a3b8;border-radius:12px;background:#fff;color:#17283a';
            const fields=[['coverWidth','ໜ້າກວ້າງປູຈິງ (m)',.30],['coverLength','ລະຍະປູຈິງ (m)',.33],['waste','ເຜື່ອເສຍ (%)',6],['ridgeCover','ຄອບສັນ ລະຍະປູ (m)',1/3.3],['hipCover','ຄອບສັນຕະເຂ້ (m)',.30],['vergeCover','ຄອບຂ້າງ (m)',1/3],['valleyCover','ຮາງຕະເຂ້ ລະຍະປູ (m)',2],['flashingCover','ແຜ່ນປິດຮອຍຕໍ່ (m)',2],['fasteners','ສະກູ/ຕົວຍຶດ ຕໍ່ແຜ່ນ',1],['underlayCover','ແຜ່ນຮອງ ພື້ນທີ່ສຸດທິ (m²/roll)',20],['battenSpacing','ໄລຍະແປ (m)',.33],['battenStock','ຄວາມຍາວແປ (m)',4],['gutterStock','ຄວາມຍາວຮາງນ້ຳ (m)',4],['outlets','ຈຳນວນທໍ່ລົງ',0],['downpipeRun','ຄວາມຍາວທໍ່ລົງຕໍ່ຈຸດ (m)',3],['downpipeStock','ຄວາມຍາວທໍ່ຕໍ່ທ່ອນ (m)',3],['endCaps','ຝາປິດປາຍຮາງ',0],['junctions','ຄອບປິດຈຸດຕໍ່',0],['dryCover','ຊຸດສັນແຫ້ງ (m/pack)',5],['closureCover','ແຜ່ນປິດຊາຍຄາ (m)',1],['fasciaStock','ໄມ້ປັ້ນລົມ/ເຊີງຊາຍ (m)',4]];
            const geometry=[['slopedArea','ພື້ນທີ່ລາດຊັນ (m²)'],['ridgeLength','ສັນ (m)'],['hipLength','ສັນຕະເຂ້ (m)'],['valleyLength','ຮ່ອງຕະເຂ້ (m)'],['vergeLength','ຂອບຂ້າງ (m)'],['eaveLength','ຊາຍຄາ/ຮາງນ້ຳ (m)'],['flashingLength','ຮອຍຕໍ່ (m)']];
@@ -734,23 +750,29 @@ jobs:
            apply.textContent='ໃຊ້ 17 ລາຍການໃນ BOQ ຫຼັກ (ແທນລາຍການເກົ່າ)';
            reset.textContent='ກັບໄປ BOQ ແບບເດີມ';panel.append(apply,reset);
            const info=document.createElement('p');info.textContent='SCG/CPAC: ໄລຍະແປ 32–34 cm; Diamond 50×120 / 150: 100 / 130 cm, ຊ້ອນ 20 cm. ຄ່າອຸປະກອນອື່ນເປັນຕົວຢ່າງ. ປ້ອນລາຄາຈິງໃນ BOQ; ລາຄາໃໝ່ເລີ່ມຈາກ 0. ແທນລາຍການຫຼັງຄາ/ຮາງນ້ຳເດີມ, ບໍ່ແທນລາຍການສີ.';panel.append(info);
+           info.textContent='ຄ່າອ້າງອີງ SCG / Diamond / VG; ບໍ່ແມ່ນການອະນຸມັດແບບກໍ່ສ້າງ. ແກ້ຂະໜາດຕາມ SKU ຈິງ. ລາຄາປ້ອນເອງ — ບໍ່ແມ່ນລາຄາຢືນຢັນຈາກຜູ້ຂາຍ.';
+           const refs=document.createElement('details'),summary=document.createElement('summary');summary.textContent='ແຫຼ່ງສະເປັກ / Manufacturer references';refs.append(summary);for(const [name,url] of Object.entries(audit.sources)){if(name==='eave')continue;const a=document.createElement('a');a.textContent=name.toUpperCase();a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:block;color:#075e62';refs.append(a)}panel.append(refs);
            apply.onclick=()=>{if(!pending)return;state.accessoryTakeoff=JSON.parse(JSON.stringify(pending));updateAllUI();document.getElementById('salesPrint').hidden=true;document.getElementById('salesPreview').hidden=true;window.salesDocumentHtml='';$('status').textContent='ນຳໃຊ້ໃນ BOQ ຫຼັກແລ້ວ — ປ້ອນລາຄາຈິງ';};
            reset.onclick=()=>{state.accessoryTakeoff=null;updateAllUI();document.getElementById('salesPrint').hidden=true;document.getElementById('salesPreview').hidden=true;window.salesDocumentHtml='';$('status').textContent='ກັບໄປ BOQ ເດີມແລ້ວ';};
            function clear(){csv='';pending=null;apply.disabled=true;$('copy').disabled=true;$('result').replaceChildren();$('status').textContent='ກະລຸນາຄຳນວນໃໝ່';}
            function dims(){const s=models.specs[Number(sel.value)];$('width').value=s.w;$('depth').value=s.d;clear()}
            sel.addEventListener('change',dims);dims();
            $('mode').addEventListener('change',()=>{$('dim').hidden=$('mode').value!=='reference';$('geometry').hidden=$('mode').value!=='manual';clear()});
-           $('tile').addEventListener('change',()=>{const v=$('tile').value,cp=v==='cpac';$('coverWidth').value=cp?.30:.45;$('coverLength').value=cp?.33:v==='twin120'?1:1.3;$('battenSpacing').value=$('coverLength').value;$('vergeCover').value=cp?1/3:1;$('ridgeCover').value=cp?1/3.3:.45;$('hipCover').value=$('ridgeCover').value;clear()});
+           function applyProfile(){const preset=audit.profiles[$('tile').value];for(const [k,v] of Object.entries(preset))$(k).value=v;clear();}
+           $('tile').addEventListener('change',applyProfile);applyProfile();
            panel.addEventListener('input',clear);
            $('calc').addEventListener('click',()=>{clear();let group;try{
            const val=k=>{const e=$(k);if(!e||e.value.trim()===''||!Number.isFinite(Number(e.value))||Number(e.value)<0)throw Error('Invalid '+k);return Number(e.value)};
            let m;if($('mode').value==='reference'){group=models.create(T,Number(sel.value),{width:val('width'),depth:val('depth')});m=api.fromGroup(T,group)}else m=Object.fromEntries(geometry.map(([k])=>[k,val(k)]));
            const params=Object.fromEntries(fields.map(([k])=>[k,val(k)]));
-           const q=api.calculate(m,params);
+           const q=api.calculate(m,params),ev=audit.evidence($('tile').value,params);
+           if(!q.rows.every(r=>Number.isSafeInteger(r[1])&&r[1]>=0))throw Error('Invalid quantity');
+           const pitch=group?audit.pitchRange(audit.facesOf(T,group)):null;
            pending={mode:$('mode').value,tile:$('tile').value,id:$('mode').value==='reference'?Number(sel.value):0,width:$('mode').value==='reference'?val('width'):0,depth:$('mode').value==='reference'?val('depth'):0,params,geometry:Object.fromEntries(geometry.map(([k])=>[k,m[k]]))};apply.disabled=false;
            const p=document.createElement('p');p.textContent='Roof area: '+m.slopedArea.toFixed(2)+' m² | Ridge: '+m.ridgeLength.toFixed(2)+' m | Hip: '+m.hipLength.toFixed(2)+' m | Valley: '+m.valleyLength.toFixed(2)+' m | Eave: '+m.eaveLength.toFixed(2)+' m | Verge: '+m.vergeLength.toFixed(2)+' m | Flashing: '+m.flashingLength.toFixed(2)+' m';$('result').append(p);
-           const table=document.createElement('table');table.style.width='100%';for(const row of [['Material','Qty','Unit'],...q.rows]){const tr=table.insertRow();for(const v of row){const td=tr.insertCell();td.textContent=v;td.style.padding='4px'}}$('result').append(table);
-           csv=['PRELIMINARY ESTIMATE - NOT CERTIFIED','Material,Qty,Unit',...q.rows.map(r=>r.join(','))].join('\n');$('copy').disabled=false;$('status').textContent='ປະເມີນ BOQ ສຳເລັດ — ຍັງບໍ່ຮັບຮອງຂະໜາດ/ສະເປັກ';
+           const table=document.createElement('table');table.style.width='100%';for(const row of [['Material / Spec','Qty','Unit'],...q.rows.map((r,i)=>[r[0]+' | '+ev[i].status+' · '+ev[i].note,r[1],r[2]])]){const tr=table.insertRow();for(const v of row){const td=tr.insertCell();td.textContent=v;td.style.padding='4px'}}$('result').append(table);
+           if(pitch){const msg=document.createElement('p');msg.textContent='Concept roof pitches: '+pitch.min.toFixed(1)+'–'+pitch.max.toFixed(1)+'° | '+($('tile').value==='cpac'&&pitch.min<17?'WARNING: at least one plane below SCG guide 17°; do not order without design review':'Verify selected roof system and site pitch');$('result').append(msg);}
+           csv=['PRELIMINARY ESTIMATE - NOT CERTIFIED','Material,Qty,Unit,Reference status,Note',...q.rows.map((r,i)=>[...r,ev[i].status,ev[i].note].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');$('copy').disabled=false;$('status').textContent='ປະເມີນ BOQ ສຳເລັດ — ຍັງບໍ່ຮັບຮອງຂະໜາດ/ສະເປັກ';
            }catch(e){$('status').textContent=e.message}finally{if(group)models.dispose(group)}});
            $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv);$('status').textContent='Copied preliminary CSV'}catch(e){$('status').textContent='Clipboard unavailable; select table to copy'}});
           }
@@ -784,16 +806,17 @@ jobs:
             return (t.mode==='reference'?'Reference '+t.id+' | '+Number(t.width)+' × '+Number(t.depth)+' m':'Measured geometry')+' | '+t.tile+' | PRELIMINARY';
           }
           function accessoryPricedItems(t){
-            const {q}=accessoryEstimate(t),prices=state.currency==='LAK'?state.pricesLAK:state.pricesTHB;
+            const {q}=accessoryEstimate(t),prices=state.currency==='LAK'?state.pricesLAK:state.pricesTHB,ev=SmartRoofV7Validation.evidence(t.tile,t.params);
             const labels=['ກະເບື້ອງຜືນ','ຄອບສັນ','ຄອບສັນຕະເຂ້','ຄອບຂ້າງ','ແຜ່ນຮ່ອງນ້ຳ','ແຜ່ນປິດຮອຍຕໍ່','ຕົວຍຶດ','ແຜ່ນຮອງ','ແປ','ຮາງນ້ຳ','ທໍ່ລົງ','ປາກຮັບນ້ຳ','ຝາປິດຮາງ','ຄອບຈຸດຕໍ່','ຊຸດສັນແຫ້ງ','ແຜ່ນປິດຊາຍຄາ','ໄມ້ເຊີງຊາຍ'];
-            return q.rows.map((r,i)=>{const key='refboq_'+t.tile+'_'+i;return {key,name:labels[i]+' ('+r[0]+')',qty:r[1],unit:r[2],category:i<4?'tiles':'acc',unitPrice:prices[key]||0,note:accessorySource(t)+' — ກວດຂະໜາດສິນຄ້າ ແລະລາຄາ'};});
+            return q.rows.map((r,i)=>{const key='refboq_'+t.tile+'_'+i;return {key,name:labels[i]+' ('+r[0]+')',qty:r[1],unit:r[2],category:i<4?'tiles':'acc',unitPrice:prices[key]||0,note:accessorySource(t)+' | '+ev[i].status+' '+ev[i].note+' | '+SmartRoofV7Validation.priceStatus(r[1],prices[key])+' — ລາຄາຍັງບໍ່ຢືນຢັນ'};});
           }
           '''
           patch('function getBOQItems(m) {',functions+'\nfunction getBOQItems(m) {\nif(state.accessoryTakeoff)return [...accessoryPricedItems(state.accessoryTakeoff),...paintQuoteRows()];')
           # The priced takeoff is a deliberately applied snapshot; do not silently switch it with studio geometry.
           patch("document.getElementById('boqTableBody').innerHTML = items.map", """if(state.accessoryTakeoff){
                 document.getElementById('boqSubtitle').textContent=accessorySource(state.accessoryTakeoff)+' — ລາຍການຫຼັງຄາ/ຮາງນ້ຳເດີມຖືກແທນ. 3D Studio ບໍ່ແມ່ນ BOQ ນີ້.';
-                document.getElementById('estimateNotice').textContent='PRELIMINARY — '+accessorySource(state.accessoryTakeoff)+' | ກວດຜູ້ຜະລິດ, geometry, ລາຄາ.';
+                const missing=items.filter(x=>x.key.startsWith('refboq_')&&x.qty>0&&!(Number(x.unitPrice)>0)).length;
+                document.getElementById('estimateNotice').textContent='PRELIMINARY — '+accessorySource(state.accessoryTakeoff)+' | ລາຄາຍັງບໍ່ຢືນຢັນ; '+missing+' ລາຍການຂາດລາຄາ. '+(missing?'TOTAL INCOMPLETE':'USER ENTERED PRICES (not supplier verified)');
               }
               document.getElementById('boqTableBody').innerHTML = items.map""")
           patch("      camOrbit.preset = 'hero';\n      updateAllUI();\n      showToast(`ໂຫຼດໂຄງການ", """      if(t.accessoryTakeoff){try{accessoryEstimate(t.accessoryTakeoff);state.accessoryTakeoff=JSON.parse(JSON.stringify(t.accessoryTakeoff));}catch(e){state.accessoryTakeoff=null;}}
@@ -805,7 +828,7 @@ jobs:
           assert '</script' not in engine.lower() and '</script' not in ui.lower()
           end=s.lower().rfind('</body>')
           assert end>0 and 'id="accessoryBOQ"' not in s
-          p.write_text(s[:end]+'<script>'+engine+'</script><script>'+ui+'</script>'+s[end:])
+          p.write_text(s[:end]+'<script>'+engine+'</script><script>'+validation+'</script><script>'+ui+'</script>'+s[end:])
           Path('/tmp/accessory-boq-ui.js').write_text(ui)
           PY
           node --check /tmp/accessory-boq-ui.js
@@ -813,7 +836,8 @@ jobs:
           const a=require('node:assert/strict');
           const T=require(process.cwd()+'/project/app/src/main/assets/offline-three.js');
           require(process.cwd()+'/design/reference-models.js');
-          require(process.cwd()+'/design/roof-accessory-boq.js');
+          require('/tmp/roof-accessory-final.js');
+          require(process.cwd()+'/design/roof-v7-validation.js');
           const api=global.SmartRoofAccessoryBOQ,models=global.SmartRoofReferenceModels;
           // Independent analytic controls: a 4x4 square pyramid with rise 2, and an overlapping flat patch.
           const near=(x,y)=>a(Math.abs(x-y)<1e-5);
@@ -834,6 +858,21 @@ jobs:
             console.log('Reference estimate',id,JSON.stringify(m));models.dispose(group);
           }
           a.throws(()=>api.calculate(m,{...p,coverLength:0}));
+          const qa=global.SmartRoofV7Validation;
+          for(const [tile,profile] of Object.entries(qa.profiles)){const e=qa.evidence(tile,{...p,...profile});a.equal(e.length,17);a.equal(e[0].status,'REFERENCE');a.equal(e[6].status,'CHECK');a.equal(qa.priceStatus(1,0),'PRICE MISSING — TOTAL INCOMPLETE');}
+          const cp={...p,...qa.profiles.cpac,waste:0};
+          a.equal(api.calculate({...m,ridgeLength:4,hipLength:4,runs:{ridge:[2,2],hip:[2,2]}},cp).rows[14][1],4);
+          for(const id of models.ids){
+            const spec=models.specs[id];
+            for(const d of [{width:spec.w,depth:spec.d},{width:spec.w*1.25,depth:spec.d*.8}]){
+              const g=models.create(T,id,d),faces=qa.facesOf(T,g),exact=api.measure(faces),approx=qa.sampledArea(faces);
+              for(const key of ['projectedArea','slopedArea'])a(Math.abs(exact[key]-approx[key])/exact[key]<.025,'Grid comparison '+id+' '+key);
+              const perm=api.measure(faces.slice().reverse().map(f=>f.slice().reverse()));near(perm.slopedArea,exact.slopedArea);
+              const pitches=qa.pitchRange(faces);a(pitches.min>=0&&pitches.max<90);
+              console.log('PASS independent projected/sloped geometry grid comparison',id,d,JSON.stringify({exact:exact.slopedArea,grid:approx.slopedArea,pitches}));
+              models.dispose(g);
+            }
+          }
           console.log('PASS preliminary accessory and reference estimates; not manufacturer certification');
           JS
       - name: Offline browser functional regression
@@ -934,6 +973,7 @@ jobs:
                 document.getElementById('ab-reset').click();
                 return {count:roof.length,duplicate:first.items.some(x=>!x.key.startsWith('refboq_')&&!x.key.startsWith('paint_')),keys:new Set(roof.map(x=>x.key)).size,price:snap.items[0].unitPrice,restored:restored.items[0].unitPrice,html,reset:!proSnapshot().items.some(x=>x.key.startsWith('refboq_'))};
               });
+              assert(priced.html.includes('TOTAL INCOMPLETE')&&priced.html.includes('PRICE MISSING'));
               assert.equal(priced.count,17);assert.equal(priced.keys,17);assert.equal(priced.duplicate,false);assert.equal(priced.price,12.5);assert.equal(priced.restored,12.5);assert(priced.reset);assert(priced.html.includes('Reference 16')&&priced.html.includes('PRELIMINARY'));
               const pdfPage=await browser.newPage();await pdfPage.setContent(priced.html);const pdf=await pdfPage.pdf({format:'A4',landscape:true});assert(pdf.subarray(0,5).toString()==='%PDF-'&&pdf.length>1000);await pdfPage.close();
               console.log('PASS priced replacement, unique rows, price edits, restore, browser PDF bytes (not native Android print)');
@@ -959,7 +999,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle -p project assembleDebug lintDebug testDebugUnitTest
+      - name: Prepare native PDF smoke instrumentation (test APK only)
+        run: |
+          mkdir -p project/app/src/androidTest/java/la/smartroof/app
+          cp design/PdfSmokeRunner.java project/app/src/androidTest/java/la/smartroof/app/PdfSmokeRunner.java
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/build.gradle');s=p.read_text()
+          assert "versionName '7.0'" in s
+          p.write_text(s.replace("versionName '7.0'","versionName '7.0'; testInstrumentationRunner 'la.smartroof.app.PdfSmokeRunner'"))
+          PY
+      - run: gradle -p project assembleDebug assembleDebugAndroidTest lintDebug testDebugUnitTest
       - name: Verify text-only BOQ and offline release assets
         run: |
           python - <<'PY'
@@ -1004,10 +1054,21 @@ jobs:
           emulator-boot-timeout: 600
           arch: x86_64
           target: google_apis
-          script: adb install -r project/app/build/outputs/apk/debug/app-debug.apk && adb shell am start -W -n la.smartroof.app/.MainActivity && sleep 10 && adb shell pidof la.smartroof.app
+          script: |
+            adb install -r project/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -W -n la.smartroof.app/.MainActivity
+            sleep 10
+            adb shell pidof la.smartroof.app
+            adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am force-stop la.smartroof.app
+            adb shell am instrument -w -r la.smartroof.app.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
+            grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
+            grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
+            cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: SMART-ROOF-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
 
