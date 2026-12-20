@@ -526,7 +526,7 @@ jobs:
               if(!window.THREE||!window.SmartRoofReferenceModels)return;
               const panel=document.createElement('details');
               panel.id='referencePreview';panel.style.cssText='margin:12px 0;padding:12px;border:1px solid #94a3b8;border-radius:12px;background:#fff;color:#17283a';
-              panel.innerHTML='<summary>3D ແບບອ້າງອີງ 12–16</summary><p>ຮູບຈຳລອງເທົ່ານັ້ນ — ບໍ່ນຳໄປຄຳນວນ BOQ. ຂະໜາດຍັງບໍ່ຢືນຢັນ.</p><label>ແບບ <select></select></label> <label>ສີຫຼັງຄາ <input type="color" value="#526778"></label><div style="width:100%;aspect-ratio:4/3;overflow:hidden"></div><label>ມຸມເບິ່ງ <input type="range" min="0" max="360" value="40" style="width:100%"></label><label>ຊູມ <input aria-label="Zoom" type="range" min="12" max="48" value="26" style="width:100%"></label><p role="status"></p>';
+              panel.innerHTML='<summary>3D ແບບອ້າງອີງ 12–16</summary><p>ຮູບຈຳລອງຂະໜາດຕັ້ງຕົ້ນ — ຄຳນວນ BOQ ຕາມຂະໜາດປ້ອນໃນ Reference BOQ; ບໍ່ແມ່ນແບບກໍ່ສ້າງ. Concept pitch 23–40°.</p><label>ແບບ <select></select></label> <label>ສີຫຼັງຄາ <input type="color" value="#526778"></label><div style="width:100%;aspect-ratio:4/3;overflow:hidden"></div><label>ມຸມເບິ່ງ <input type="range" min="0" max="360" value="40" style="width:100%"></label><label>ຊູມ <input aria-label="Zoom" type="range" min="12" max="48" value="26" style="width:100%"></label><p role="status"></p>';
               const [select,color,angle,zoom]=panel.querySelectorAll('select,input');
               const host=panel.querySelector('div'),status=panel.querySelector('[role=status]');
               const api=window.SmartRoofReferenceModels,T=window.THREE;
@@ -765,14 +765,14 @@ jobs:
            const val=k=>{const e=$(k);if(!e||e.value.trim()===''||!Number.isFinite(Number(e.value))||Number(e.value)<0)throw Error('Invalid '+k);return Number(e.value)};
            let m;if($('mode').value==='reference'){group=models.create(T,Number(sel.value),{width:val('width'),depth:val('depth')});m=api.fromGroup(T,group)}else m=Object.fromEntries(geometry.map(([k])=>[k,val(k)]));
            const params=Object.fromEntries(fields.map(([k])=>[k,val(k)]));
-           const q=api.calculate(m,params),ev=audit.evidence($('tile').value,params);
+           const q=audit.calculateFor(api,$('tile').value,m,params,models.revision),ev=audit.evidence($('tile').value,params,models.revision);
            if(!q.rows.every(r=>Number.isSafeInteger(r[1])&&r[1]>=0))throw Error('Invalid quantity');
            const pitch=group?audit.pitchRange(audit.facesOf(T,group)):null;
-           pending={mode:$('mode').value,tile:$('tile').value,id:$('mode').value==='reference'?Number(sel.value):0,width:$('mode').value==='reference'?val('width'):0,depth:$('mode').value==='reference'?val('depth'):0,params,geometry:Object.fromEntries(geometry.map(([k])=>[k,m[k]]))};apply.disabled=false;
+           pending={geometryRevision:models.revision,mode:$('mode').value,tile:$('tile').value,id:$('mode').value==='reference'?Number(sel.value):0,width:$('mode').value==='reference'?val('width'):0,depth:$('mode').value==='reference'?val('depth'):0,params,geometry:Object.fromEntries(geometry.map(([k])=>[k,m[k]]))};apply.disabled=false;
            const p=document.createElement('p');p.textContent='Roof area: '+m.slopedArea.toFixed(2)+' m² | Ridge: '+m.ridgeLength.toFixed(2)+' m | Hip: '+m.hipLength.toFixed(2)+' m | Valley: '+m.valleyLength.toFixed(2)+' m | Eave: '+m.eaveLength.toFixed(2)+' m | Verge: '+m.vergeLength.toFixed(2)+' m | Flashing: '+m.flashingLength.toFixed(2)+' m';$('result').append(p);
            const table=document.createElement('table');table.style.width='100%';for(const row of [['Material / Spec','Qty','Unit'],...q.rows.map((r,i)=>[r[0]+' | '+ev[i].status+' · '+ev[i].note,r[1],r[2]])]){const tr=table.insertRow();for(const v of row){const td=tr.insertCell();td.textContent=v;td.style.padding='4px'}}$('result').append(table);
-           if(pitch){const msg=document.createElement('p');msg.textContent='Concept roof pitches: '+pitch.min.toFixed(1)+'–'+pitch.max.toFixed(1)+'° | '+($('tile').value==='cpac'&&pitch.min<17?'WARNING: at least one plane below SCG guide 17°; do not order without design review':'Verify selected roof system and site pitch');$('result').append(msg);}
-           csv=['PRELIMINARY ESTIMATE - NOT CERTIFIED','Material,Qty,Unit,Reference status,Note',...q.rows.map((r,i)=>[...r,ev[i].status,ev[i].note].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');$('copy').disabled=false;$('status').textContent='ປະເມີນ BOQ ສຳເລັດ — ຍັງບໍ່ຮັບຮອງຂະໜາດ/ສະເປັກ';
+           const msg=document.createElement('p');msg.textContent=pitch?'Concept roof pitches: '+pitch.min.toFixed(1)+'–'+pitch.max.toFixed(1)+'° | 23–40° concept target only; verify actual structure, connections and manufacturer spec':'Measured geometry: actual pitch not verified; confirm site and product before ordering';$('result').append(msg);
+           csv=['PRELIMINARY ESTIMATE - NOT CERTIFIED',msg.textContent,'Material,Qty,Unit,Reference status,Note',...q.rows.map((r,i)=>[...r,ev[i].status,ev[i].note].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\n');$('copy').disabled=false;$('status').textContent='ປະເມີນ BOQ ສຳເລັດ — ຍັງບໍ່ຮັບຮອງຂະໜາດ/ສະເປັກ';
            }catch(e){$('status').textContent=e.message}finally{if(group)models.dispose(group)}});
            $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv);$('status').textContent='Copied preliminary CSV'}catch(e){$('status').textContent='Clipboard unavailable; select table to copy'}});
           }
@@ -784,10 +784,12 @@ jobs:
               assert s.count(old)==1,old
               s=s.replace(old,new)
           price_keys=['refboq_'+tile+'_'+str(i) for tile in ['cpac','twin120','twin150'] for i in range(17)]
+          price_keys += ['refboq_'+tile+'_'+str(i)+'_v7' for tile in ['twin120','twin150'] for i in [1,2,3]]
           defaults=''.join(k+':0,' for k in price_keys)
           for currency in ['LAK','THB']:
               patch('const DEFAULT_PRICES_'+currency+' = {','const DEFAULT_PRICES_'+currency+' = {'+defaults)
           patch('const state = {','const state = {accessoryTakeoff:null,')
+          patch('const t = p.state;','const t = p.state; if(t.accessoryTakeoff)accessoryEstimate(t.accessoryTakeoff);')
           functions=r'''
           function accessoryEstimate(t){
             if(!t||!['cpac','twin120','twin150'].includes(t.tile)||!['reference','manual'].includes(t.mode))throw Error('Invalid takeoff');
@@ -795,20 +797,21 @@ jobs:
             try{
               if(t.mode==='reference'){
                 if(![12,13,14,15,16].includes(t.id))throw Error('Invalid model');
-                g=SmartRoofReferenceModels.create(THREE,t.id,{width:t.width,depth:t.depth});m=SmartRoofAccessoryBOQ.fromGroup(THREE,g);
+                if(t.geometryRevision!=null&&t.geometryRevision!==SmartRoofReferenceModels.revision)throw Error('Unknown geometry revision');
+                g=SmartRoofReferenceModels.create(THREE,t.id,{width:t.width,depth:t.depth,legacyPitch:t.geometryRevision==null});m=SmartRoofAccessoryBOQ.fromGroup(THREE,g);
               }else{m=Object.fromEntries(['slopedArea','ridgeLength','hipLength','valleyLength','vergeLength','eaveLength','flashingLength'].map(k=>[k,Number(t.geometry[k])]));}
-              const q=SmartRoofAccessoryBOQ.calculate(m,t.params);
+              const q=SmartRoofV7Validation.calculateFor(SmartRoofAccessoryBOQ,t.tile,m,t.params,t.geometryRevision);
               if(!q.rows.every(r=>Number.isSafeInteger(r[1])&&r[1]>=0))throw Error('Invalid quantity');
               return {m,q};
             }finally{if(g)SmartRoofReferenceModels.dispose(g);}
           }
           function accessorySource(t){
-            return (t.mode==='reference'?'Reference '+t.id+' | '+Number(t.width)+' × '+Number(t.depth)+' m':'Measured geometry')+' | '+t.tile+' | PRELIMINARY';
+            return (t.mode==='reference'?'Reference '+t.id+' | '+Number(t.width)+' × '+Number(t.depth)+' m':'Measured geometry')+' | '+t.tile+' | '+(t.mode==='reference'?(t.geometryRevision?'CONCEPT PITCH 23–40°':'LEGACY GEOMETRY — RECALCULATE'):'SITE PITCH UNVERIFIED')+(t.tile!=='cpac'&&!t.geometryRevision?' | LEGACY ACCESSORY UNITS — RECALCULATE':'')+' | PRELIMINARY';
           }
           function accessoryPricedItems(t){
-            const {q}=accessoryEstimate(t),prices=state.currency==='LAK'?state.pricesLAK:state.pricesTHB,ev=SmartRoofV7Validation.evidence(t.tile,t.params);
+            const {q}=accessoryEstimate(t),prices=state.currency==='LAK'?state.pricesLAK:state.pricesTHB,ev=SmartRoofV7Validation.evidence(t.tile,t.params,t.geometryRevision);
             const labels=['ກະເບື້ອງຜືນ','ຄອບສັນ','ຄອບສັນຕະເຂ້','ຄອບຂ້າງ','ແຜ່ນຮ່ອງນ້ຳ','ແຜ່ນປິດຮອຍຕໍ່','ຕົວຍຶດ','ແຜ່ນຮອງ','ແປ','ຮາງນ້ຳ','ທໍ່ລົງ','ປາກຮັບນ້ຳ','ຝາປິດຮາງ','ຄອບຈຸດຕໍ່','ຊຸດສັນແຫ້ງ','ແຜ່ນປິດຊາຍຄາ','ໄມ້ເຊີງຊາຍ'];
-            return q.rows.map((r,i)=>{const key='refboq_'+t.tile+'_'+i;return {key,name:labels[i]+' ('+r[0]+')',qty:r[1],unit:r[2],category:i<4?'tiles':'acc',unitPrice:prices[key]||0,note:accessorySource(t)+' | '+ev[i].status+' '+ev[i].note+' | '+SmartRoofV7Validation.priceStatus(r[1],prices[key])+' — ລາຄາຍັງບໍ່ຢືນຢັນ'};});
+            return q.rows.map((r,i)=>{const key=SmartRoofV7Validation.priceKey(t.tile,i,t.geometryRevision);return {key,name:labels[i]+' ('+r[0]+')',qty:r[1],unit:r[2],category:i<4?'tiles':'acc',unitPrice:prices[key]||0,note:accessorySource(t)+' | '+ev[i].status+' '+ev[i].note+' | '+SmartRoofV7Validation.priceStatus(r[1],prices[key])+' — ລາຄາຍັງບໍ່ຢືນຢັນ'};});
           }
           '''
           patch('function getBOQItems(m) {',functions+'\nfunction getBOQItems(m) {\nif(state.accessoryTakeoff)return [...accessoryPricedItems(state.accessoryTakeoff),...paintQuoteRows()];')
@@ -819,7 +822,7 @@ jobs:
                 document.getElementById('estimateNotice').textContent='PRELIMINARY — '+accessorySource(state.accessoryTakeoff)+' | ລາຄາຍັງບໍ່ຢືນຢັນ; '+missing+' ລາຍການຂາດລາຄາ. '+(missing?'TOTAL INCOMPLETE':'USER ENTERED PRICES (not supplier verified)');
               }
               document.getElementById('boqTableBody').innerHTML = items.map""")
-          patch("      camOrbit.preset = 'hero';\n      updateAllUI();\n      showToast(`ໂຫຼດໂຄງການ", """      if(t.accessoryTakeoff){try{accessoryEstimate(t.accessoryTakeoff);state.accessoryTakeoff=JSON.parse(JSON.stringify(t.accessoryTakeoff));}catch(e){state.accessoryTakeoff=null;}}
+          patch("      camOrbit.preset = 'hero';\n      updateAllUI();\n      showToast(`ໂຫຼດໂຄງການ", """      state.accessoryTakeoff=t.accessoryTakeoff?JSON.parse(JSON.stringify(t.accessoryTakeoff)):null;
                 camOrbit.preset = 'hero';
                 updateAllUI();
                 showToast(`ໂຫຼດໂຄງການ""")
@@ -864,15 +867,24 @@ jobs:
           a.equal(api.calculate({...m,ridgeLength:4,hipLength:4,runs:{ridge:[2,2],hip:[2,2]}},cp).rows[14][1],4);
           for(const id of models.ids){
             const spec=models.specs[id];
-            for(const d of [{width:spec.w,depth:spec.d},{width:spec.w*1.25,depth:spec.d*.8}]){
+            for(const d of [{width:spec.w,depth:spec.d},{width:spec.w*1.25,depth:spec.d*.8},{width:4,depth:40},{width:40,depth:4}]){
               const g=models.create(T,id,d),faces=qa.facesOf(T,g),exact=api.measure(faces),approx=qa.sampledArea(faces);
               for(const key of ['projectedArea','slopedArea'])a(Math.abs(exact[key]-approx[key])/exact[key]<.025,'Grid comparison '+id+' '+key);
               const perm=api.measure(faces.slice().reverse().map(f=>f.slice().reverse()));near(perm.slopedArea,exact.slopedArea);
-              const pitches=qa.pitchRange(faces);a(pitches.min>=0&&pitches.max<90);
+              const pitches=qa.pitchRange(faces);a(pitches.min>=models.minPitch-1e-4&&pitches.max<=models.maxPitch+1e-4);
               console.log('PASS independent projected/sloped geometry grid comparison',id,d,JSON.stringify({exact:exact.slopedArea,grid:approx.slopedArea,pitches}));
               models.dispose(g);
             }
           }
+          const legacy=models.create(T,16,{legacyPitch:true});a(qa.pitchRange(qa.facesOf(T,legacy)).min<5);models.dispose(legacy);
+          for(const tile of ['twin120','twin150']){
+            const params={...p,...qa.profiles[tile],waste:0},meas={...m,ridgeLength:10,hipLength:10,vergeLength:10,runs:{ridge:[10],hip:[10],verge:[10]}};
+            const q=qa.calculateFor(api,tile,meas,params,models.revision);
+            a.deepEqual(q.rows.slice(1,4).map(r=>[r[1],r[2]]),[[23,'pair'],[28,'pair'],[20,'pcs']]);
+            a.notEqual(qa.priceKey(tile,1,models.revision),qa.priceKey(tile,1,null));
+            a.equal(qa.calculateFor(api,tile,meas,params,null).rows[1][2],'pcs');
+          }
+          console.log('PASS pitch revision, legacy compatibility, Diamond pair units and separate prices');
           console.log('PASS preliminary accessory and reference estimates; not manufacturer certification');
           JS
       - name: Offline browser functional regression
@@ -881,6 +893,7 @@ jobs:
           set -eu
           QA="$RUNNER_TEMP/roof-browser"
           mkdir -p "$QA"
+          command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
           npm install --prefix "$QA" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.51.1
           node "$QA/node_modules/playwright/cli.js" install --with-deps chromium
           cat > "$QA/test.cjs" <<'JS'
@@ -965,6 +978,18 @@ jobs:
                 const input=document.querySelector('[data-price-key="'+roof[0].key+'"]');
                 input.value='12.50';input.dispatchEvent(new Event('change',{bubbles:true}));
                 const snap=proSnapshot();
+                const old=JSON.parse(JSON.stringify(snap));delete old.state.accessoryTakeoff.geometryRevision;
+                proRestore(old);const oldSnap=proSnapshot();
+                if(!oldSnap.items[0].note.includes('LEGACY GEOMETRY'))throw Error('Legacy label missing');
+                proRestore(snap);
+                if(proSnapshot().items[0].qty!==snap.items[0].qty)throw Error('New geometry restore changed');
+                state.currency='LAK';updateAllUI();
+                const lakKey=proSnapshot().items[0].key;
+                if(proSnapshot().items[0].unitPrice!==0)throw Error('THB price leaked into LAK');
+                const lakInput=document.querySelector('[data-price-key="'+lakKey+'"]');lakInput.value='25000';lakInput.dispatchEvent(new Event('change',{bubbles:true}));
+                if(proSnapshot().items[0].unitPrice!==25000)throw Error('LAK price edit failed');
+                state.currency='THB';updateAllUI();
+                if(proSnapshot().items[0].unitPrice!==12.5)throw Error('LAK price leaked into THB');
                 document.getElementById('salesKind').value='boq';document.getElementById('salesMake').click();
                 if(document.getElementById('salesPreview').hidden)document.getElementById('salesMake').click();
                 const html=window.salesDocumentHtml;
@@ -976,7 +1001,10 @@ jobs:
               assert(priced.html.includes('TOTAL INCOMPLETE')&&priced.html.includes('PRICE MISSING'));
               assert.equal(priced.count,17);assert.equal(priced.keys,17);assert.equal(priced.duplicate,false);assert.equal(priced.price,12.5);assert.equal(priced.restored,12.5);assert(priced.reset);assert(priced.html.includes('Reference 16')&&priced.html.includes('PRELIMINARY'));
               const pdfPage=await browser.newPage();await pdfPage.setContent(priced.html);const pdf=await pdfPage.pdf({format:'A4',landscape:true});assert(pdf.subarray(0,5).toString()==='%PDF-'&&pdf.length>1000);await pdfPage.close();
-              console.log('PASS priced replacement, unique rows, price edits, restore, browser PDF bytes (not native Android print)');
+              fs.writeFileSync(path.join(process.env.RUNNER_TEMP,'roof-boq.pdf'),pdf);
+              const pdfText=require('node:child_process').execFileSync('pdftotext',[path.join(process.env.RUNNER_TEMP,'roof-boq.pdf'),'-'],{encoding:'utf8'}).replace(/\s+/g,' ');
+              for(const label of ['QA Company','QA Customer','Reference 16','PRELIMINARY','PRICE MISSING','TOTAL INCOMPLETE','THB','12.50'])assert(pdfText.includes(label),'PDF content missing '+label);
+              console.log('PASS priced replacement, unique rows, price edits, restore, actual browser PDF text (not native Android print)');
               assert.deepEqual(errors,[]);
               assert.deepEqual(external,[]);
               console.log('PASS: local offline browser, BOQ, draft restore, company profile, six sales previews, five 3D previews and controls. Not Android native print or device certification.');

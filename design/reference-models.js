@@ -8,13 +8,16 @@ const specs={
 15:{name:"Modern cross gable",w:9,d:10,h:3.4,wall:0xf4f4ef,roof:0x303b45,wood:0x9e7856},
 16:{name:"Modern garage",w:11,d:10,h:6.1,wall:0xece9e3,roof:0x454a50,wood:0x957151}
 };
+const revision="pitch-v1", minPitch=23, maxPitch=40;
 const ids=Object.freeze(Object.keys(specs).map(Number));
 function create(THREE,id,options={}){
  const s=specs[id];if(!s)throw Error("Unknown reference model");
  const width=Number(options.width??s.w),depth=Number(options.depth??s.d);
  if(!Number.isFinite(width)||!Number.isFinite(depth)||width<4||depth<4||width>40||depth>40)throw Error("Invalid preview dimensions");
+ const legacy=options.legacyPitch===true;
+ const riseFor=(rise,run)=>legacy?rise:Math.max(run*Math.tan(minPitch*Math.PI/180),Math.min(rise,run*Math.tan(maxPitch*Math.PI/180)));
  const group=new THREE.Group();group.name="reference-house-"+id;
- group.userData={modelId:id,boqVerified:false,previewOnly:true,dimensionsAssumed:true};
+ group.userData={modelId:id,boqVerified:false,previewOnly:true,dimensionsAssumed:true,geometryRevision:legacy?"legacy":revision};
  const mat=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.86,...extra});
  const wall=mat(s.wall,{side:THREE.DoubleSide}),roof=mat(options.roofColor??s.roof,{side:THREE.DoubleSide}),wood=mat(s.wood,{side:THREE.DoubleSide}),trim=mat(0xe9e7de),dark=mat(0x303b42),glass=mat(0x678b9f,{roughness:.25,metalness:.15}),base=mat(0x969a97),steel=mat(0x9aa3a8);
  const roles={wall:"primary60",feature:"secondary30",trim:"accent10"};
@@ -49,6 +52,7 @@ function create(THREE,id,options={}){
  }
  function gable(cx,cz,w,d,y,rise,axis="z",fill=wall){
   const transform=([x,h,z])=>axis==="z"?[cx+x,h,cz+z]:[cx+z,h,cz+x];
+  rise=riseFor(rise,w/2*(axis==="z"?width/s.w:depth/s.d));
   const a=-w/2,b=w/2,c=-d/2,e=d/2,t=y+rise;
   const poly=(pts,m,name,role)=>plane(pts.map(transform),m,name,role);
   poly([[a,y,c],[0,t,c],[0,t,e],[a,y,e]],roof,"roof-face");
@@ -59,6 +63,7 @@ function create(THREE,id,options={}){
   for(const x of [a,b])beam(transform([x,y,c]),transform([x,y,e]),.14,steel,"gutter");
  }
  function shed(cx,cz,w,d,y,rise){
+  rise=riseFor(rise,d*depth/s.d);
   const a=[cx-w/2,y,cz+d/2],b=[cx+w/2,y,cz+d/2],c=[cx+w/2,y+rise,cz-d/2],e=[cx-w/2,y+rise,cz-d/2];
   plane([a,b,c,e],roof,"shed-roof-face");beam(a,b,.14,steel,"gutter");
   beam(a,e,.12,trim,"fascia",roles.trim);beam(b,c,.12,trim,"fascia",roles.trim);
@@ -125,5 +130,6 @@ function dispose(group){
  const materials=new Set(),geometries=new Set();group.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>materials.add(m));});
  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
 }
-root.SmartRoofReferenceModels=Object.freeze({ids,create,dispose,specs});
+root.SmartRoofReferenceModels=Object.freeze({ids,create,dispose,specs,revision,minPitch,maxPitch});
 })(globalThis);
+
