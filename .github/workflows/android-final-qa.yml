@@ -1,0 +1,52 @@
+name: Android Five-width Final QA
+on:
+  push:
+    branches: ['qa/android-final-five-width']
+    paths: ['.github/workflows/android-final-qa.yml','design/android-five-width.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android-final-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download exact main APK from Build 65
+        uses: actions/download-artifact@v4
+        with:
+          name: SMART-ROOF-APK
+          run-id: 50611438472
+          github-token: ${{ github.token }}
+          path: tested-apk
+      - name: Verify exact artifact bytes
+        run: |
+          test -f tested-apk/app-debug.apk
+          echo '98a4e20773d197739d8a5aebe5128cccb0e5f56450481036680ce7875d1ed858  tested-apk/app-debug.apk' | sha256sum -c -
+          node --check design/android-five-width.cjs
+      - name: Enable KVM
+        run: |
+          test -c /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Actual Android WebView at five display widths
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 600
+          arch: x86_64
+          target: google_apis
+          script: |
+            adb install -r tested-apk/app-debug.apk
+            node design/android-five-width.cjs
+      - name: Preserve QA report and emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMART-ROOF-B65-FIVE-WIDTH-QA
+          path: qa-evidence/
+          if-no-files-found: warn
