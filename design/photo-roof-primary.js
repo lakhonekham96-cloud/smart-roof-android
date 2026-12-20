@@ -16,7 +16,17 @@ function photoRoofThree(m,wire,colorObj,wallObj,woodObj){
  function poly(points,material,name,uv=false){
   const order=points.length===3?[0,1,2]:[0,1,2,0,2,3],pos=order.flatMap(i=>points[i]),geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  if(uv){const a=new T.Vector3(...points[0]),u=new T.Vector3(...points[1]).sub(a).normalize(),v=new T.Vector3(...points[3]).sub(a).normalize();geo.setAttribute('uv',new T.Float32BufferAttribute(order.flatMap(i=>{const d=new T.Vector3(...points[i]).sub(a);return [d.dot(u)/1.2,d.dot(v)/1.32]}),2))}
+  if(uv){
+   // Align tile courses to the level eave/ridge edge rather than rotating
+   // textures 90 degrees when face vertices are ordered upslope first.
+   const i=points.findIndex((p,k)=>Math.abs(p[1]-points[(k+1)%points.length][1])<1e-7);
+   const k=i<0?0:i,a=new T.Vector3(...points[k]),u=new T.Vector3(...points[(k+1)%points.length]).sub(a).normalize();
+   const normal=new T.Vector3(...points[1]).sub(new T.Vector3(...points[0])).cross(new T.Vector3(...points[2]).sub(new T.Vector3(...points[0]))).normalize();
+   if(normal.y<0)normal.negate();
+   const v=normal.clone().cross(u).normalize();if(v.y<0)v.negate();
+   const cpac=state.tileSystem==='cpac',mu=cpac?1.2:.9,mv=cpac?4*state.cpacSpacing/100:state.twinSize/100-.2;
+   geo.setAttribute('uv',new T.Float32BufferAttribute(order.flatMap(i=>{const d=new T.Vector3(...points[i]).sub(a);return [d.dot(u)/mu,d.dot(v)/mv]}),2))
+  }
   geo.computeVertexNormals();return mesh(geo,material,name);
  }
  function box(cx,y,cz,w,h,d,material,name){if(Math.min(w,h,d)<=0)return;const o=mesh(new T.BoxGeometry(w,h,d),material,name);o.position.set(cx,y,cz);return o}

@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.print.PrintJob;
 import android.webkit.WebView;
+import org.json.JSONObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.concurrent.CountDownLatch;
@@ -22,7 +23,7 @@ public final class PdfSmokeRunner extends Instrumentation {
   private String eval(WebView web,String js) throws Exception {
     CountDownLatch done=new CountDownLatch(1); AtomicReference<String> result=new AtomicReference<>();
     runOnMainSync(()->web.evaluateJavascript(js,v->{result.set(v);done.countDown();}));
-    if(!done.await(15,TimeUnit.SECONDS))throw new AssertionError("WebView JS timeout");
+    if(!done.await(60,TimeUnit.SECONDS))throw new AssertionError("WebView JS timeout");
     return result.get();
   }
   @Override public void onStart() {
@@ -36,6 +37,20 @@ public final class PdfSmokeRunner extends Instrumentation {
         SystemClock.sleep(1000);
       }
       if(!ready)throw new AssertionError("Offline UI not ready");
+      String[] shapes={"gable","hip","manila","lean","modern_gable","gold_manila","split_shed","u_hip","l_hip_porch","thai_porch_hip","modern_2shed","photo_double_gable","photo_nordic_gable","photo_shed_canopy"};
+      String init=eval(web,"(()=>{if(!webglAvailable||!renderer||!houseGroup)return false;Object.assign(state,{width:7,length:8,eave:.7,pitch:30,viewMode:'realistic'});window.roofNativeErrors=[];const old=console.error;console.error=(...args)=>{window.roofNativeErrors.push(args.map(String).join(' '));old.apply(console,args);};return true;})()");
+      if(!"true".equals(init))throw new AssertionError("Android WebView WebGL unavailable");
+      int modelsPassed=0;
+      for(String shape:shapes){
+        String js="(()=>{const key="+JSONObject.quote(shape)+";window.roofNativeErrors.length=0;const btn=document.querySelector('[data-qshape=\"'+key+'\"]');if(!btn)return {ok:false,reason:'selector missing'};btn.click();const m=calculateRoofMetrics();renderer.render(scene,camera);let meshes=0,vertices=0,finite=true;houseGroup.traverse(o=>{if(!o.isMesh)return;const p=o.geometry?.attributes?.position;if(!p)return;meshes++;vertices+=p.count;for(let i=0;i<p.array.length;i++){if(!Number.isFinite(p.array[i])){finite=false;break;}}});const b=new THREE.Box3().setFromObject(houseGroup);const bounds=[...b.min.toArray(),...b.max.toArray()].every(Number.isFinite)&&!b.isEmpty();const faces=houseGroup.children.filter(o=>o.name.startsWith('photo-roof-face-')).length;const gl=renderer.getContext();return {ok:state.shape===key&&meshes>0&&vertices>0&&finite&&bounds&&m.slopedArea>0&&renderer.info.render.calls>0&&renderer.info.render.triangles>0&&!gl.isContextLost()&&renderer.domElement.width>0&&renderer.domElement.height>0&&(!m.photoGeometry||faces===m.photoGeometry.faces.length)&&window.roofNativeErrors.length===0,meshes,vertices,faces,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,errors:window.roofNativeErrors.slice(0,3)};})()";
+        JSONObject check=new JSONObject(eval(web,js));
+        if(!check.optBoolean("ok"))throw new AssertionError("Android 3D "+shape+" "+check);
+        modelsPassed++;
+        Bundle step=new Bundle();step.putString("stream","\nPASS ANDROID_3D "+shape+" "+check+"\n");sendStatus(0,step);
+        SystemClock.sleep(150);
+      }
+      if(modelsPassed!=14)throw new AssertionError("Incomplete Android 3D model coverage");
+      Bundle roofResult=new Bundle();roofResult.putString("stream","\nPASS ANDROID_3D_ALL_14 (Android API 35 emulator WebView geometry and actual draw calls; not physical-device visual certification)\n");sendStatus(0,roofResult);
       String result=eval(web,"(()=>{for(const [k,v] of Object.entries({slopedArea:100,ridgeLength:10,hipLength:8,valleyLength:4,vergeLength:12,eaveLength:24,flashingLength:2}))document.getElementById('ab-'+k).value=v;document.getElementById('ab-calc').click();document.getElementById('ab-apply').click();document.getElementById('salesKind').value='boq';document.getElementById('salesMake').click();if(document.getElementById('salesPreview').hidden)document.getElementById('salesMake').click();return window.salesDocumentHtml.includes('Measured geometry')&&window.salesDocumentHtml.includes('PRELIMINARY');})()");
       if(!"true".equals(result))throw new AssertionError("Native WebView BOQ preview missing");
       Method m=a.getClass().getDeclaredMethod("salesPrint",Uri.class);m.setAccessible(true);
@@ -51,7 +66,7 @@ public final class PdfSmokeRunner extends Instrumentation {
       report.putString("stream","\nPASS NATIVE_PRINT_JOB_CREATED: Android emulator WebView to PrintManager. PDF save on physical Android not verified.\n");
       finish(Activity.RESULT_OK,report);
     }catch(Throwable e){
-      report.putString("stream","\nFAIL NATIVE_PRINT_JOB: "+e+"\n");
+      report.putString("stream","\nFAIL ANDROID_3D_OR_NATIVE_PRINT: "+e+"\n");
       finish(Activity.RESULT_CANCELED,report);
     }
   }

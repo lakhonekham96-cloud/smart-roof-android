@@ -830,21 +830,31 @@ jobs:
               await page.goto(origin+'/',{waitUntil:'load'});
               await page.waitForFunction(()=>document.getElementById('offlineDraft')&&document.getElementById('salesMake')&&document.getElementById('accessoryBOQ'));
               const newShapeKeys=['photo_double_gable','photo_nordic_gable','photo_shed_canopy'];
+              const allShapes=['gable','hip','manila','lean','modern_gable','gold_manila','split_shed','u_hip','l_hip_porch','thai_porch_hip','modern_2shed',...newShapeKeys];
+              await page.evaluate(()=>{Object.assign(state,{width:7,length:8,eave:.7,pitch:30});});
+              let checked=0;
               for(const width of [320,360,390,412,700]){
                 await page.setViewportSize({width,height:800});
-                for(const shape of newShapeKeys){
+                for(const shape of (width===390?allShapes:newShapeKeys)){
                   const result=await page.evaluate(shape=>{
-                    selectRoofShape(shape);const m=calculateRoofMetrics();
-                    return {shape:state.shape,area:m.slopedArea,faces:houseGroup.children.filter(x=>x.name.startsWith('photo-roof-face-')).length,expected:m.photoGeometry.faces.length,buttons:document.querySelectorAll('[data-qshape="'+shape+'"]').length};
+                    if(!webglAvailable||!renderer||!houseGroup)throw Error('WebGL unavailable');
+                    document.querySelector('[data-qshape="'+shape+'"]').click();const m=calculateRoofMetrics();
+                    renderer.render(scene,camera);
+                    let meshes=0,finite=true;
+                    houseGroup.traverse(o=>{if(o.isMesh&&o.geometry?.attributes?.position){meshes++;const arr=o.geometry.attributes.position.array;for(let i=0;i<arr.length;i++){if(!Number.isFinite(arr[i])){finite=false;break;}}}});
+                    const box=new THREE.Box3().setFromObject(houseGroup);
+                    return {shape:state.shape,area:m.slopedArea,faces:houseGroup.children.filter(x=>x.name.startsWith('photo-roof-face-')).length,expected:m.photoGeometry?.faces.length??0,buttons:document.querySelectorAll('[data-qshape="'+shape+'"]').length,meshes,finite,bounds:!box.isEmpty()&&[...box.min.toArray(),...box.max.toArray()].every(Number.isFinite),draw:renderer.info.render.calls,triangles:renderer.info.render.triangles,context:!renderer.getContext().isContextLost()};
                   },shape);
                   assert.equal(result.shape,shape);
-                  assert(result.area>0&&result.faces===result.expected&&result.buttons===1,JSON.stringify(result));
+                  assert(result.area>0&&result.faces===result.expected&&result.buttons===1&&result.meshes>0&&result.finite&&result.bounds&&result.draw>0&&result.triangles>0&&result.context,JSON.stringify(result));
                   await page.evaluate(()=>{document.querySelector('[data-viewmode="plan2d"]').click();});
                   assert(await page.evaluate(()=>document.getElementById('plan2DCanvas').width>0));
                   await page.evaluate(()=>{document.querySelector('[data-viewmode="realistic"]').click();});
                   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+                  checked++;console.log('PASS 3D '+shape+' '+width+'px '+JSON.stringify(result));
                 }
               }
+              assert.equal(checked,26);console.log('PASS all 14 roof types at 390px + new types at five widths; browser, not physical Android');
               await page.setViewportSize({width:1100,height:800});
               const metrics=await page.evaluate(()=>{
                 Object.assign(state,{width:7,length:8,shape:'gable',pitch:30,tileSystem:'cpac',cpacSpacing:33,wastagePct:6});
@@ -996,12 +1006,13 @@ jobs:
           test -c /dev/kvm
           sudo chmod 666 /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
-      - name: Android emulator installation and launch smoke test
+      - name: Android emulator 14-model 3D and native PDF smoke test
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           disable-linux-hw-accel: false
           emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           arch: x86_64
           target: google_apis
           script: |
@@ -1012,6 +1023,7 @@ jobs:
             adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am force-stop la.smartroof.app
             adb shell am instrument -w -r la.smartroof.app.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
+            grep 'PASS ANDROID_3D_ALL_14' /tmp/native-print-result.txt
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
