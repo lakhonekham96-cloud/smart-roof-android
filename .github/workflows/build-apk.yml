@@ -8,6 +8,11 @@ on:
       - 'design/roof-accessory-boq.js'
       - 'design/roof-v7-validation.js'
       - 'design/PdfSmokeRunner.java'
+      - 'design/photo-roof-models.js'
+      - 'design/photo-roof-primary.js'
+      - 'design/install-photo-roofs.py'
+      - 'design/photo-roof-models.test.cjs'
+      - 'design/photo-roof-integrated.test.cjs'
   pull_request:
     branches: [main, 'dev/integration']
     paths:
@@ -16,6 +21,11 @@ on:
       - 'design/roof-accessory-boq.js'
       - 'design/roof-v7-validation.js'
       - 'design/PdfSmokeRunner.java'
+      - 'design/photo-roof-models.js'
+      - 'design/photo-roof-primary.js'
+      - 'design/install-photo-roofs.py'
+      - 'design/photo-roof-models.test.cjs'
+      - 'design/photo-roof-integrated.test.cjs'
 permissions:
   contents: read
 jobs:
@@ -780,6 +790,11 @@ jobs:
           console.log('PASS Diamond pair units and separate prices');
           console.log('PASS preliminary measured accessory estimates; not manufacturer certification');
           JS
+      - name: Integrate photo-inspired models into primary 3D studio
+        run: |
+          node design/photo-roof-models.test.cjs
+          python design/install-photo-roofs.py project/app/src/main/assets/index.html
+          node design/photo-roof-integrated.test.cjs project/app/src/main/assets/index.html
       - name: Offline browser functional regression
         timeout-minutes: 12
         run: |
@@ -814,6 +829,23 @@ jobs:
               await page.route('**/*',r=>{if(r.request().url().startsWith(origin+'/'))return r.continue();external.push(r.request().url());return r.abort();});
               await page.goto(origin+'/',{waitUntil:'load'});
               await page.waitForFunction(()=>document.getElementById('offlineDraft')&&document.getElementById('salesMake')&&document.getElementById('accessoryBOQ'));
+              const newShapeKeys=['photo_double_gable','photo_nordic_gable','photo_shed_canopy'];
+              for(const width of [320,360,390,412,700]){
+                await page.setViewportSize({width,height:800});
+                for(const shape of newShapeKeys){
+                  const result=await page.evaluate(shape=>{
+                    selectRoofShape(shape);const m=calculateRoofMetrics();
+                    return {shape:state.shape,area:m.slopedArea,faces:houseGroup.children.filter(x=>x.name.startsWith('photo-roof-face-')).length,expected:m.photoGeometry.faces.length,buttons:document.querySelectorAll('[data-qshape="'+shape+'"]').length};
+                  },shape);
+                  assert.equal(result.shape,shape);
+                  assert(result.area>0&&result.faces===result.expected&&result.buttons===1,JSON.stringify(result));
+                  await page.evaluate(()=>{document.querySelector('[data-viewmode="plan2d"]').click();});
+                  assert(await page.evaluate(()=>document.getElementById('plan2DCanvas').width>0));
+                  await page.evaluate(()=>{document.querySelector('[data-viewmode="realistic"]').click();});
+                  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+                }
+              }
+              await page.setViewportSize({width:1100,height:800});
               const metrics=await page.evaluate(()=>{
                 Object.assign(state,{width:7,length:8,shape:'gable',pitch:30,tileSystem:'cpac',cpacSpacing:33,wastagePct:6});
                 updateAllUI();const cpac=calculateRoofMetrics();
@@ -943,6 +975,7 @@ jobs:
             assert 'id="boq-fluid-layout"' in html
             assert 'SmartRoofReferenceModels' not in html and 'referencePreview' not in html and '3D Reference' not in html
             assert 'viewport3DWrapper' in html and 'ab-geometry' in html
+            assert 'photoRoofThree' in html and 'photo_shed_canopy' in html and 'SmartRoofPhotoModels' in html
             assert 'accessoryPricedItems' in html and 'refboq_' in html
           PY
       - name: Verify APK signature
