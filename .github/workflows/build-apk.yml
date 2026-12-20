@@ -666,6 +666,124 @@ jobs:
             api.dispose(g);
           }
           JS
+      - name: Correct shed ridge estimates and extend BOQ regression
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('project/app/src/main/assets/index.html')
+          s=p.read_text()
+          old='ridgeLength = totalX;\n        vergeLength = 2 * slopeRunLen;'
+          assert s.count(old)==1
+          s=s.replace(old,'ridgeLength = 0;\n        vergeLength = 2 * slopeRunLen;')
+          old='ridgeLength = 2 * totalZ;'
+          assert s.count(old)==1
+          s=s.replace(old,'ridgeLength = 0;')
+          p.write_text(s)
+          a=s.index('function calculateRoofMetrics()')
+          b=s.index('\n    /**',a)
+          Path('/tmp/extended-roof-test.js').write_text('const assert=require("node:assert/strict");let state;\n'+s[a:b]+'''
+          let count=0;
+          for(const shape of ['gable','modern_gable','hip','manila','gold_manila','lean','split_shed','u_hip','l_hip_porch','thai_porch_hip','modern_2shed'])
+          for(const [tileSystem,twinSize] of [['cpac',120],['twinwave',120],['twinwave',150]])
+          for(const pitch of [3,15,30,45]){
+            state={width:7,length:8,eave:.7,pitch,shape,tileSystem,twinSize,cpacSpacing:33,wastagePct:0,includeDryTech:true,includeFoil:true};
+            const m=calculateRoofMetrics();
+            for(const v of Object.values(m))assert(Number.isFinite(v)&&v>=0);
+            assert.equal(m.totalMainTiles,m.baseMainTiles);
+            state.wastagePct=6;
+            assert.equal(calculateRoofMetrics().totalMainTiles,Math.ceil(m.baseMainTiles*1.06));
+            if(['lean','split_shed'].includes(shape)){
+              assert.equal(m.ridgeLength,0);assert.equal(m.ridgeTiles,0);assert.equal(m.dryTechMeters,0);
+            }
+            if(['gable','modern_gable','hip','lean'].includes(shape))assert(Math.abs(m.slopedArea-56/Math.cos(pitch*Math.PI/180))<1e-8);
+            count++;
+          }
+          console.log('PASS',count,'combinations; arithmetic only, not manufacturer or engineering certification');
+          ''')
+          PY
+          node /tmp/extended-roof-test.js
+      - name: Offline browser functional regression
+        timeout-minutes: 12
+        run: |
+          set -eu
+          QA="$RUNNER_TEMP/roof-browser"
+          mkdir -p "$QA"
+          npm install --prefix "$QA" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.51.1
+          node "$QA/node_modules/playwright/cli.js" install --with-deps chromium
+          cat > "$QA/test.cjs" <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+          const assets=path.resolve('project/app/src/main/assets');
+          const server=http.createServer((req,res)=>{
+            const u=new URL(req.url,'http://127.0.0.1');
+            if(u.pathname==='/api/status'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({configured:false,providers:[]}));}
+            const files={'/':'index.html','/index.html':'index.html','/offline-three.js':'offline-three.js','/offline-ui.css':'offline-ui.css'};
+            const file=files[u.pathname];if(!file){res.statusCode=404;return res.end();}
+            res.setHeader('Content-Type',file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'application/javascript':'text/css');
+            fs.createReadStream(path.join(assets,file)).pipe(res);
+          });
+          (async()=>{
+            let browser;
+            try{
+              await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+              const origin='http://127.0.0.1:'+server.address().port;
+              browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+              const page=await browser.newPage({viewport:{width:1100,height:800}});
+              const errors=[],external=[];
+              page.on('pageerror',e=>errors.push(String(e)));
+              page.on('dialog',d=>d.accept());
+              await page.route('**/*',r=>{if(r.request().url().startsWith(origin+'/'))return r.continue();external.push(r.request().url());return r.abort();});
+              await page.goto(origin+'/',{waitUntil:'load'});
+              await page.waitForFunction(()=>document.getElementById('offlineDraft')&&document.getElementById('salesMake')&&document.getElementById('referencePreview'));
+              const metrics=await page.evaluate(()=>{
+                Object.assign(state,{width:7,length:8,shape:'gable',pitch:30,tileSystem:'cpac',cpacSpacing:33,wastagePct:6});
+                updateAllUI();const cpac=calculateRoofMetrics();
+                state.tileSystem='twinwave';updateAllUI();const twin=calculateRoofMetrics();
+                state.tileSystem='cpac';updateAllUI();
+                return {cpac:cpac.totalMainTiles,twin:twin.totalMainTiles,items:proSnapshot().items.length};
+              });
+              assert(metrics.cpac>metrics.twin&&metrics.twin>0&&metrics.items>0);
+              await page.evaluate(()=>{
+                const e=document.querySelector('#offlineDraft input');e.checked=true;e.dispatchEvent(new Event('change'));
+                const w=document.getElementById('inputWidth');w.value='9';w.dispatchEvent(new Event('input',{bubbles:true}));w.dispatchEvent(new Event('change',{bubbles:true}));
+              });
+              await page.waitForFunction(()=>JSON.parse(localStorage.getItem('smartroof.project.draft.v1')||'null')?.state.width===9);
+              await page.evaluate(()=>{state.width=12;document.querySelector('#offlineDraft button').click();});
+              assert.equal(await page.evaluate(()=>state.width),9);
+              const sales=await page.evaluate(()=>{
+                const p=document.querySelector('#salesProfile input');p.value='QA Company';
+                document.querySelector('#salesProfile button').click();
+                document.getElementById('proCustomer').value='QA Customer';
+                const out=[];
+                for(const currency of ['LAK','THB']){
+                  state.currency=currency;updateAllUI();
+                  for(const kind of ['boq','quote','invoice']){
+                    document.getElementById('salesKind').value=kind;
+                    document.getElementById('salesMake').click();
+                    if(document.getElementById('salesPreview').hidden)document.getElementById('salesMake').click();
+                    out.push({kind,currency,ok:!document.getElementById('salesPreview').hidden&&window.salesDocumentHtml.includes(currency)&&window.salesDocumentHtml.includes('QA Company')});
+                  }
+                }
+                return out;
+              });
+              assert(sales.length===6&&sales.every(x=>x.ok),JSON.stringify(sales));
+              await page.evaluate(()=>{document.getElementById('referencePreview').open=true;});
+              await page.waitForFunction(()=>document.querySelector('#referencePreview canvas')&&document.querySelector('#referencePreview [role=status]').textContent.includes('BOQ not verified'));
+              for(const id of [12,13,14,15,16]){
+                await page.evaluate(id=>{
+                  const panel=document.getElementById('referencePreview'),sel=panel.querySelector('select');
+                  sel.value=String(id);sel.dispatchEvent(new Event('change'));
+                  for(const range of panel.querySelectorAll('input[type=range]')){range.value=range.max;range.dispatchEvent(new Event('input'));}
+                },id);
+                assert((await page.locator('#referencePreview [role=status]').textContent()).includes('BOQ not verified'));
+              }
+              assert.deepEqual(errors,[]);
+              assert.deepEqual(external,[]);
+              console.log('PASS: local offline browser, BOQ, draft restore, company profile, six sales previews, five 3D previews and controls. Not Android native print or device certification.');
+            }finally{if(browser)await browser.close();server.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+          node "$QA/test.cjs"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -702,6 +820,37 @@ jobs:
       - name: Verify APK signature
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose project/app/build/outputs/apk/debug/app-debug.apk
+      - name: Local APK malware screening and permission inventory
+        timeout-minutes: 10
+        run: |
+          set -eu
+          APK=project/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
+          sha256sum "$APK"
+          echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/roof-permissions.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          DB="$RUNNER_TEMP/roof-clamdb"
+          mkdir -p "$DB"
+          if ! sudo apt-get update -qq || ! sudo apt-get install -y --no-install-recommends clamav clamav-freshclam; then
+            echo "::warning::Malware scan NOT RUN: scanner unavailable"
+            echo "Malware scan: NOT RUN (scanner unavailable)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! timeout 240 freshclam --datadir="$DB" --stdout; then
+            echo "::warning::Malware scan NOT RUN: current signature database unavailable"
+            echo "Malware scan: NOT RUN (signature database unavailable)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          set +e
+          clamscan --database="$DB" --recursive --infected "$APK"
+          result=$?
+          set -e
+          case "$result" in
+            0) echo "Malware scan: no known signatures detected by ClamAV; not a safety guarantee." >> "$GITHUB_STEP_SUMMARY" ;;
+            1) echo "Malware scan: detection; APK upload blocked." >> "$GITHUB_STEP_SUMMARY"; exit 1 ;;
+            *) echo "::warning::Malware scan INCONCLUSIVE: scanner error"; echo "Malware scan: INCONCLUSIVE." >> "$GITHUB_STEP_SUMMARY" ;;
+          esac
       - name: Enable KVM for Android emulator
         run: |
           test -c /dev/kvm
