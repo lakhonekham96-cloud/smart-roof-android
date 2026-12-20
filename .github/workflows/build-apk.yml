@@ -80,7 +80,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 69').replace("versionName '6.6'","versionName '6.9'")
+          s=p.read_text().replace('versionCode 66','versionCode 70').replace("versionName '6.6'","versionName '7.0'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -117,10 +117,10 @@ jobs:
           let m=calculateRoofMetrics();
           assert.equal(m.baseMainTiles,1512);
           assert.equal(m.totalMainTiles,1603);
-          state.tileSystem="twin"; m=calculateRoofMetrics(); assert.equal(m.baseMainTiles,336);
+          state.tileSystem="twinwave"; m=calculateRoofMetrics(); assert.equal(m.baseMainTiles,336);
           state.shape="lean"; m=calculateRoofMetrics(); assert.equal(m.ridgeTiles,0);
           for(const shape of ["gable","modern_gable","hip","manila","gold_manila","lean","split_shed","u_hip","l_hip_porch","thai_porch_hip","modern_2shed"]){
-            state.shape=shape; for(const tileSystem of ["cpac","twin"]){state.tileSystem=tileSystem;const x=calculateRoofMetrics();assert(Number.isFinite(x.totalMainTiles)&&x.totalMainTiles>=x.baseMainTiles);}
+            state.shape=shape; for(const tileSystem of ["cpac","twinwave"]){state.tileSystem=tileSystem;const x=calculateRoofMetrics();assert(Number.isFinite(x.totalMainTiles)&&x.totalMainTiles>=x.baseMainTiles);}
           }
           ''')
           PY
@@ -193,18 +193,27 @@ jobs:
           const m=calculateRoofMetrics();
           assert.equal(m.baseMainTiles,840);
           assert.equal(m.totalMainTiles,891);
-          state={...base,tileSystem:"twin"};
+          state={...base,tileSystem:"twinwave"};
           assert.equal(calculateRoofMetrics().baseMainTiles,200);
           let count=0;
           for(const shape of ["gable","modern_gable","hip","manila","gold_manila","lean","split_shed","u_hip","l_hip_porch","thai_porch_hip","modern_2shed"]){
-            for(const [tileSystem,twinSize] of [["cpac",120],["twin",120],["twin",150]]){
+            for(const [tileSystem,twinSize] of [["cpac",120],["twinwave",120],["twinwave",150]]){
               state={...base,shape,tileSystem,twinSize};
               const x=calculateRoofMetrics();
               assert(Number.isFinite(x.totalMainTiles)&&x.totalMainTiles>=x.baseMainTiles);
               count++;
             }
           }
-          console.log("Final regression: "+count+" combinations; not engineering certification.");
+          for(const shape of ["gable","hip","lean"]){
+            state={...base,width:7,length:8,pitch:30,shape,wastagePct:0};
+            const zero=calculateRoofMetrics();
+            assert(Math.abs(zero.slopedArea-56/Math.cos(Math.PI/6))<1e-8);
+            assert.equal(zero.totalMainTiles,zero.baseMainTiles);
+            state.wastagePct=6;
+            const extra=calculateRoofMetrics();
+            assert.equal(extra.totalMainTiles,Math.ceil(zero.baseMainTiles*1.06));
+          }
+          console.log("Final regression: "+count+" combinations plus 7x8 area and waste checks; not engineering certification.");
           ''')
           PY
           node /tmp/final-roof-test.js
@@ -573,20 +582,33 @@ jobs:
               restore.type=clear.type='button';restore.textContent='ກູ້ຄືນ Draft';clear.textContent='ລຶບ Draft';status.setAttribute('role','status');
               for(const b of [restore,clear])b.style.cssText='padding:6px;border:1px solid #94a3b8;border-radius:6px';
               panel.append(label,restore,clear,status);host.append(panel);
-              let timer,dirty=false;
-              function refresh(){try{restore.disabled=clear.disabled=!localStorage.getItem(key);}catch(e){restore.disabled=clear.disabled=true;}}
-              function save(){
-                if(!enabled.checked||!dirty)return;
-                try{const snap=proSnapshot();const raw=JSON.stringify(snap);if(raw.length>1000000)throw Error('Draft too large');localStorage.setItem(key,raw);dirty=false;status.textContent='ບັນທຶກ Draft ແລ້ວ';refresh();}
-                catch(e){status.textContent='ບັນທຶກ Draft ບໍ່ສຳເລັດ';}
+              let timer,baseline;
+              function fingerprint(){
+                const data={...state};delete data.activeMobileTab;delete data.viewMode;
+                return JSON.stringify([data,paintQuote,rain, ...['proName','proCustomer','proPhone'].map(id=>document.getElementById(id).value.trim())]);
               }
-              function schedule(e){if(!enabled.checked||panel.contains(e.target))return;dirty=true;clearTimeout(timer);timer=setTimeout(save,800);}
-              try{enabled.checked=localStorage.getItem(pref)==='1';}catch(e){enabled.disabled=true;}
-              enabled.onchange=()=>{try{localStorage.setItem(pref,enabled.checked?'1':'0');if(enabled.checked){status.textContent='Auto Save ON';}else{clearTimeout(timer);dirty=false;status.textContent='Auto Save OFF';}}catch(e){enabled.checked=false;status.textContent='Storage unavailable';}};
-              restore.onclick=()=>{try{const raw=localStorage.getItem(key);if(!raw)return;if(!confirm('Restore draft and replace current unsaved form?'))return;clearTimeout(timer);dirty=false;proRestore(JSON.parse(raw));status.textContent='ກູ້ຄືນ Draft ແລ້ວ';}catch(e){status.textContent='ກູ້ຄືນບໍ່ສຳເລັດ';}};
-              clear.onclick=()=>{try{if(!confirm('Delete saved draft?'))return;clearTimeout(timer);dirty=false;localStorage.removeItem(key);refresh();status.textContent='ລຶບ Draft ແລ້ວ';}catch(e){status.textContent='Storage unavailable';}};
-              document.addEventListener('input',schedule);document.addEventListener('change',schedule);
-              document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});window.addEventListener('pagehide',save);
+              function refresh(){try{restore.disabled=clear.disabled=!localStorage.getItem(key);}catch(e){restore.disabled=clear.disabled=true;}}
+              function save(force=false){
+                if(!enabled.checked)return;
+                try{
+                  const next=fingerprint();
+                  if(force!==true&&next===baseline)return;
+                  const raw=JSON.stringify(proSnapshot());
+                  if(raw.length>1000000)throw Error('Draft too large');
+                  localStorage.setItem(key,raw);baseline=next;status.textContent='ບັນທຶກ Draft ແລ້ວ';refresh();
+                }catch(e){status.textContent='ບັນທຶກ Draft ບໍ່ສຳເລັດ';}
+              }
+              function schedule(e){if(!enabled.checked||panel.contains(e.target))return;clearTimeout(timer);timer=setTimeout(()=>save(),800);}
+              try{baseline=fingerprint();enabled.checked=localStorage.getItem(pref)==='1';}catch(e){enabled.disabled=true;}
+              enabled.onchange=()=>{try{
+                clearTimeout(timer);baseline=fingerprint();localStorage.setItem(pref,enabled.checked?'1':'0');
+                if(enabled.checked){status.textContent='Auto Save ON';if(!localStorage.getItem(key))save(true);}
+                else status.textContent='Auto Save OFF';
+              }catch(e){enabled.checked=false;status.textContent='Storage unavailable';}};
+              restore.onclick=()=>{try{const raw=localStorage.getItem(key);if(!raw)return;if(!confirm('Restore draft and replace current unsaved form?'))return;clearTimeout(timer);proRestore(JSON.parse(raw));baseline=fingerprint();status.textContent='ກູ້ຄືນ Draft ແລ້ວ';}catch(e){status.textContent='ກູ້ຄືນບໍ່ສຳເລັດ';}};
+              clear.onclick=()=>{try{if(!confirm('Delete saved draft?'))return;clearTimeout(timer);baseline=fingerprint();localStorage.removeItem(key);refresh();status.textContent='ລຶບ Draft ແລ້ວ';}catch(e){status.textContent='Storage unavailable';}};
+              for(const event of ['input','change','click'])document.addEventListener(event,schedule,true);
+              document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});window.addEventListener('pagehide',()=>save());
               refresh();
             }
             if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
@@ -599,6 +621,29 @@ jobs:
           Path('/tmp/offline-draft.js').write_text(js)
           PY
           node --check /tmp/offline-draft.js
+          node - <<'JS'
+          const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+          const store=new Map(),events={},timers=new Map(),fields={};let serial=0,writes=0;
+          const el=()=>({children:[],append(...xs){this.children.push(...xs)},setAttribute(){},contains(x){return this===x||this.children.some(c=>c&&c.contains&&c.contains(x));},value:'',checked:false,style:{}});
+          const host=el();fields.proSave={parentElement:host};
+          for(const id of ['proName','proCustomer','proPhone'])fields[id]=el();
+          const state={shape:'gable',currency:'LAK',activeMobileTab:'roof'},rain={},paintQuote=[];
+          const key='smartroof.project.draft.v1';
+          const ctx={state,rain,paintQuote,document:{readyState:'complete',getElementById:id=>fields[id],createElement:el,createTextNode:x=>x,addEventListener:(n,f)=>events[n]=f},window:{addEventListener:(n,f)=>events[n]=f},localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>{store.set(k,v);if(k===key)writes++},removeItem:k=>store.delete(k)},setTimeout:f=>{timers.set(++serial,f);return serial},clearTimeout:i=>timers.delete(i),confirm:()=>true,proSnapshot:()=>({state:{...state},name:fields.proName.value}),proRestore:p=>{Object.assign(state,p.state);fields.proName.value=p.name}};
+          vm.runInNewContext(fs.readFileSync('/tmp/offline-draft.js','utf8'),ctx);
+          const panel=host.children[0],enabled=panel.children[0].children[0],restore=panel.children[1],clear=panel.children[2];
+          const flush=()=>{for(const [id,f] of [...timers]){timers.delete(id);f();}};
+          enabled.checked=true;enabled.onchange();assert.equal(writes,1);
+          events.click({target:{}});flush();assert.equal(writes,1);
+          state.activeMobileTab='boq';events.click({target:{}});flush();assert.equal(writes,1);
+          state.shape='hip';events.click({target:{}});flush();assert.equal(JSON.parse(store.get(key)).state.shape,'hip');assert.equal(writes,2);
+          state.currency='THB';events.click({target:{}});events.pagehide();assert.equal(JSON.parse(store.get(key)).state.currency,'THB');flush();assert.equal(writes,3);
+          state.shape='gable';restore.onclick();assert.equal(state.shape,'hip');events.pagehide();assert.equal(writes,3);
+          clear.onclick();events.pagehide();assert.equal(store.has(key),false);
+          enabled.checked=false;enabled.onchange();state.shape='lean';events.click({target:{}});flush();assert.equal(store.has(key),false);
+          enabled.checked=true;store.set(key,JSON.stringify({state:{shape:'hip'},name:'old'}));enabled.onchange();events.pagehide();assert.equal(JSON.parse(store.get(key)).name,'old');
+          console.log('Offline draft: initial save, click changes, no duplicate writes, restore, delete, disabled mode and existing draft preservation passed.');
+          JS
           node - <<'JS'
           const a=require('node:assert/strict');
           const T=require(process.cwd()+'/project/app/src/main/assets/offline-three.js');
