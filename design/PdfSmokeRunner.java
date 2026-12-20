@@ -36,7 +36,7 @@ public final class PdfSmokeRunner extends Instrumentation {
         SystemClock.sleep(1000);
       }
       if(!ready)throw new AssertionError("Offline UI not ready");
-      String result=eval(web,"(()=>{document.getElementById('ab-calc').click();document.getElementById('ab-apply').click();document.getElementById('salesKind').value='boq';document.getElementById('salesMake').click();if(document.getElementById('salesPreview').hidden)document.getElementById('salesMake').click();return window.salesDocumentHtml.includes('Reference')&&window.salesDocumentHtml.includes('PRELIMINARY');})()");
+      String result=eval(web,"(()=>{for(const [k,v] of Object.entries({slopedArea:100,ridgeLength:10,hipLength:8,valleyLength:4,vergeLength:12,eaveLength:24,flashingLength:2}))document.getElementById('ab-'+k).value=v;document.getElementById('ab-calc').click();document.getElementById('ab-apply').click();document.getElementById('salesKind').value='boq';document.getElementById('salesMake').click();if(document.getElementById('salesPreview').hidden)document.getElementById('salesMake').click();return window.salesDocumentHtml.includes('Measured geometry')&&window.salesDocumentHtml.includes('PRELIMINARY');})()");
       if(!"true".equals(result))throw new AssertionError("Native WebView BOQ preview missing");
       Method m=a.getClass().getDeclaredMethod("salesPrint",Uri.class);m.setAccessible(true);
       AtomicReference<Throwable> error=new AtomicReference<>();
