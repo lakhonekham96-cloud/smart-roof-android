@@ -64,5 +64,15 @@ function measure(inputs){
  const result=[...rows.values()];
  return {rows:result,plan:result.reduce((a,b)=>a+b.plan,0),slope:result.reduce((a,b)=>a+b.slope,0),gross:result.reduce((a,b)=>a+b.gross,0)};
 }
-root.SmartRoofParts=Object.freeze({measure});
+// The three annotated edges of the mono-slope + canopy reference.
+function markedShedEdges(shape,g){
+ if(shape!=='photo_shed_canopy'||g?.faces?.length!==2||g.faces.some(f=>f.length!==4))return [];
+ const [main,canopy]=g.faces;
+ const specs=[['A',main[0],main[3]],['B',main[0],main[1]],['C',canopy[1],canopy[2]]];
+ return specs.map(([id,a,b])=>{
+  const [dx,dy,dz]=b.map((v,i)=>v-a[i]);
+  return {id,a,b,plan:Math.hypot(dx,dz),length:Math.hypot(dx,dy,dz)};
+ });
+}
+root.SmartRoofParts=Object.freeze({measure,markedShedEdges});
 })(globalThis);

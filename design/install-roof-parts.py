@@ -40,6 +40,11 @@ patch(' <!-- Geometry Measurement Footer Strip -->','''
  #roofParts .rp-num{display:inline-grid;place-items:center;vertical-align:middle;color:#fff;border-radius:50%;width:20px;height:20px;margin-right:6px}
  #roofParts dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;margin:5px 0 0}
  #roofParts dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+ #roofParts .rp-red{margin:8px 0;padding:9px;background:#fff5f4;border:1px solid #fecaca;border-radius:10px}
+ #roofParts .rp-red strong{color:#991b1b}
+ #roofParts .rp-red dl{align-items:center;row-gap:6px}
+ #roofParts .rp-red .rp-num{background:#b91c1c}
+ #roofParts .rp-red small{display:block;font-weight:400;color:#456171}
  #roofParts .rp-total{background:#e8f7f4;padding:8px;border-radius:8px;margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 12px}
  </style>
  <details id="roofParts" class="no-print" ontoggle="if(this.open)renderRoofParts(calculateRoofMetrics())">
