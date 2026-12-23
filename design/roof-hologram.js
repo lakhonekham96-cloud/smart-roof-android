@@ -70,7 +70,7 @@ function syncRoofHologram(m){
  if(roofHoloOutlineKey!==outlineKey||!roofHoloOutline){
   if(roofHoloOutline){scene.remove(roofHoloOutline);roofHoloOutline.geometry.dispose();roofHoloOutline.material.dispose();}
   const triangles=m.photoGeometry?roofPhotoParts(m):roofPartTriangles;
-  const edges=SmartRoofParts.modelEdges(triangles,[]);
+  const edges=m.photoId===4?compoundHipEdges(m):SmartRoofParts.modelEdges(triangles,[]);
   const positions=edges.flatMap(e=>[e.a[0],e.a[1]+.025,e.a[2],e.b[0],e.b[1]+.025,e.b[2]]);
   const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   roofHoloOutline=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0x89ffff,transparent:true,opacity:.85,depthWrite:false,depthTest:false}));

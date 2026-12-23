@@ -61,7 +61,7 @@ function houseArchitectureRooms(plan,profile){
  return rooms;
 }
 function houseArchitectureDetail(m){
- if(roofEdgeProbe||!houseGroup||!webglAvailable||state.viewMode==='wireframe'||state.viewMode==='plan2d'||m.photoId===3)return;
+ if(roofEdgeProbe||!houseGroup||!webglAvailable||state.viewMode==='wireframe'||state.viewMode==='plan2d'||m.photoId>=3)return;
  const profile=houseDetailProfiles[state.shape],blocks=houseArchitectureBlocks(m);
  if(!profile||!blocks.length)return;
  const plan=houseArchitectureUnion(blocks);if(!plan.regions.length)return;

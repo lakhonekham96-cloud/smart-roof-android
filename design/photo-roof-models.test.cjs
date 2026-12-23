@@ -13,5 +13,5 @@ for(const w of [4,8,30])for(const d of [4,9,30])for(const pitch of [3,30,45])for
  assert(result.faces.every(f=>f.length===4));
  count++;
 }
-assert.throws(()=>model(0,NaN,9,30,2,5));assert.throws(()=>model(4,8,9,30,2,5));assert.throws(()=>model(1,8,9,0,2,5));
+assert.throws(()=>model(0,NaN,9,30,2,5));assert.throws(()=>model(5,8,9,30,2,5));assert.throws(()=>model(1,8,9,0,2,5));
 console.log('PASS '+count+' analytic dimension/pitch combinations and invalid-input tests');

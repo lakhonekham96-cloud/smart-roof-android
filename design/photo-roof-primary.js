@@ -1,11 +1,11 @@
 /* Primary SMART ROOF v7 viewer adapter for three photo-inspired concept shapes. */
-const PHOTO_SHAPES=['photo_double_gable','photo_nordic_gable','photo_shed_canopy','photo_video_modern'];
+const PHOTO_SHAPES=['photo_double_gable','photo_nordic_gable','photo_shed_canopy','photo_video_modern','photo_video_hip'];
 function photoShapeId(shape){return PHOTO_SHAPES.indexOf(shape)}
 function photoRoofGeometry(shape,w,d,pitch,eave){
  const id=photoShapeId(shape);
  if(id<0)return null;
- const porchPitch=id===0?Math.min(25,pitch):5;
- return {...SmartRoofPhotoModels.model(id,w,d,pitch,2,porchPitch,eave),porchPitch};
+ const porchPitch=id===4?pitch:id===0?Math.min(25,pitch):5;
+ return {...SmartRoofPhotoModels.model(id,w,d,pitch,2,Math.min(35,porchPitch),eave),porchPitch};
 }
 function photoRoofThree(m,wire,colorObj,wallObj,woodObj){
  const g=m.photoGeometry, T=THREE;
@@ -57,7 +57,7 @@ function photoRoofThree(m,wire,colorObj,wallObj,woodObj){
 function photoRoofPlan(m,ctx,cw,ch,color){
  const g=m.photoGeometry,pts=g.faces.flat(),minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0])),minZ=Math.min(...pts.map(p=>p[2])),maxZ=Math.max(...pts.map(p=>p[2]));
  const s=Math.min(Math.max(20,cw-44)/(maxX-minX),Math.max(20,ch-56)/(maxZ-minZ)),point=p=>[cw/2+(p[0]-(minX+maxX)/2)*s,ch/2+(p[2]-(minZ+maxZ)/2)*s];
- for(const f of g.faces){ctx.beginPath();f.forEach((p,i)=>i?ctx.lineTo(...point(p)):ctx.moveTo(...point(p)));ctx.closePath();ctx.fillStyle=color+'44';ctx.fill();ctx.strokeStyle='#334155';ctx.stroke()}
- for(const e of g.lines){ctx.beginPath();ctx.moveTo(...point(e.a));ctx.lineTo(...point(e.b));ctx.lineWidth=2;ctx.strokeStyle=({ridge:'#b91c1c',eave:'#0f766e',flashing:'#d97706',verge:'#334155',highEdge:'#475569'})[e.type];ctx.stroke()}
+ for(const f of g.faces){ctx.beginPath();f.forEach((p,i)=>i?ctx.lineTo(...point(p)):ctx.moveTo(...point(p)));ctx.closePath();ctx.fillStyle=color+'44';ctx.fill();ctx.strokeStyle='#334155';if(m.photoId!==4)ctx.stroke()}
+ for(const e of g.lines){ctx.beginPath();ctx.moveTo(...point(e.a));ctx.lineTo(...point(e.b));ctx.lineWidth=2;ctx.strokeStyle=({ridge:'#b91c1c',eave:'#0f766e',flashing:'#d97706',verge:'#334155',highEdge:'#475569',hip:'#64748b',valley:'#7c3aed'})[e.type];ctx.stroke()}
  ctx.fillStyle='#17283a';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(m.slopedArea.toFixed(2)+' m² • ມຸກ +2 m • ຄ່າປະເມີນ',cw/2,ch-8);
 }

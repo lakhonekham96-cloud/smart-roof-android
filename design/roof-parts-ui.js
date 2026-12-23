@@ -1,6 +1,6 @@
 const roofPartNames={
  front:'ດ້ານໜ້າ',rear:'ດ້ານຫຼັງ',left:'ດ້ານຊ້າຍ',right:'ດ້ານຂວາ',main:'ຫຼັງຄາຫຼັກ',porch:'ຫຼັງຄາມຸກ / ກັນສາດ',
- low:'ຫຼັງຄາຊັ້ນລຸ່ມ',high:'ຫຼັງຄາຊັ້ນເທິງ',leftWing:'ປີກຊ້າຍ',rightWing:'ປີກຂວາ'
+ eaveEdge:'ຊາຍຄາ',hipEdge:'ສັນຕະເຂ້ນອກ',valleyEdge:'ຮ່ອງຕະເຂ້ໃນ',ridgeEdge:'ສັນຫຼັງຄາ',low:'ຫຼັງຄາຊັ້ນລຸ່ມ',high:'ຫຼັງຄາຊັ້ນເທິງ',leftWing:'ປີກຊ້າຍ',rightWing:'ປີກຂວາ'
 };
 let roofPartTriangles=[],roofPartGroup='',roofPartFace=0,roofPartKey='',roofPartCache=null;
 function resetRoofParts(){roofPartTriangles=[];roofPartGroup='';roofPartFace=0;roofPartKey='';}
@@ -17,7 +17,7 @@ function roofPhotoParts(m){
  const tris=[],g=m.photoGeometry;
  for(const [index,face] of g.faces.entries()){
   const porch=face.some(p=>p[2]>m.totalZ/2+1e-7);
-  const label=m.photoId===3?['leftWing','rightWing','porch'][index]:porch?'porch':m.photoId===1?(face.reduce((s,p)=>s+p[0],0)/face.length<(m.totalX*.03)?'leftWing':'rightWing'):m.photoId===0?(face.reduce((s,p)=>s+p[0],0)<0?'left':'right'):'main';
+  const label=m.photoId===4?g.faceLabels[index]:m.photoId===3?['leftWing','rightWing','porch'][index]:porch?'porch':m.photoId===1?(face.reduce((s,p)=>s+p[0],0)/face.length<(m.totalX*.03)?'leftWing':'rightWing'):m.photoId===0?(face.reduce((s,p)=>s+p[0],0)<0?'left':'right'):'main';
   for(let i=1;i+1<face.length;i++)tris.push({label,points:[face[0],face[i],face[i+1]]});
  }
  return tris;
@@ -87,11 +87,39 @@ function renderRoofParts(m){
 
 // Model-derived red line mode. Geometry is cached; orbit only reprojects it.
 let roofEdgeOn=false, roofEdgeSelected='',roofEdgeLast='',roofEdgeCache=null;
+// Model 16's actual envelope edges. A–F are the six invariant exterior
+// eaves; merge collinear segments created by clipping before assigning IDs.
+function compoundHipEdges(m){
+ const g=m.photoGeometry,w=m.totalX,d=m.totalZ,y=g.roofEave,{port,end}=g.projection;
+ const points=[[-w/2,y,-d/2],[w/2,y,-d/2],[w/2,y,end],[port,y,end],[port,y,d/2],[-w/2,y,d/2]];
+ const id=i=>{let s='';for(i++;i>0;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s;};
+ const edge=(a,b,label,i,stable)=>({a,b,labels:[label],id:id(i),length:Math.hypot(...b.map((v,j)=>v-a[j])),plan:Math.hypot(b[0]-a[0],b[2]-a[2]),...(stable?{stable}:{})});
+ const out=points.map((a,i)=>edge(a,points[(i+1)%points.length],'eaveEdge',i,'compound-eave-'+i));
+ const groups=[],dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
+ for(const e of g.lines.filter(e=>e.type!=='eave')){
+  const vec=e.b.map((v,i)=>v-e.a[i]),l=Math.hypot(...vec);if(l<1e-7)continue;
+  let u=vec.map(v=>v/l),first=u.find(v=>Math.abs(v)>1e-7);if(first<0)u=u.map(v=>-v);
+  const ta=dot(u,e.a),tb=dot(u,e.b),origin=e.a.map((v,i)=>v-u[i]*ta);
+  let group=groups.find(k=>k.type===e.type&&Math.hypot(...k.u.map((v,i)=>v-u[i]))<1e-6&&Math.hypot(...k.origin.map((v,i)=>v-origin[i]))<1e-6);
+  if(!group){group={type:e.type,u,origin,spans:[]};groups.push(group)}
+  group.spans.push([Math.min(ta,tb),Math.max(ta,tb)]);
+ }
+ const detail=[];
+ for(const group of groups){
+  const spans=group.spans.sort((a,b)=>a[0]-b[0]),joined=[];
+  for(const s of spans){const last=joined[joined.length-1];if(last&&s[0]<=last[1]+1e-6)last[1]=Math.max(last[1],s[1]);else joined.push(s.slice());}
+  for(const [lo,hi] of joined){const point=t=>group.origin.map((v,i)=>v+t*group.u[i]);detail.push({type:group.type,a:point(lo),b:point(hi)});}
+ }
+ const rank={ridge:0,hip:1,valley:2},mid=(e,j)=>(e.a[j]+e.b[j])/2;
+ detail.sort((a,b)=>(rank[a.type]??3)-(rank[b.type]??3)||Math.round((mid(a,0)-mid(b,0))*1e6)||Math.round((mid(a,2)-mid(b,2))*1e6)||Math.round((mid(a,1)-mid(b,1))*1e6));
+ for(const e of detail)out.push(edge(e.a,e.b,e.type+'Edge',out.length));
+ return out;
+}
 function roofModelEdges(m){
  const key=roofPartsKey(m);
  if(!m.photoGeometry&&roofPartKey!==key){roofEdgeCache=null;return [];}
  if(roofEdgeCache?.key===key)return roofEdgeCache.edges;
- const edges=SmartRoofParts.modelEdges(m.photoGeometry?roofPhotoParts(m):roofPartTriangles,SmartRoofParts.markedShedEdges(state.shape,m.photoGeometry));
+ const edges=m.photoId===4?compoundHipEdges(m):SmartRoofParts.modelEdges(m.photoGeometry?roofPhotoParts(m):roofPartTriangles,SmartRoofParts.markedShedEdges(state.shape,m.photoGeometry));
  if(roofEdgeCache?.shape!==state.shape||!edges.some(e=>e.id===roofEdgeSelected))roofEdgeSelected='';
  roofEdgeCache={key,shape:state.shape,edges};
  roofEdgeLast='';

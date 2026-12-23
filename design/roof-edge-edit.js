@@ -5,7 +5,7 @@ const edgeEditKeys=['width','length','pitch','eave'];
 const edgeEditLabels={width:'ກວ້າງລວມ (ມ.)',length:'ຍາວລວມ (ມ.)',pitch:'ຄວາມຊັນ (°)',eave:'ຊາຍຄາ (ມ.)'};
 const edgeEditParams=()=>Object.fromEntries(edgeEditKeys.map(k=>[k,Number(state[k])]));
 const edgeEditFingerprint=()=>JSON.stringify([state.shape,edgeEditParams(),state.tileSystem,state.cpacSpacing,state.twinSize,state.wastagePct,state.accessoryTakeoff]);
-const edgeEditSource=m=>SmartRoofParts.modelEdges(m.photoGeometry?roofPhotoParts(m):roofPartTriangles,SmartRoofParts.markedShedEdges(state.shape,m.photoGeometry));
+const edgeEditSource=m=>m.photoId===4?compoundHipEdges(m):SmartRoofParts.modelEdges(m.photoGeometry?roofPhotoParts(m):roofPartTriangles,SmartRoofParts.markedShedEdges(state.shape,m.photoGeometry));
 function edgeEditProbe(params){
  const old=edgeEditParams(),mode=state.viewMode,group=houseGroup,oldParts=[roofPartTriangles,roofPartGroup,roofPartFace,roofPartKey,roofPartCache,eaveLog,rain.q];
  let temp=null;
@@ -34,9 +34,11 @@ function edgeEditSameTopology(ref,next){
  return ref.every((e,i)=>sig(e)===sig(next[i]));
 }
 function edgeEditMatching(ctx,trial){
- if(!trial||!edgeEditSameTopology(ctx.edges,trial.edges))return null;
+ if(!trial)return null;
  const a=ctx.edge,b=trial.edges.find(e=>e.id===a.id);
  if(!b)return null;
+ const stable=ctx.m.photoId===4&&trial.m.photoId===4&&a.stable&&b.stable===a.stable;
+ if(!stable&&!edgeEditSameTopology(ctx.edges,trial.edges))return null;
  const vec=e=>e.b.map((v,i)=>v-e.a[i]),u=vec(a),v=vec(b);
  const alignment=Math.abs(u.reduce((n,x,i)=>n+x*v[i],0)/(a.length*b.length));
  if(!Number.isFinite(alignment)||alignment<.72)return null;

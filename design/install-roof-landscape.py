@@ -99,3 +99,4 @@ subprocess.run([sys.executable, str(root/'install-roof-shera-calc.py'), str(p)],
 subprocess.run([sys.executable, str(root/'install-boq-categories.py'), str(p)], check=True)
 subprocess.run([sys.executable, str(root/'install-video-house.py'), str(p)], check=True)
 subprocess.run([sys.executable, str(root/'install-all-house-architecture.py'), str(p)], check=True)
+subprocess.run([sys.executable, str(root/'install-video-hip-house.py'), str(p)], check=True)

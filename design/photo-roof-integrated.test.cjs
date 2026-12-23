@@ -9,7 +9,7 @@ vm.runInContext('let state;'+html.slice(from,end)+';globalThis.calculate=(s)=>{s
 const base={width:7,length:8,eave:.7,pitch:30,shape:'gable',tileSystem:'cpac',cpacSpacing:33,twinSize:120,wastagePct:6,includeFoil:true,includeDryTech:true};
 const old=['gable','modern_gable','hip','manila','gold_manila','lean','split_shed','u_hip','l_hip_porch','thai_porch_hip','modern_2shed'];
 let count=0;
-for(const shape of [...old,'photo_double_gable','photo_nordic_gable','photo_shed_canopy','photo_video_modern'])for(const [tileSystem,twinSize] of [['cpac',120],['twinwave',120],['twinwave',150]])for(const [width,length] of [[2,2],[7,8],[50,80]]){
+for(const shape of [...old,'photo_double_gable','photo_nordic_gable','photo_shed_canopy','photo_video_modern','photo_video_hip'])for(const [tileSystem,twinSize] of [['cpac',120],['twinwave',120],['twinwave',150]])for(const [width,length] of [[2,2],[7,8],[50,80]]){
  const m=sandbox.calculate({...base,shape,tileSystem,twinSize,width,length});
  assert(Number.isFinite(m.slopedArea)&&m.slopedArea>0&&Number.isFinite(m.totalMainTiles)&&m.totalMainTiles>=m.baseMainTiles);
  if(shape.startsWith('photo_')){
@@ -20,8 +20,8 @@ for(const shape of [...old,'photo_double_gable','photo_nordic_gable','photo_shed
  } else assert.equal(m.photoGeometry,null);
  count++;
 }
-for(const key of ['photo_double_gable','photo_nordic_gable','photo_shed_canopy','photo_video_modern'])for(const attr of ['data-shape','data-qshape'])assert(html.includes(attr+'="'+key+'"'));
-console.log('PASS '+count+' primary calculation combinations (11 legacy + 4 new), selectors and matching mesh area.');
+for(const key of ['photo_double_gable','photo_nordic_gable','photo_shed_canopy','photo_video_modern','photo_video_hip'])for(const attr of ['data-shape','data-qshape'])assert(html.includes(attr+'="'+key+'"'));
+console.log('PASS '+count+' primary calculation combinations (11 legacy + 5 new), selectors and matching mesh area.');
 // Dimension display must read the same calculator as the main studio.
 const ids=['roofDimOverlay','roofDimPanel','roofDimToggle','roofDimHouse','roofDimRoof','roofDimRoofLabel','roofDimFacts'];
 const elements=Object.fromEntries(ids.map(id=>{
