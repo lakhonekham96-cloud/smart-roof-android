@@ -26,3 +26,16 @@ The APK includes a source-attributed, searchable static reference dataset. No ne
 The owner can select a local `SMART_ROOF_PRIVATE_MATERIAL_PHOTOS.json` once. It is a **separate private file**, not included in APK or public source; the app assigns category reference photos automatically in on-screen BOQ and matching catalog rows (CPAC sample family, Hybrid Twin Wave sample family, general drainage). The supplied 25-image pack includes small individual CPAC/Hybrid accessory references (SCG Lao Roofing 2025 pp31/39/49/52) and user-provided reference photos. These are representative categories, not confirmation of the exact color, SKU, match to installed accessories or supplier stock. All remaining items retain original category-specific illustrations; an exact locally selected per-item photo overrides the category reference without overwriting the reference pack. SHERA has automatic material illustrations and local image inputs in its separate live BOQ; no product photo claims without evidence.
 
 The native Android local document picker imports JSON in bounded chunks; only whitelisted keys and decoded JPEG data are accepted. No external URL, arbitrary HTML, credentials, project record or internet connection is necessary. Pack and individual photos persist in app-origin IndexedDB; not in project backups or price exports. Save the pack and original local photos separately. Customer BOQ/quotation/invoice/PDF exports remain text-only. Embedded images in the public repository are not populated from the private photo pack.
+
+
+### Original reference sheets (private import)
+
+Importing the private material pack merges category references without deleting
+existing per-item photos. The unmodified twin-wave tile photograph and accessory
+sheet are held locally. Matching twin-wave accessories show the relevant panel
+through a CSS viewport; tapping expands to the complete original sheet. Excella
+ceramic caps are catalogued separately, not substituted for concrete CPAC.
+Existing category references and original drawn fallback symbols remain for
+unmatched items. No private JPEG is included in source, sales PDFs, BOQ exports,
+or public GitHub. Images are representative, not a guarantee of exact SKU or
+manufacturer compatibility; calculations and quantities are unchanged.

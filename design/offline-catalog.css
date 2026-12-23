@@ -33,3 +33,12 @@
 @media print{.oc-boq-button,.oc-private-boq-photo,.oc-jump{display:none!important}}
 
 .oc-photo-pack{background:#e9f5f2;border:1px solid #b5d1cd;border-radius:12px;padding:8px;margin:8px 0}.oc-photo-pack small{display:block;margin-top:5px;color:#0b504c}.oc-photo-label{display:block;font-size:11px;color:#0b504c;margin:3px 0;font-weight:700}.oc-photo-label[hidden]{display:none!important}.oc-material-default{display:inline-flex;vertical-align:middle;max-width:56px;margin-right:6px}.oc-material-default svg{width:48px;height:40px}@media print{.oc-photo-label,.oc-photo-pack,.oc-material-default{display:none!important}}
+
+/* Original sheet bytes remain intact. Only the display window is cropped; tap for full sheet. */
+.oc-reference-viewport{position:relative;overflow:hidden;border-radius:8px;background:#fff;margin:5px 0}
+.oc-boq-reference{width:min(100%,180px)}
+.oc-reference-viewport[hidden]{display:none!important}
+.oc-reference-viewport.oc-region{cursor:pointer}
+.oc-reference-viewport.oc-region img{position:absolute!important;display:block!important;max-width:none!important;max-height:none!important;object-fit:fill!important;border-radius:0!important;margin:0!important;background:transparent}
+.oc-reference-viewport:not(.oc-region) img{width:100%;height:auto;max-height:340px;object-fit:contain}
+@media print{.oc-reference-viewport{display:none!important}}

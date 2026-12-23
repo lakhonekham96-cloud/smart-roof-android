@@ -53,3 +53,17 @@ assert.equal(api.materialGroupForCatalog(api.data.find(x=>x.brand==='SCG'&&x.mod
 const goodPack=JSON.stringify({format:'SMART_ROOF_PRIVATE_MATERIAL_PHOTOS_V1',photos:{cpac_tile:'data:image/jpeg;base64,AA=='}});assert.equal(api.parseMaterialPack(goodPack).cpac_tile,'data:image/jpeg;base64,AA==');
 for(const bad of [{format:'wrong',photos:{}},{format:'SMART_ROOF_PRIVATE_MATERIAL_PHOTOS_V1',photos:{unknown:'data:image/jpeg;base64,AA=='}},{format:'SMART_ROOF_PRIVATE_MATERIAL_PHOTOS_V1',photos:{cpac_tile:'https://invalid.test/a.jpg'}},{format:'SMART_ROOF_PRIVATE_MATERIAL_PHOTOS_V1',photos:{cpac_tile:'data:image/svg+xml;base64,AA=='}}])assert.throws(()=>api.parseMaterialPack(JSON.stringify(bad)));
 console.log('PASS PRIVATE_MATERIAL_PHOTO_GROUPS mapping and no external URL imports');
+
+const originals=api.parseMaterialPack(JSON.stringify({format:'SMART_ROOF_PRIVATE_MATERIAL_PHOTOS_V1',photos:{twin_caps_original:'data:image/jpeg;base64,AA==',twin_tile_original:'data:image/jpeg;base64,AQ==',ceramic_excella_caps_original:'data:image/jpeg;base64,Ag=='}}));
+const merged=api.mergeMaterialPacks(api.parseMaterialPack(goodPack),originals);
+assert.equal(merged.cpac_tile,'data:image/jpeg;base64,AA==');
+assert.equal(api.materialReference('twin_tile',merged).source,originals.twin_tile_original);
+assert.deepEqual(api.materialReference('ridge_twin',merged).region,[8,8,159,144]);
+assert.deepEqual(api.materialReference('hip_twin',merged).region,[197,8,160,144]);
+assert.equal(api.materialReference('ridge',merged),null); // no ceramic masquerading as CPAC
+const excella=api.data.find(x=>x.family==='Ceramic Excella fittings');
+assert.equal(api.materialGroupForCatalog(excella),'ceramic_excella_caps_original');
+assert.equal(api.materialGroupForCatalog(api.data.find(x=>x.family==='Ceramic Excella'&&x.model==='Cresta')),null);
+assert.equal(api.materialReference('ceramic_excella_caps_original',merged).source,originals.ceramic_excella_caps_original);
+assert(!api.materialReference('screw',merged));
+console.log('PASS ORIGINAL_MATERIAL_SHEETS merge, byte-preserving viewport, distinct ceramic and twin families');
