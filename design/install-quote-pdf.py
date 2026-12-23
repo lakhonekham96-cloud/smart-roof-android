@@ -61,10 +61,13 @@ patch("    $('salesMake').onclick=preview;","""    $('quoteReviewed').addEventLi
 patch("    document.addEventListener('input',invalidate);\n    document.addEventListener('change',invalidate);","""    function resetReview(e){if(e.target===$('quoteReviewed'))return;reviewToken='';$('quoteReviewed').checked=false;invalidate();}
     document.addEventListener('input',resetReview);
     document.addEventListener('change',resetReview);""")
-patch("module.exports={totals,documentHtml}","module.exports={totals,documentHtml,quoteTotals,quoteHtml,quoteToday}")
+patch("module.exports={totals,documentHtml}","module.exports={totals,documentHtml,quoteTotals,quoteHtml,quoteToday,boqMaterialKind}")
 patch('function getBOQItems(m) {',icons+'\nfunction getBOQItems(m) {')
 patch('<div class="boq-product"><div class="font-bold">${item.name}</div></div>',
- '<div class="boq-product"><div class="font-bold" style="display:flex;align-items:flex-start;gap:6px">${boqCategoryIcon(item)}<span style="min-width:0">${boqItemNameHtml(item.name)}</span></div></div>')
-patch('<!-- COMPACT STICKY TOP BAR -->','<style>.boq-product .sr-boq-symbol{display:inline-block;flex:0 0 18px;margin-top:1px;border:0}</style>\n  <!-- COMPACT STICKY TOP BAR -->')
+ '<div class="boq-product"><div class="font-bold" style="display:flex;align-items:center;gap:8px">${boqCategoryIcon(item)}<span style="min-width:0">${boqItemNameHtml(item.name)}</span></div></div>')
+patch('<!-- COMPACT STICKY TOP BAR -->','<style>.boq-product .sr-boq-symbol{display:inline-block;flex:0 0 49px;max-width:23%;height:auto;border:0}</style>\n  <!-- COMPACT STICKY TOP BAR -->')
+patch('<p id="boqSubtitle"', '<p class="text-xs text-slate-500">ຮູບປະກອບຕາມປະເພດ; ສີ ແລະຮູບຊົງອາດຕ່າງຈາກສິນຄ້າຈິງ.</p><p id="boqSubtitle"')
+patch("for(const row of [['Material / Spec','Qty','Unit'],...q.rows.map((r,i)=>[r[0]+' | '+ev[i].status+' · '+ev[i].note,r[1],r[2]])]){const tr=table.insertRow();for(const v of row){const td=tr.insertCell();td.textContent=v;td.style.padding='4px'}}",
+ "for(const [n,row] of [['Material / Spec','Qty','Unit'],...q.rows.map((r,i)=>[r[0]+' | '+ev[i].status+' · '+ev[i].note,r[1],r[2]])].entries()){const tr=table.insertRow();for(const [c,v] of row.entries()){const td=tr.insertCell();if(n&&c===0)td.insertAdjacentHTML('afterbegin',boqCategoryIcon({key:audit.priceKey(pending.tile,n-1,pending.geometryRevision)}));td.append(document.createTextNode(v));td.style.padding='4px'}}")
 p.write_text(s)
 
