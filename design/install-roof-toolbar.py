@@ -32,7 +32,6 @@ s=s[:start]+'''
 #roofToolDock #roofCladdingControls[hidden]{display:none!important}
 #roofToolDock .rt-row{display:grid;gap:2px;min-width:0}
 #roofToolDock .rt-modes{grid-template-columns:repeat(3,minmax(0,1fr))}
-#roofToolDock .rt-camera{grid-template-columns:repeat(4,minmax(0,1fr))}
 #roofToolDock .rt-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
 #roofToolDock .rt-row>button,#roofToolDock .rt-scroll{min-width:0;min-height:44px;padding:7px 2px;border-radius:14px;border:0;font-size:11px;line-height:1.15;background-clip:content-box!important;white-space:normal;overflow-wrap:anywhere;font-weight:700}
 #roofToolDock .rt-palette{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:5px}
@@ -44,8 +43,6 @@ s=s[:start]+'''
 #roofToolDock button:focus-visible,#roofToolDock summary:focus-visible{outline:2px solid #67e8f9;outline-offset:-2px}
 #roofToolDock button:active{filter:brightness(1.15)}
 #roofToolDock button.bg-teal-600{background-color:#0b746c}
-#roofToolDock .rt-camera button.bg-slate-800{background-color:transparent}
-#roofToolDock .rt-camera{border-top:1px solid #32425633}
 #roofToolDock .rt-modes button::before{content:"";display:inline-block;width:12px;height:12px;margin-right:3px;vertical-align:-2px;color:inherit;background:currentColor;mask-size:contain;mask-repeat:no-repeat;mask-position:center}
 #roofToolDock [data-viewmode=realistic]::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 2 22 8v8l-10 6-10-6V8zM2 8l10 6 10-6M12 14v8'/%3E%3C/svg%3E")}
 #roofToolDock [data-viewmode=wireframe]::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='m12 2 10 6v8l-10 6-10-6V8zm0 0v20M2 8l20 8M22 8 2 16'/%3E%3C/svg%3E")}
@@ -58,7 +55,7 @@ s=s[:start]+'''
 @media(min-width:640px){
  #roofCanvasStage{height:clamp(360px,53dvh,520px)}
  #roofToolDock{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
- #roofToolsToggles{grid-column:1/-1}
+ #roofToolsToggles,#roofToolDock .rt-modes{grid-column:1/-1}
 }
 </style>
 <div id="viewport3DWrapper">
@@ -79,12 +76,6 @@ s=s[:start]+'''
    <button type="button" data-viewmode="wireframe" class="viewmode-btn text-slate-300">ໂຄງຮ່າງ</button>
    <button type="button" data-viewmode="plan2d" class="viewmode-btn text-slate-300">ແປນ 2D</button>
   </div>
-  <div class="rt-row rt-camera">
-   <button type="button" data-cam="hero" class="cam-btn bg-teal-600 text-white font-bold" title="ມຸມຕົ້ນສະບັບ">ມຸມເດີມ</button>
-   <button type="button" data-cam="front" class="cam-btn bg-slate-800 text-slate-200">ໜ້າບ້ານ</button>
-   <button type="button" data-cam="top" class="cam-btn bg-slate-800 text-slate-200">ມຸມສູງ</button>
-   <button type="button" data-cam="eave" class="cam-btn bg-slate-800 text-slate-200">ຊູມລອນ</button>
-  </div>
   <details id="roofStyleTools" class="rt-style"><summary>ສີ · SHERA · ແສງ</summary>
    <div class="rt-style-body">
   <div class="rt-color-label"><span id="dockColorLabel">ແດງດິນເຜົາ</span></div>
@@ -102,7 +93,7 @@ s=s[:start]+'''
   </details>
  </div>
  <div id="roofCanvasStage">
-  <div id="threeCanvasContainer" class="w-full h-full cursor-grab active:cursor-grabbing select-none" style="touch-action:none"></div>
+  <div id="threeCanvasContainer" class="w-full h-full cursor-grab active:cursor-grabbing select-none" aria-label="ລາກເພື່ອໝຸນ 3D; ໃຊ້ 2 ນິ້ວເພື່ອຊູມ" style="touch-action:none"></div>
   <svg id="roofDimOverlay" aria-hidden="true" hidden style="display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8"></svg>
   <svg id="roofEdgeOverlay" aria-hidden="true" style="display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8"></svg>
  </div>

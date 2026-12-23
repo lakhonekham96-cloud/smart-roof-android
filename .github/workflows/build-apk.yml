@@ -883,9 +883,9 @@ jobs:
                     const noOverlap=rects.every((a,i)=>rects.slice(i+1).every(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)<1||Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<1));
                     document.getElementById('roofStyleTools').open=false;
                     const collapsed=document.getElementById('roofToolDock').getBoundingClientRect().height<dock.height;
-                    return {fit,aligned,noOverlap,collapsed,buttons:buttons.length};
+                    return {fit,aligned,noOverlap,collapsed,noCamera:!document.querySelector('[data-cam]'),buttons:buttons.length};
                   });
-                  assert(toolsFit.fit&&toolsFit.aligned&&toolsFit.noOverlap&&toolsFit.collapsed&&toolsFit.buttons>=12,JSON.stringify(toolsFit));
+                  assert(toolsFit.fit&&toolsFit.aligned&&toolsFit.noOverlap&&toolsFit.collapsed&&toolsFit.noCamera&&toolsFit.buttons>=10,JSON.stringify(toolsFit));
                   const landscape=await page.evaluate(()=>{
                     const toggle=document.getElementById('roofLandscapeToggle'),original=roofLandscape;
                     const area=calculateRoofMetrics().slopedArea,trees=original?.getObjectByName('landscape-tree-canopy')?.count||0;
