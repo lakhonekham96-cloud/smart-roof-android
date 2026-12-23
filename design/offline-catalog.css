@@ -42,3 +42,12 @@
 .oc-reference-viewport.oc-region img{position:absolute!important;display:block!important;max-width:none!important;max-height:none!important;object-fit:fill!important;border-radius:0!important;margin:0!important;background:transparent}
 .oc-reference-viewport:not(.oc-region) img{width:100%;height:auto;max-height:340px;object-fit:contain}
 @media print{.oc-reference-viewport{display:none!important}}
+
+/* Compact, consistent product thumbnails. Real reference replaces duplicate icon;
+   details preserve per-item edit controls without cluttering the BOQ. */
+.oc-boq-reference{width:min(100%,124px);border:1px solid #dce9e7;border-radius:9px}
+.oc-boq-reference:not(.oc-region) img{width:100%;max-height:124px;object-fit:contain}
+.oc-boq-photo-controls{font-size:11px;color:#0b726a;margin:3px 0}
+.oc-boq-photo-controls summary{cursor:pointer;font-weight:650}
+.oc-boq-photo-controls .oc-boq-button{min-height:40px}
+@media print{.oc-boq-photo-controls,.oc-boq-reference{display:none!important}}

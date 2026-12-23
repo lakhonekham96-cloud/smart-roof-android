@@ -41,17 +41,38 @@ function runs(value,rate){
 const searchIndex=data.map(x=>({x,txt:normalized([x.brand,x.family,x.model,x.colorCode,x.hex,x.dimensions,x.coverage,x.note].join(' '))}));
 function search(category,brand,query){const q=normalized(query);return searchIndex.filter(({x,txt})=>(!category||(category==='swatches'?!!x.colorCode:x.category===category))&&(!brand||x.brand===brand)&&(!q||txt.includes(q))).map(({x})=>x);}
 
-const groupKeys=new Set(['waterproof','valley','pipe','fitting','gutter','screw_twin','screw','ridge','hip','verge','junction','ridge_twin','hip_twin','verge_twin','junction_twin','cpac_tile','twin_tile','junction4_cpac','junction4_twin','ridge_end_cpac','verge_end_cpac','ridge_end_twin','verge_end_twin','batten_twin','wall_twin','ceramic_excella_caps_original','twin_caps_original','twin_tile_original']);
+const groupKeys=new Set(['waterproof','valley','pipe','fitting','gutter','screw_twin','screw','ridge','hip','verge','junction','ridge_twin','hip_twin','verge_twin','junction_twin','cpac_tile','twin_tile','junction4_cpac','junction4_twin','ridge_end_cpac','verge_end_cpac','ridge_end_twin','verge_end_twin','batten_twin','wall_twin','ceramic_excella_caps_original','twin_caps_original','twin_tile_original','foil_spec','underlay_spec','closure_spec','batten_spec','dry_tech_spec','flashing_spec','gutter_spec','gutter_join_spec','gutter_outlet_spec','gutter_cap_spec','gutter_hanger_spec','pipe_spec','pipe_join_spec','pipe_clamp_spec','pipe_elbow_spec','seal_spec','hanger_screw_spec','shera_trim_spec','shera_screw_spec','shera_decor_spec','shera_wall_spec','fascia_spec','toa_shield_spec','toa_shield_primer_spec','toa_fibercement_primer_spec','paint_hydroquick_spec','paint_roadline_spec','paint_homecote_spec','paint_epoguard_spec','paint_4seasons_spec']);
 // Category photo is never claimed to be the exact SKU. Do not map paint or unrelated fittings to a branded image.
-function materialGroupForBoq(k){
- const direct={cpacMain:'cpac_tile',twinMain120:'twin_tile',twinMain150:'twin_tile',sheraWall:null,sheraTrim:null,cpacRidge:'ridge',cpacHip:'hip',cpacBarge:'verge',cpacApex:'junction',cpacScrew:'screw',twinRidge:'ridge_twin',twinHip:'hip_twin',twinBarge:'verge_twin',twinApex:'junction_twin',twinScrew:'screw_twin',valleyMeter:'valley',rain_gutterStock:'gutter',rain_pipeStock:'pipe',rain_pjoin:'fitting',rain_elbow:'fitting',rain_shoe:'fitting',twinWallCap:'wall_twin',twinRidgeEnd:'ridge_end_twin',twinBargeEnd:'verge_end_twin',twinApex4:'junction4_twin',cpacRidgeEnd:'ridge_end_cpac',cpacBargeEnd:'verge_end_cpac',cpacApex4:'junction4_cpac'};
+const paintProductGroup={ 'TOA-4S-ADV-9L':'paint_4seasons_spec','TOA-4S-3L':'paint_4seasons_spec','TOA-HYDROQUICK-1GAL':'paint_hydroquick_spec','TOA-HOMECOAT-18L':'paint_homecote_spec','TOA-ROADLINE-NONREF':'paint_roadline_spec','TOA-EPOGUARD100':'paint_epoguard_spec'};
+function materialGroupForBoq(k,productId){
+ if(/^paint_\d+$/.test(k))return Object.hasOwn(paintProductGroup,productId)?paintProductGroup[productId]:null;
+ const direct={cpacMain:'cpac_tile',twinMain120:'twin_tile',twinMain150:'twin_tile',sheraWall:'shera_wall_spec',sheraTrim:'shera_trim_spec',sheraScrew:'shera_screw_spec',dryTechMeter:'dry_tech_spec',foilRoll:'foil_spec',cpacRidge:'ridge',cpacHip:'hip',cpacBarge:'verge',cpacApex:'junction',cpacScrew:'screw',twinRidge:'ridge_twin',twinHip:'hip_twin',twinBarge:'verge_twin',twinApex:'junction_twin',twinScrew:'screw_twin',valleyMeter:'valley',rain_gutterStock:'gutter_spec',rain_pipeStock:'pipe_spec',rain_gjoin:'gutter_join_spec',rain_pjoin:'pipe_join_spec',rain_elbow:'pipe_elbow_spec',rain_shoe:'pipe_elbow_spec',rain_outlet:'gutter_outlet_spec',rain_cap:'gutter_cap_spec',rain_hanger:'gutter_hanger_spec',rain_clamp:'pipe_clamp_spec',rain_screw:'hanger_screw_spec',rain_seal:'seal_spec',twinWallCap:'wall_twin',twinRidgeEnd:'ridge_end_twin',twinBargeEnd:'verge_end_twin',twinApex4:'junction4_twin',cpacRidgeEnd:'ridge_end_cpac',cpacBargeEnd:'verge_end_cpac',cpacApex4:'junction4_cpac'};
  if(Object.hasOwn(direct,k))return direct[k];
  const ref=/^refboq_(cpac|twin120|twin150)_(\d+)(_v7)?$/.exec(k);
  if(!ref)return null;const n=Number(ref[2]),t=ref[1]!=='cpac';
- return ({0:t?'twin_tile':'cpac_tile',1:t?'ridge_twin':'ridge',2:t?'hip_twin':'hip',3:t?'verge_twin':'verge',4:'valley',6:t?'screw_twin':'screw',8:t?'batten_twin':null,9:'gutter',10:'pipe',13:t?'junction_twin':'junction'})[n]||null;
+ return ({0:t?'twin_tile':'cpac_tile',1:t?'ridge_twin':'ridge',2:t?'hip_twin':'hip',3:t?'verge_twin':'verge',4:'valley',5:'flashing_spec',6:t?'screw_twin':'screw',7:'underlay_spec',8:t?'batten_twin':'batten_spec',9:'gutter_spec',10:'pipe_spec',11:'gutter_outlet_spec',12:'gutter_cap_spec',13:t?'junction_twin':'junction',14:'dry_tech_spec',15:'closure_spec',16:'fascia_spec'})[n]||null;
 }
 function materialGroupForCatalog(row){
+ if(row.brand==='SHERA'){
+ if(row.colorCode)return null;const model=row.model.toLowerCase();
+ if(row.family==='Wall / Plank')return 'shera_wall_spec';
+ if(row.family==='Floor / Skirt')return 'shera_trim_spec';
+ if(row.family==='Decorative / Decor wood')return 'shera_decor_spec';
+ if(row.family==='Roof / Fascia')return 'fascia_spec';
+ if(row.family==='Accessories / Screw, clip and plug'&&/screw/.test(model))return 'shera_screw_spec';
+ return null;
+ }
+ if(row.brand==='TOA'){
+ if(row.colorCode)return null;const m=row.model.toLowerCase();
+ if(m==='shield-1 exterior matt')return 'toa_shield_spec';
+ if(m==='shield-1 alkali resisting primer')return 'toa_shield_primer_spec';
+ if(m==='fibercement primer t1000')return 'toa_fibercement_primer_spec';
+ if(m==='hydroquick primer')return 'paint_hydroquick_spec';
+ if(m==='4 seasons exterior & interior semi-gloss')return 'paint_4seasons_spec';
+ return null;
+ }
  if(row.brand!=='SCG')return null;
+ if(row.family==='Ceramic Excella accessories'&&/reflective foil/i.test(row.model))return 'foil_spec';
  if(row.family==='Concrete CPAC'&&!/fittings/.test(row.family))return 'cpac_tile';
  if(row.family==='Fiber cement'&&/Roman \/ Twin Wave Hybrid/.test(row.model))return 'twin_tile';
  if(row.family==='Ceramic Excella fittings')return 'ceramic_excella_caps_original';
@@ -73,10 +94,12 @@ function parseMaterialPack(text){
 const twinOriginalRegions={ridge_twin:[8,8,159,144],hip_twin:[197,8,160,144],ridge_end_twin:[386,8,160,144],verge_twin:[8,180,160,160],verge_end_twin:[197,180,160,160],junction_twin:[386,180,160,160],junction4_twin:[8,367,160,160],wall_twin:[197,367,160,160]};
 function materialReference(k,photos){
  if(!k)return null;
- if(k==='twin_tile'&&photos.twin_tile_original)return {source:photos.twin_tile_original,original:true};
- if(twinOriginalRegions[k]&&photos.twin_caps_original)return {source:photos.twin_caps_original,region:twinOriginalRegions[k],sheet:[554,554],original:true};
- const source=Object.hasOwn(photos,k)?photos[k]:null;
- return source?{source,original:k.endsWith('_original')}:null;
+ if(k==='twin_tile'&&photos.twin_tile_original)return {source:photos.twin_tile_original,original:true,group:'twin_tile_original'};
+ if(twinOriginalRegions[k]&&photos.twin_caps_original)return {source:photos.twin_caps_original,region:twinOriginalRegions[k],sheet:[554,554],original:true,group:'twin_caps_original'};
+ const fallback={gutter_spec:'gutter',pipe_spec:'pipe',pipe_join_spec:'fitting',pipe_elbow_spec:'fitting',batten_spec:'batten_twin'};
+ const found=Object.hasOwn(photos,k)?k:Object.hasOwn(fallback,k)&&Object.hasOwn(photos,fallback[k])?fallback[k]:null;
+ const source=found?photos[found]:null;
+ return source?{source,original:k.endsWith('_original'),spec:found.endsWith('_spec'),illustration:found==='hanger_screw_spec'||found==='seal_spec',group:found}:null;
 }
 function mergeMaterialPacks(old,next){
  return Object.assign(Object.create(null),old||{},next);
@@ -84,18 +107,18 @@ function mergeMaterialPacks(old,next){
 global.SmartRoofOfflineCatalog={data,roof,qty,runs,search,key,hex,mergeToaSnapshot,materialGroupForBoq,materialGroupForCatalog,parseMaterialPack,materialReference,mergeMaterialPacks};
 if(typeof module!=='undefined'&&module.exports){module.exports=global.SmartRoofOfflineCatalog;return;}
 const $=id=>document.getElementById(id), el=(n,cls,txt)=>{let d=document.createElement(n);if(cls)d.className=cls;if(txt!==undefined)d.textContent=txt;return d};
-let page=0,selectedPhoto=null,dbPromise,materialPack=Object.create(null);
+let page=0,selectedPhoto=null,dbPromise,materialPack=Object.create(null),materialSources=Object.create(null);
 function db(){if(!dbPromise)dbPromise=new Promise((res,rej)=>{const r=indexedDB.open('smartroof-offline-catalog-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return dbPromise;}
 async function photoGet(k){const d=await db();return new Promise((res,rej)=>{const r=d.transaction('photos').objectStore('photos').get(k);r.onsuccess=()=>res(r.result||null);r.onerror=()=>rej(r.error)})}
 async function photoWrite(k,v){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('photos','readwrite');if(v)t.objectStore('photos').put(v,k);else t.objectStore('photos').delete(k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
 const privatePrefix='data:image/jpeg;base64,';
-const packKey='pack|material-reference-v1';
+const packKey='pack|material-reference-v1',packSourcesKey='pack|material-sources-v1';
 const groupPhoto=k=>materialReference(k,materialPack);
 function updatePackInfo(){if($('ocPackStatus'))$('ocPackStatus').textContent=Object.keys(materialPack).length?'✓ '+Object.keys(materialPack).length+' ຮູບອ້າງອີງສ່ວນຕົວ · ສະແດງຕາມປະເພດອັດຕະໂນມັດ':'ເລືອກຊຸດຮູບຄັ້ງດຽວ; ບໍ່ອັບໂຫຼດ ຫຼືປ່ຽນຮູບສ່ວນຕົວເດີມ.';}
 async function importMaterialPack(text){
  const photos=parseMaterialPack(text);
  for(const [key,source] of Object.entries(photos)){const im=new Image();im.src=source;await im.decode();if(im.naturalWidth>1600||im.naturalHeight>1600||!im.naturalWidth||key==='twin_caps_original'&&(im.naturalWidth!==554||im.naturalHeight!==554))throw Error('Invalid pack image dimensions');}
- const old=await photoGet(packKey);const merged=mergeMaterialPacks(old,photos);await photoWrite(packKey,merged);materialPack=merged;updatePackInfo();renderPackGallery();render();refreshBoqPhotos();
+ const old=await photoGet(packKey),oldSources=await photoGet(packSourcesKey);const merged=mergeMaterialPacks(old,photos),incoming=JSON.parse(text).sources||{},meta=Object.create(null);for(const k of Object.keys(photos))if(Object.hasOwn(incoming,k)&&typeof incoming[k]==='string'&&incoming[k].length<=1200)meta[k]=incoming[k];const mergedSources=mergeMaterialPacks(oldSources,meta);await photoWrite(packKey,merged);await photoWrite(packSourcesKey,mergedSources);materialPack=merged;materialSources=mergedSources;updatePackInfo();renderPackGallery();render();refreshBoqPhotos();
 }
 global.smartRoofMaterialNativePack=(v)=>{if(v!==null)importMaterialPack(v).catch(()=>{$('ocPackStatus').textContent='ໄຟລ໌ຊຸດຮູບບໍ່ຖືກຕ້ອງ';});};
 let packChunks=[];
@@ -106,8 +129,8 @@ global.smartRoofMaterialNativePackChunk=(index,total,chunk)=>{
  packChunks.push(chunk);
  if(packChunks.length===total){const text=packChunks.join('');packChunks=[];global.smartRoofMaterialNativePack(text);}
 };
-const groupLabels={cpac_tile:'CPAC ກະເບື້ອງ',twin_tile:'Hybrid ລອນຄູ່',ridge:'CPAC ຄອບສັນ',hip:'CPAC ຄອບຕະເຂ້',verge:'CPAC ຄອບຂອບ',junction:'CPAC 3 ທາງ',junction4_cpac:'CPAC 4 ທາງ',ridge_end_cpac:'CPAC ຄອບປິດສັນ',verge_end_cpac:'CPAC ຄອບປິດຂອບ',ridge_twin:'Hybrid ຄອບສັນ',hip_twin:'Hybrid ຄອບຕະເຂ້',verge_twin:'Hybrid ຄອບຂອບ',junction_twin:'Hybrid 3 ທາງ',junction4_twin:'Hybrid 4 ທາງ',ridge_end_twin:'Hybrid ຄອບປິດສັນ',verge_end_twin:'Hybrid ຄອບປິດຂອບ',batten_twin:'Hybrid ແປ',wall_twin:'Hybrid ຄອບຊົນຝາ',ceramic_excella_caps_original:'SCG Excella ເຊລາມິກ · ແຜ່ນອ້າງອີງຄອບ',twin_caps_original:'ລອນຄູ່ · ຊຸດຄອບຮູບຕົ້ນສະບັບ',twin_tile_original:'ກະເບື້ອງລອນຄູ່ · ຮູບຕົ້ນສະບັບ',waterproof:'ກັນຊຶມ',valley:'ຮ່ອງຕະເຂ້',pipe:'ທໍ່',fitting:'ຂໍ້ຕໍ່',gutter:'ຮາງນ້ຳ',screw:'ສະກູ',screw_twin:'Hybrid ສະກູ'};
-function renderPackGallery(){const box=$('ocPackGallery');if(!box)return;const list=Object.entries(materialPack);box.replaceChildren(...list.map(([k,v])=>{const a=el('div','oc-card');const i=el('img','oc-photo');i.src=v;i.alt=groupLabels[k]||k;a.append(i,el('strong','',groupLabels[k]||k));return a;}));$('ocPackGalleryDetails').hidden=!list.length;}
+const groupLabels={"foil_spec": "SCG ແຜ່ນສະທ້ອນຄວາມຮ້ອນ", "underlay_spec": "SCG ແຜ່ນຮອງຫຼັງຄາ", "closure_spec": "SCG ແຜ່ນປິດຊາຍຄາ", "batten_spec": "SCG ແປເຫຼັກ", "dry_tech_spec": "SCG Dry-Tech", "flashing_spec": "SCG ຊຸດປິດຮອຍຕໍ່ຝາ", "gutter_spec": "SCG Smart ຮາງນ້ຳ", "gutter_join_spec": "SCG ຂໍ້ຕໍ່ຮາງ", "gutter_outlet_spec": "SCG ປາກຮັບນ້ຳ", "gutter_cap_spec": "SCG ຝາປິດຮາງ", "gutter_hanger_spec": "SCG ຂໍຮັບຮາງ", "pipe_spec": "SCG ທໍ່ກົມ", "pipe_join_spec": "SCG ຂໍ້ຕໍ່ທໍ່", "pipe_clamp_spec": "SCG ຂໍຮັດທໍ່", "pipe_elbow_spec": "SCG ຂໍ້ງໍ 90° (ຕົວຢ່າງ)", "seal_spec": "SCG ຮູບປະກອບກາວປິດຮອຍຕໍ່", "hanger_screw_spec": "SCG ຮູບປະກອບສະກູຂໍຮັບຮາງ", "shera_trim_spec": "SHERA ໄມ້ບົວ", "shera_screw_spec": "SHERA FIX-W ສະກູ", "shera_decor_spec": "SHERA ໄມ້ຕົບແຕ່ງ", "shera_wall_spec": "SHERA ໄມ້ຝາ", "fascia_spec": "SHERA ໄມ້ເຊີງຊາຍ", "toa_shield_spec": "TOA Shield-1 Matt", "toa_shield_primer_spec": "TOA Shield-1 Primer", "toa_fibercement_primer_spec": "TOA Fibre Cement Primer", "paint_hydroquick_spec": "TOA HydroQuick Primer", "paint_roadline_spec": "TOA Roadline Non-reflective", "paint_homecote_spec": "TOA HOMECOTE Primer", "paint_epoguard_spec": "TOA EPOGUARD 100", "paint_4seasons_spec": "TOA 4 Seasons (ຕົວຢ່າງຕະກູນ)",cpac_tile:'CPAC ກະເບື້ອງ',twin_tile:'Hybrid ລອນຄູ່',ridge:'CPAC ຄອບສັນ',hip:'CPAC ຄອບຕະເຂ້',verge:'CPAC ຄອບຂອບ',junction:'CPAC 3 ທາງ',junction4_cpac:'CPAC 4 ທາງ',ridge_end_cpac:'CPAC ຄອບປິດສັນ',verge_end_cpac:'CPAC ຄອບປິດຂອບ',ridge_twin:'Hybrid ຄອບສັນ',hip_twin:'Hybrid ຄອບຕະເຂ້',verge_twin:'Hybrid ຄອບຂອບ',junction_twin:'Hybrid 3 ທາງ',junction4_twin:'Hybrid 4 ທາງ',ridge_end_twin:'Hybrid ຄອບປິດສັນ',verge_end_twin:'Hybrid ຄອບປິດຂອບ',batten_twin:'Hybrid ແປ',wall_twin:'Hybrid ຄອບຊົນຝາ',ceramic_excella_caps_original:'SCG Excella ເຊລາມິກ · ແຜ່ນອ້າງອີງຄອບ',twin_caps_original:'ລອນຄູ່ · ຊຸດຄອບຮູບຕົ້ນສະບັບ',twin_tile_original:'ກະເບື້ອງລອນຄູ່ · ຮູບຕົ້ນສະບັບ',waterproof:'ກັນຊຶມ',valley:'ຮ່ອງຕະເຂ້',pipe:'ທໍ່',fitting:'ຂໍ້ຕໍ່',gutter:'ຮາງນ້ຳ',screw:'ສະກູ',screw_twin:'Hybrid ສະກູ'};
+function renderPackGallery(){const box=$('ocPackGallery');if(!box)return;const list=Object.entries(materialPack);box.replaceChildren(...list.map(([k,v])=>{const a=el('div','oc-card');const i=el('img','oc-photo');i.src=v;i.alt=groupLabels[k]||k;a.append(i,el('strong','',groupLabels[k]||k));if(materialSources[k]){const d=el('details');d.append(el('summary','oc-meta','ແຫຼ່ງສະເປັກ'),el('div','oc-source',materialSources[k]));a.append(d);}return a;}));$('ocPackGalleryDetails').hidden=!list.length;}
 
 function beginPack(){if(location.hostname==='smartroof.local'){location.href='https://smartroof.local/catalog-photo-pack';}else{$('ocPackFile').value='';$('ocPackFile').click();}}
 
@@ -150,6 +173,13 @@ function showReference(box,image,ref){
  }
  const toggle=()=>{crop=!crop;layout();};box.setAttribute('role','button');box.tabIndex=0;box.onclick=toggle;box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}};layout();
 }
+function photoCaption(own,ref){
+ if(own)return 'ຮູບສ່ວນຕົວ';
+ if(ref.region)return 'ຮູບຕົ້ນສະບັບ · ແຕະເບິ່ງເຕັມ (ກວດລຸ້ນ)';
+ if(ref.illustration)return 'ຮູບປະກອບຈາກຄູ່ມື · ກວດລຸ້ນ';
+ if(ref.spec)return 'ຮູບຈາກສະເປັກ · ຕົວຢ່າງ (ກວດລຸ້ນ)';
+ return 'ຮູບອ້າງອີງຕາມປະເພດ (ກວດລຸ້ນຈິງ)';
+}
 function card(row){const d=el('article','oc-card'),k=key(row),color=hex(row.hex);let defaultVisual=null;
  if(color){const sw=el('div','oc-swatch');sw.style.backgroundColor=color;sw.setAttribute('aria-label',color+' digital reference');d.append(sw);}
  else if(row.colorCode){d.append(el('div','oc-placeholder','ບໍ່ມີຄ່າສີດິຈິຕອນທີ່ຢືນຢັນ'));}
@@ -162,7 +192,7 @@ function card(row){const d=el('article','oc-card'),k=key(row),color=hex(row.hex)
  if(Number.isFinite(row.rateMin)){const b=el('button','','ຄິດໄລ່ຮຸ່ນນີ້');b.type='button';b.onclick=()=>{$('ocRoofModel').value=String(roof.indexOf(row));calc();$('ocRoofModel').scrollIntoView({block:'center'});};d.append(b);}
  const image=el('img','oc-photo');image.alt='ຮູບສ່ວນຕົວ '+row.model;image.hidden=true;const imageBox=referenceViewport(image,'oc-catalog-reference');const photoLabel=el('small','oc-photo-label');photoLabel.hidden=true;const refGroup=materialGroupForCatalog(row);
  const controls=el('div','oc-select-photo');const add=el('button','','+ ຮູບຈິງ');add.type='button';add.onclick=()=>beginPhoto(k);const del=el('button','','ລຶບຮູບ');del.type='button';del.hidden=true;del.onclick=()=>{if(confirm('ລຶບຮູບສ່ວນຕົວນີ້?'))photoWrite(k,null).then(render);};controls.append(add,del);d.append(imageBox,photoLabel,controls);
- photoGet(k).then(v=>{const own=typeof v==='string'&&v.startsWith(privatePrefix),ref=groupPhoto(refGroup);if(own||ref){showReference(imageBox,image,own?{source:v}:ref);if(defaultVisual)defaultVisual.hidden=true;photoLabel.hidden=false;photoLabel.textContent=own?'ຮູບສ່ວນຕົວ':ref.region?'ຮູບຕົ້ນສະບັບ · ແຕະເບິ່ງເຕັມ (ກວດລຸ້ນ)':'ຮູບອ້າງອີງຕາມປະເພດ (ກວດລຸ້ນຈິງ)';del.hidden=!own;add.textContent=own?'ປ່ຽນຮູບ':'ເພີ່ມຮູບລຸ້ນຈິງ';}}).catch(()=>{});
+ photoGet(k).then(v=>{const own=typeof v==='string'&&v.startsWith(privatePrefix),ref=groupPhoto(refGroup);if(own||ref){showReference(imageBox,image,own?{source:v}:ref);if(defaultVisual)defaultVisual.hidden=true;photoLabel.hidden=false;photoLabel.textContent=photoCaption(own,ref);photoLabel.title=own?'':materialSources[ref.group]||'';del.hidden=!own;add.textContent=own?'ປ່ຽນຮູບ':'ເພີ່ມຮູບລຸ້ນຈິງ';}}).catch(()=>{});
  return d;
 }
 function refreshBoqPhotos(){
@@ -170,12 +200,12 @@ function refreshBoqPhotos(){
    if(host.dataset.ocBound)return;host.dataset.ocBound='1';
    if(host.dataset.ocBoq.startsWith('shera')){const type=host.dataset.ocBoq;const def=illustration({category:'shera',model:type==='sheraScrew'?'screw':type==='sheraTrim'?'trim':'wall',family:'SHERA'});def.classList.add('oc-material-default','no-print');host.append(def);}
 
-   const k='boq|'+host.dataset.ocBoq, image=el('img','oc-private-boq-photo'),add=el('button','oc-boq-button','+ ຮູບຈິງ');image.hidden=true;const imageBox=referenceViewport(image,'oc-boq-reference no-print');image.alt='ຮູບວັດສະດຸສ່ວນຕົວ';add.type='button';const photoLabel=el('small','oc-photo-label');photoLabel.hidden=true;const refGroup=materialGroupForBoq(host.dataset.ocBoq);
+   const rowKey=host.dataset.ocBoq,paintId=host.dataset.ocPaintProduct||null,k='boq|'+(paintId?'paint-product|'+paintId:rowKey), image=el('img','oc-private-boq-photo'),add=el('button','oc-boq-button','+ ຮູບຈິງ');image.hidden=true;const imageBox=referenceViewport(image,'oc-boq-reference no-print');image.alt='ຮູບວັດສະດຸສ່ວນຕົວ';add.type='button';const photoLabel=el('small','oc-photo-label');photoLabel.hidden=true;const refGroup=materialGroupForBoq(rowKey,paintId);
    add.onclick=()=>beginPhoto(k);
    const del=el('button','oc-boq-button','ລຶບຮູບ');del.type='button';del.hidden=true;
-   const sync=()=>photoGet(k).then(v=>{const own=typeof v==='string'&&v.startsWith(privatePrefix),ref=groupPhoto(refGroup);showReference(imageBox,image,own?{source:v}:ref);photoLabel.hidden=imageBox.hidden;if(!imageBox.hidden){photoLabel.textContent=own?'ຮູບສ່ວນຕົວ':ref.region?'ຮູບຕົ້ນສະບັບ · ແຕະເບິ່ງເຕັມ (ກວດລຸ້ນ)':'ຮູບອ້າງອີງຕາມປະເພດ (ກວດລຸ້ນຈິງ)';}del.hidden=!own;add.textContent=own?'ປ່ຽນຮູບ':ref?'ເພີ່ມຮູບລຸ້ນຈິງ':'+ ຮູບຈິງ';}).catch(()=>{});
+   const sync=()=>photoGet(k).then(v=>{const own=typeof v==='string'&&v.startsWith(privatePrefix),ref=groupPhoto(refGroup);showReference(imageBox,image,own?{source:v}:ref);const symbol=host.closest('.boq-product')?.querySelector('.sr-boq-symbol')||host.querySelector('.oc-material-default');if(symbol&&!imageBox.hidden)symbol.style.display='none';else if(symbol)symbol.style.removeProperty('display');photoLabel.hidden=imageBox.hidden;if(!imageBox.hidden){photoLabel.textContent=photoCaption(own,ref);photoLabel.title=own?'':materialSources[ref.group]||'';}del.hidden=!own;add.textContent=own?'ປ່ຽນຮູບ':ref?'ເພີ່ມຮູບລຸ້ນຈິງ':'+ ຮູບຈິງ';}).catch(()=>{});
    del.onclick=()=>{if(confirm('ລຶບຮູບສ່ວນຕົວນີ້?'))photoWrite(k,null).then(sync);};
-   host.append(imageBox,photoLabel,add,del);host.ocSync=sync;sync();
+   const controls=el('details','oc-boq-photo-controls no-print');controls.append(el('summary','','ຈັດການຮູບ'),add,del);host.append(imageBox,photoLabel,controls);host.ocSync=sync;sync();
  });
  document.querySelectorAll('[data-oc-boq]').forEach(host=>host.ocSync?.());
 }
@@ -186,7 +216,7 @@ function calc(){try{const r=roof[Number($('ocRoofModel').value)];const a=Number(
 function init(){if(!$('srCatalog'))return;
  for(const brand of [...new Set(data.map(x=>x.brand))])$('ocBrand').add(new Option(brand,brand));
  $('ocPackImport').onclick=beginPack;$('ocPackFile').onchange=async()=>{const f=$('ocPackFile').files[0];if(!f)return;try{if(f.size>2500000)throw Error('photo pack too large');await importMaterialPack(await f.text());}catch(e){$('ocPackStatus').textContent='ໄຟລ໌ຊຸດຮູບບໍ່ຖືກຕ້ອງ';}};
- photoGet(packKey).then(v=>{if(v&&typeof v==='object'){materialPack=v;updatePackInfo();renderPackGallery();render();refreshBoqPhotos();}}).catch(()=>{});
+ Promise.all([photoGet(packKey),photoGet(packSourcesKey)]).then(([v,src])=>{if(v&&typeof v==='object'){materialPack=v;materialSources=src&&typeof src==='object'?src:Object.create(null);updatePackInfo();renderPackGallery();render();refreshBoqPhotos();}}).catch(()=>{});
 
  for(const [i,r] of roof.entries())$('ocRoofModel').add(new Option(r.model,String(i)));
  $('ocDataset').textContent=fmt(data.length)+' ລາຍການ · '+fmt(data.filter(x=>hex(x.hex)).length)+' ສີຕົວຢ່າງ · TOA '+fmt(data.filter(x=>x.brand==='TOA'&&x.colorCode).length)+' · 2026-12-23';

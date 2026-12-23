@@ -47,7 +47,7 @@ assert.equal(api.materialGroupForBoq('cpacRidge'),'ridge');
 assert.equal(api.materialGroupForBoq('refboq_twin150_0_v7'),'twin_tile');
 assert.equal(api.materialGroupForBoq('refboq_twin120_8_v7'),'batten_twin');
 assert.equal(api.materialGroupForBoq('paint_0'),null);
-assert.equal(api.materialGroupForBoq('sheraWall'),null);
+assert.equal(api.materialGroupForBoq('sheraWall'),'shera_wall_spec');
 assert.equal(api.materialGroupForCatalog(api.data.find(x=>x.brand==='SCG'&&x.model==='CPAC')),'cpac_tile');
 assert.equal(api.materialGroupForCatalog(api.data.find(x=>x.brand==='SCG'&&x.model.includes('Hybrid 120'))),'twin_tile');
 const goodPack=JSON.stringify({format:'SMART_ROOF_PRIVATE_MATERIAL_PHOTOS_V1',photos:{cpac_tile:'data:image/jpeg;base64,AA=='}});assert.equal(api.parseMaterialPack(goodPack).cpac_tile,'data:image/jpeg;base64,AA==');
@@ -67,3 +67,11 @@ assert.equal(api.materialGroupForCatalog(api.data.find(x=>x.family==='Ceramic Ex
 assert.equal(api.materialReference('ceramic_excella_caps_original',merged).source,originals.ceramic_excella_caps_original);
 assert(!api.materialReference('screw',merged));
 console.log('PASS ORIGINAL_MATERIAL_SHEETS merge, byte-preserving viewport, distinct ceramic and twin families');
+
+for(const tile of ['cpac','twin120','twin150'])for(let n=0;n<17;n++)assert(api.materialGroupForBoq('refboq_'+tile+'_'+n+'_v7'),tile+' '+n);
+for(const k of ['gutterStock','pipeStock','gjoin','pjoin','elbow','shoe','outlet','cap','hanger','clamp','screw','seal'])assert(api.materialGroupForBoq('rain_'+k));
+for(const id of ['TOA-4S-ADV-9L','TOA-4S-3L','TOA-HYDROQUICK-1GAL','TOA-HOMECOAT-18L','TOA-ROADLINE-NONREF','TOA-EPOGUARD100'])assert(api.materialGroupForBoq('paint_0',id));
+assert.equal(api.materialGroupForBoq('paint_0','UNKNOWN'),null);
+assert.equal(api.materialGroupForBoq('paint_9','TOA-HYDROQUICK-1GAL'),'paint_hydroquick_spec');
+assert.equal(api.materialReference('pipe_elbow_spec',{fitting:'old'}).source,'old');
+console.log('PASS SPEC_MATERIAL_ROWS all 17 measured roof rows, 12 drainage rows, SHERA and 6 actual paint product IDs');

@@ -35,7 +35,7 @@ patch('const minPitch = isCpac ? 17 : 15;','const minPitch = isCpac ? 17 : state
 patch('if (Math.min(m.legacyPitchMin??m.thetaDeg,m.photoGeometry?.porchPitch??m.thetaDeg) < minPitch) {','if (Math.min(m.legacyPitchMin??m.thetaDeg,m.photoGeometry?.porchPitch??m.thetaDeg) < minPitch || (!isCpac && state.twinAccessoryProfile===\'scgHybrid\' && Math.max(m.legacyPitchMax??m.thetaDeg,m.photoGeometry?.porchPitch??m.thetaDeg)>40)) {')
 patch(': `<strong>ຄຳແນະນຳກະເບື້ອງລອນຄູ່:</strong>', ': state.twinAccessoryProfile===\'scgHybrid\' ? `<strong>SCG Hybrid ຄອບໂຄ້ງ:</strong> ຊຸດຄອບແນະນຳ 20–40°; ກວດຄູ່ມືກ່ອນໃຊ້.` : `<strong>ຄຳແນະນຳກະເບື້ອງລອນຄູ່:</strong>')
 # Private user photo on-screen only, not part of BOQ item model, PDF, project export or quote.
-patch('${boqItemNameHtml(item.name)}</span></div></div>','${boqItemNameHtml(item.name)}</span></div><div class="no-print" data-oc-boq="${boqItemNameHtml(String(item.key).replace(/"/g,\'\'))}"></div></div>')
+patch('${boqItemNameHtml(item.name)}</span></div></div>','${boqItemNameHtml(item.name)}</span></div><div class="no-print" data-oc-boq="${boqItemNameHtml(String(item.key).replace(/"/g,\'\'))}" data-oc-paint-product="${String(item.key).startsWith(\'paint_\') ? (paintProducts.find(p=>p[1]===item.name)?.[0] || \'\') : \'\'}"></div></div>')
 # Actual online sources are reference text only. Disable the old market-search surface in offline-first release.
 patch('id="marketPanel"','id="marketPanel" hidden style="display:none!important"')
 # Sales document template must contain no material image or SVG. Existing live illustrations stay.

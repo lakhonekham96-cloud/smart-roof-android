@@ -39,3 +39,20 @@ Existing category references and original drawn fallback symbols remain for
 unmatched items. No private JPEG is included in source, sales PDFs, BOQ exports,
 or public GitHub. Images are representative, not a guarantee of exact SKU or
 manufacturer compatibility; calculations and quantities are unchanged.
+
+
+### Source-spec material references
+
+The private combined pack contains 58 references (28 retained unchanged and 30
+additional official product images or catalogue details). Source descriptions
+are stored only locally, with an expandable catalogue citation. A visual
+reference is not an exact SKU, package, or compatibility determination. The
+matrix covers all 17 measured roof row types in CPAC and both twin-wave sizes,
+12 drainage row types, the three SHERA rows and six selectable paint products.
+Paint is matched by its product ID, not its variable BOQ row number. The two
+4 Seasons entries use the current manufacturer family image, not a claim of
+the precise Advance SKU, tin size or shade. Gutter fastening and sealing retain
+the manufacturer installation illustrations and are labelled as such; consult
+the actual gutter system for screw/adhesive and sizes. All BOQ quantities,
+price logic, PDF and exports remain independent of photos. No source catalogue
+pixels or private pack are added to GitHub.
