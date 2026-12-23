@@ -118,7 +118,7 @@ function drawRoofEdgeOverlay(){
  if(key===roofEdgeLast)return;roofEdgeLast=key;
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
  const xy=p=>{const q=new THREE.Vector3(...p).project(camera);return [(q.x+1)*w/2,(1-q.y)*h/2,q.z];};
- const items=[],used=[];
+ const items=[],badges=[],used=[];
  for(const e of roofEdgeCache.edges){
   if(roofEdgeSelected&&e.id!==roofEdgeSelected)continue;
   const a=xy(e.a),b=xy(e.b);if([...a,...b].some(n=>!Number.isFinite(n))||Math.abs(a[2])>1||Math.abs(b[2])>1)continue;
@@ -131,8 +131,8 @@ function drawRoofEdgeOverlay(){
    const x=mx+vx*k,y=my+vy*k;
    if(x<40||x>w-40||y<150||y>h-98||used.some(p=>Math.abs(x-p[0])<78&&Math.abs(y-p[1])<22))continue;
    used.push([x,y]);
-   items.push('<rect x="'+(x-38)+'" y="'+(y-10)+'" width="76" height="20" rx="7" fill="#991b1b"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="#fff" font-size="10" font-family="sans-serif" font-weight="bold">'+e.id+' '+e.length.toFixed(2)+' ມ.</text>');break;
+   badges.push('<rect x="'+(x-38)+'" y="'+(y-10)+'" width="76" height="20" rx="7" fill="#991b1b"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="#fff" font-size="10" font-family="sans-serif" font-weight="bold">'+e.id+' '+e.length.toFixed(2)+' ມ.</text>');break;
   }
  }
- svg.innerHTML=items.join('');
+ svg.innerHTML=items.concat(badges).join('');
 }
