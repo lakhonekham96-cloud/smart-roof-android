@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'), vm=require('node:vm'), fs=require('node:fs');
+const app=fs.readFileSync(process.argv[2],'utf8');
+const start=app.lastIndexOf("  const key='smartroof.sales.profile.v1';",app.indexOf('const quoteCssFont='));
+const end=app.indexOf('  function init(){',start);
+assert(start>=0&&end>start);
+const ctx={module:{exports:{}}};
+vm.runInNewContext('(()=>{'+app.slice(start,end)+'})()',ctx);
+const {quoteTotals,quoteHtml,totals,documentHtml}=ctx.module.exports;
+const p={company:'Test',bank:'TEST-BANK',accountNo:'1'};
+const m={date:'2026-12-23',reference:'Q-001',reviewed:true,customer:'Test Client'};
+for(const c of ['LAK','THB']){
+ const roof=[{key:'cpacMain',name:'Roof Tile Fixture',qty:2,unitPrice:c==='LAK'?1000:20.01},{key:'cpacRidge',name:'Roof Ridge Fixture',qty:1,unitPrice:c==='LAK'?1500:12.22}];
+ const paint=[{key:'paint_0',name:'Paint Fixture',qty:3,unitPrice:c==='LAK'?10000:10.25}];
+ const all=[...roof,...paint];
+ const r=quoteTotals(roof,0,0,c).subtotal,s=quoteTotals(paint,0,0,c).subtotal,t=quoteTotals(all,10,1,c);
+ assert(Math.abs(r+s-t.subtotal)<1e-8);
+ const q=quoteHtml(p,t,c,m);
+ assert(q.includes('data-quote-boq-section="roof"')&&q.includes('data-quote-boq-section="paint"'));
+ assert(q.includes('TEST-BANK')&&!q.includes('DRAFT'));
+ assert(q.indexOf('data-quote-boq-section="roof"')<q.indexOf('Roof Tile Fixture'));
+ assert(q.indexOf('data-quote-boq-section="paint"')<q.indexOf('Paint Fixture'));
+ assert.equal((q.match(/Paint Fixture/g)||[]).length,1);
+ const mt=totals(all,10,1,c);
+ const b=documentHtml('boq',p,mt,c,m);
+ assert(b.includes('data-quote-boq-section="roof"')&&b.includes('data-quote-boq-section="paint"'));
+ const i=documentHtml('invoice',p,mt,c,m);
+ assert(i.includes('data-quote-boq-section="roof"')&&i.includes('data-quote-boq-section="paint"'));
+ assert(!quoteHtml(p,quoteTotals(roof,0,0,c),c,m).includes('data-quote-boq-section="paint"'));
+ const missing=quoteHtml(p,quoteTotals([...roof,{...paint[0],unitPrice:0}],0,0,c),c,m);
+ assert(missing.includes('TOTAL INCOMPLETE')&&missing.includes('DRAFT')&&!missing.includes('TEST-BANK'));
+}
+console.log('PASS grouped roof/paint BOQ, quote, invoice and unchanged discount/delivery/draft guard in LAK and THB');

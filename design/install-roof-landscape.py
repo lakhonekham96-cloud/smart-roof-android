@@ -94,3 +94,6 @@ subprocess.run([sys.executable, str(root/'install-roof-guide.py'), str(p)], chec
 
 subprocess.run([sys.executable, str(root/'install-roof-npc.py'), str(p)], check=True)
 subprocess.run([sys.executable, str(root/'install-roof-hologram.py'), str(p)], check=True)
+subprocess.run([sys.executable, str(root/'install-roof-edge-edit.py'), str(p)], check=True)
+subprocess.run([sys.executable, str(root/'install-roof-shera-calc.py'), str(p)], check=True)
+subprocess.run([sys.executable, str(root/'install-boq-categories.py'), str(p)], check=True)

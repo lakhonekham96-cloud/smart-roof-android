@@ -1,0 +1,108 @@
+<style>
+#roofSheraCalc{margin:8px 0;padding:10px;color:#18383c;background:#fff;border:1px solid #cbe4de;border-radius:14px;font-size:12px;overflow-wrap:anywhere}
+#roofSheraCalc,#roofSheraCalc *{box-sizing:border-box}
+#roofSheraCalc [hidden]{display:none!important}
+#roofSheraCalc summary{cursor:pointer;min-height:44px;align-content:center;color:#07665c;font-weight:800}
+#roofSheraCalc>summary{font-size:14px}
+#roofSheraCalc .rsc-hint{font-size:11px;line-height:1.6;color:#315556;margin:5px 0 9px}
+#roofSheraCalc .rsc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#roofSheraCalc .rsc-full{grid-column:1/-1}
+#roofSheraCalc fieldset,#roofSheraCalc .rsc-card{min-width:0;border:1px solid #d4e4e1;border-radius:10px;padding:9px;margin:8px 0}
+#roofSheraCalc legend{padding:0 4px;font-weight:800;color:#0c665c}
+#roofSheraCalc label{display:block;min-width:0;font-weight:600;font-size:11px}
+#roofSheraCalc input:not([type=checkbox]),#roofSheraCalc select{width:100%;min-width:0;min-height:44px;padding:6px;border:1px solid #a2c6bf;border-radius:8px;color:#15283a;background:#f9fbfa;font-size:14px}
+#roofSheraCalc input[type=checkbox]{width:20px;height:20px;accent-color:#0b746c;vertical-align:middle}
+#roofSheraCalc button{min-height:44px;padding:7px 9px;border:1px solid #a6cbc3;border-radius:8px;background:#edf8f6;color:#0b655d;font-weight:800;white-space:normal;overflow-wrap:anywhere}
+#roofSheraCalc button.rsc-primary{color:#fff;background:#08776c;border-color:#08776c;width:100%}
+#roofSheraCalc button.rsc-danger{color:#a32626;background:#fff6f6;border-color:#e8b7b7}
+#roofSheraCalc button:disabled{opacity:.45}
+#roofSheraCalc .rsc-row{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px}
+#roofSheraCalc .rsc-divider{border-bottom:1px solid #e1eeeb;margin-bottom:8px;padding-bottom:8px}
+#roofSheraCalc .rsc-kpi{border-radius:9px;background:#eaf7f3;padding:8px;min-width:0;line-height:1.35}
+#roofSheraCalc .rsc-kpi b{display:block;font-size:16px;color:#096357;margin-top:3px;font-variant-numeric:tabular-nums}
+#roofSheraCalc .rsc-warning{padding:8px;border-radius:9px;background:#fff5dd;border:1px solid #e7c87f;color:#734b12;line-height:1.5;margin:8px 0}
+#roofSheraCalc .rsc-error{padding:9px;background:#fff2f2;border:1px solid #ecb7b7;border-radius:9px;color:#a52626;font-weight:700;margin:8px 0}
+#roofSheraCalc .rsc-bin{background:#f2f7f5;padding:7px;border-radius:7px;margin:5px 0}
+#roofSheraCalc .rsc-diag{display:block;width:100%;height:auto;max-height:155px;background:#f6faf9;border-radius:8px}
+#roofSheraCalc .rsc-inline{display:flex;align-items:center;gap:5px;min-height:44px}
+#roofSheraCalcLaunch{width:100%;min-height:44px;padding:8px;border:1px solid #85bdb0;background:#e7f7f0;border-radius:8px;color:#08675b;font-weight:800;font-size:12px}
+@media(print){#roofSheraCalc,#roofSheraCalcLaunch{display:none!important}}
+</style>
+<details id="roofSheraCalc" class="no-print" aria-label="SMART SHERA ຄຳນວນໄມ້ຝາ ແລະ ໄມ້ບົວ">
+ <summary>SHERA · ຄຳນວນໄມ້ຝາ &amp; ໄມ້ບົວ</summary>
+ <p class="rsc-hint">Offline · ໃຊ້ສູດຕັດໄມ້ SMART SHERA V1.5. ປ້ອນຈາກການວັດໜ້າງານ. ລາຍການນີ້ແຍກຈາກ BOQ / PDF ຫຼັງຄາ, ບໍ່ດຶງຂະໜາດຈາກ 3D ເອງ, ແລະບັນທຶກ Draft SHERA ແຍກໄດ້.</p>
+ <details class="rsc-card" id="rscBackup">
+  <summary>ໂຄງການ SHERA · ສຳຮອງ / ກູ້ຄືນ</summary>
+  <p class="rsc-hint">ກວດຂະໜາດກ່ອນບັນທຶກ. ສຳຮອງມີສະເພາະໄມ້ຝາ, ໄມ້ບົວ, ຄ່າຕັດ ແລະ ລາຄາ SHERA ທີ່ປ້ອນເອງ; ບໍ່ລວມໂຄງການຫຼັງຄາ. ເກັບໄວ້ເອງ, ບໍ່ໃຫ້ລູກຄ້າ.</p>
+  <div class="rsc-grid">
+   <button type="button" id="rscSaveDraft">ບັນທຶກ Draft</button>
+   <button type="button" id="rscRestoreDraft">ກູ້ຄືນ Draft</button>
+   <button type="button" id="rscExportJson">ສົ່ງອອກ JSON</button>
+   <button type="button" id="rscImportFile">ນຳເຂົ້າໄຟລ໌ JSON</button>
+  </div>
+  <input type="file" id="rscFile" accept=".json,application/json" hidden>
+  <label>JSON ສຳຮອງ (ຄັດລອກ / ວາງໄດ້)<textarea id="rscJson" rows="3" maxlength="131072" spellcheck="false" style="width:100%;min-height:60px;border:1px solid #a2c6bf;border-radius:8px;padding:7px;color:#15283a;background:#f9fbfa;font-size:12px"></textarea></label>
+  <button type="button" id="rscImportText">ນຳເຂົ້າ JSON ທີ່ວາງ</button>
+  <p class="rsc-hint" id="rscBackupStatus" aria-live="polite">Draft ບັນທຶກສະເພາະເຄື່ອງນີ້; JSON ສຳລັບຍ້າຍເຄື່ອງ.</p>
+ </details>
+ <label class="rsc-inline"><input type="checkbox" id="rscIncludeWall" checked> ຄຳນວນໄມ້ຝາ (ປິດໄດ້ຖ້າຄິດສະເພາະບົວ)</label>
+ <fieldset id="rscWallSpec">
+  <legend>1 · ຂະໜາດໄມ້ຝາ (mm)</legend>
+  <label>ຂະໜາດອ້າງອີງ<select id="rscPreset">
+   <option value="0">8 × 150 × 3000</option><option value="1">8 × 200 × 3000</option><option value="2">8 × 150 × 4000</option><option value="3" selected>8 × 200 × 4000</option><option value="custom">ກຳນົດເອງ</option>
+  </select></label>
+  <div class="rsc-grid" id="rscCustom" hidden>
+   <label>ໜາ<input id="rscT" type="number" inputmode="numeric" min="1" max="50" step="1" value="8"></label>
+   <label>ກວ້າງ<input id="rscW" type="number" inputmode="numeric" min="1" max="500" step="1" value="200"></label>
+   <label class="rsc-full">ຍາວ<input id="rscL" type="number" inputmode="numeric" min="100" max="10000" step="1" value="4000"></label>
+  </div>
+  <div class="rsc-grid">
+   <label>ຊ້ອນທັບ (mm)<input id="rscLap" type="number" inputmode="numeric" min="0" step="1" value="25"></label>
+   <label>ສຳຮອງ (%)<input id="rscWaste" type="number" inputmode="decimal" min="0" max="100" step=".1" value="10"></label>
+  </div>
+  <details>
+   <summary>ຕັ້ງຄ່າຕັດ ແລະ ໂຄງຮັບ</summary>
+   <div class="rsc-grid">
+    <label>ຮອຍຕັດ (mm)<input id="rscKerf" type="number" inputmode="numeric" min="0" step="1" value="3"></label>
+    <label>ໄລຍະໂຄງ (mm)<input id="rscStud" type="number" inputmode="numeric" min="100" max="600" step="1" value="600"></label>
+    <label>ໄມ້ຮອງລຸ່ມ (mm)<input id="rscStarter" type="number" inputmode="numeric" min="0" max="50" step="1" value="25"></label>
+    <label>ສະກູ / ຈຸດ<input id="rscScrew" type="number" inputmode="numeric" min="1" max="10" step="1" value="1"></label>
+    <label class="rsc-inline"><input type="checkbox" id="rscReuse" checked> ໃຊ້ເສດໄມ້ເຕັມໜ້າກວ້າງ</label>
+    <label class="rsc-inline"><input type="checkbox" id="rscStagger" checked> ສະຫຼັບຮອຍຕໍ່</label>
+   </div>
+  </details>
+ </fieldset>
+ <fieldset id="rscWallMeasurements">
+  <legend>2 · ຂະໜາດຝາທີ່ວັດຈິງ (m)</legend>
+  <div id="rscWalls"></div>
+  <button type="button" id="rscAddWall">+ ເພີ່ມຝາ</button>
+ </fieldset>
+ <details class="rsc-card" id="rscTrim">
+  <summary>3 · ໄມ້ບົວ / ໄມ້ຕົບແຕ່ງ (ຖ້າມີ)</summary>
+  <p class="rsc-hint">ແຍກຄິດແຜ່ນບົວເປັນຂະໜາດດຽວກັນ. ປ້ອນແຕ່ລະຊິ້ນຕາມຂອງຈິງ; ບໍ່ສົມມຸດວ່າຕໍ່ໄມ້ໄດ້, ບໍ່ໃຊ້ປົນກັບເສດໄມ້ຝາ. ລວມຄ່າຮອຍຕັດ ແລະ % ສຳຮອງຕາມຂ້າງເທິງ.</p>
+  <div class="rsc-grid">
+   <label>ຄວາມຍາວແຜ່ນບົວ (mm)<input id="rscTrimL" type="number" inputmode="numeric" min="100" max="10000" step="1" value="3000"></label>
+   <div><b>ໃຊ້ເສດບົວ</b><label class="rsc-inline"><input type="checkbox" id="rscTrimReuse" checked> ຂະໜາດດຽວກັນ</label></div>
+  </div>
+  <div id="rscTrimRuns"></div>
+  <button type="button" id="rscTrimAdd">+ ເພີ່ມຊິ້ນບົວ</button>
+ </details>
+ <details class="rsc-card" id="rscPrices">
+  <summary>4 · BOQ SHERA ລາຄາແຍກ</summary>
+  <p class="rsc-hint">ລາຄາປ້ອນເອງ; ບໍ່ລວມຄ່າແຮງ, ໂຄງຮັບ, ສີ ຫຼື ອຸປະກອນອື່ນ. ບໍ່ລວມກັບຍອດ BOQ ຫຼັງຄາ.</p>
+  <label>ສະກຸນເງິນ<select id="rscCurrency"><option value="LAK">LAK · ກີບ</option><option value="THB">THB · ບາດ</option></select></label>
+  <div class="rsc-grid">
+   <label>ໄມ້ຝາ / ແຜ່ນ<input id="rscBoardPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="ປ້ອນລາຄາ"></label>
+   <label>ສະກູ / ຕົວ<input id="rscScrewPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="ປ້ອນລາຄາ"></label>
+   <label class="rsc-full">ໄມ້ບົວ / ແຜ່ນ<input id="rscTrimPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="ປ້ອນລາຄາ"></label>
+  </div>
+ </details>
+ <div id="rscStatus" aria-live="polite" class="rsc-hint">ປ້ອນຂະໜາດແລ້ວກົດຄຳນວນ</div>
+ <button type="button" class="rsc-primary" id="rscCalculate">ຄຳນວນ SHERA</button>
+ <div id="rscResult" aria-live="polite" hidden></div>
+ <details id="rscCutDetails" hidden class="rsc-card">
+  <summary>ແຜນຕັດໄມ້ຝາຕາມແຜ່ນ</summary>
+  <div class="rsc-row"><button type="button" id="rscPrev">‹ ກ່ອນ</button><b id="rscPage"></b><button type="button" id="rscNext">ຕໍ່ໄປ ›</button></div>
+  <div id="rscCuts"></div>
+ </details>
+</details>

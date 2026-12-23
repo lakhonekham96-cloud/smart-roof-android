@@ -24,6 +24,17 @@ on:
       - 'design/install-roof-npc.py'
       - 'design/install-roof-hologram.py'
       - 'design/roof-hologram.js'
+      - 'design/install-roof-edge-edit.py'
+      - 'design/roof-edge-edit.js'
+      - 'design/install-roof-shera-calc.py'
+      - 'design/roof-shera-core.js'
+      - 'design/roof-shera-trim.js'
+      - 'design/roof-shera-ui.js'
+      - 'design/roof-shera-project.js'
+      - 'design/roof-shera-calc.html'
+      - 'design/roof-shera-calc.test.js'
+      - 'design/install-boq-categories.py'
+      - 'design/boq-categories.test.cjs'
       - 'design/roof-guide-npc.js'
       - 'design/roof-guide-portrait/**'
       - 'design/install-roof-icon.py'
@@ -57,6 +68,17 @@ on:
       - 'design/install-roof-npc.py'
       - 'design/install-roof-hologram.py'
       - 'design/roof-hologram.js'
+      - 'design/install-roof-edge-edit.py'
+      - 'design/roof-edge-edit.js'
+      - 'design/install-roof-shera-calc.py'
+      - 'design/roof-shera-core.js'
+      - 'design/roof-shera-trim.js'
+      - 'design/roof-shera-ui.js'
+      - 'design/roof-shera-project.js'
+      - 'design/roof-shera-calc.html'
+      - 'design/roof-shera-calc.test.js'
+      - 'design/install-boq-categories.py'
+      - 'design/boq-categories.test.cjs'
       - 'design/roof-guide-npc.js'
       - 'design/roof-guide-portrait/**'
       - 'design/install-roof-icon.py'
@@ -836,6 +858,8 @@ jobs:
           python design/install-photo-roofs.py project/app/src/main/assets/index.html
           python design/install-roof-landscape.py project/app/src/main/assets/index.html
           node design/photo-roof-integrated.test.cjs project/app/src/main/assets/index.html
+          node design/roof-shera-calc.test.js
+          node design/boq-categories.test.cjs project/app/src/main/assets/index.html
       - name: Offline browser functional regression
         timeout-minutes: 12
         run: |
@@ -908,6 +932,8 @@ jobs:
                       return holo&&plan&&!roofHoloStage.visible&&!roofHoloOriginals.size&&roofGuideNpc.visible&&roofLandscape.visible&&snap()===before&&!renderer.getContext().isContextLost();
                     }),'Hologram geometry, BOQ or restoration '+shape);
                     console.log('PASS offline hologram '+shape);
+                    assert(await page.evaluate(()=>(()=>{const saved=edgeEditParams(),snapshot=()=>JSON.stringify([state,calculateRoofMetrics().slopedArea,getBOQItems(calculateRoofMetrics())]),before=snapshot(),m=calculateRoofMetrics(),edges=roofModelEdges(m),baseline=edgeEditProbe(saved),targetSet=edgeEditProbe({...saved,length:saved.length+.35});if(!baseline||!targetSet||!edges.every((e,i)=>Math.abs(e.length-baseline.edges[i].length)<.00001)||before!==snapshot())return false;const candidate=edges.find(e=>{const t=edgeEditMatching({m,edges,edge:e},targetSet);return t&&Math.abs(t.length-e.length)>.02;});if(!candidate)return false;const goal=Number(targetSet.edges.find(e=>e.id===candidate.id).length.toFixed(2));openRoofEdgeEdit(candidate.id);document.getElementById('roofEdgeEditValue').value=goal;document.getElementById('roofEdgeEditDriver').value='length';previewRoofEdgeEdit();if(!roofEdgeEditProposal||before!==snapshot())return false;applyRoofEdgeEdit();const actual=roofModelEdges(calculateRoofMetrics()).find(e=>e.id===candidate.id);const ok=actual&&actual.length.toFixed(2)===goal.toFixed(2)&&state.length!==saved.length&&!document.getElementById('roofEdgeEditDialog').open&&before!==snapshot();Object.assign(state,saved);for(const [k,id] of Object.entries({width:'inputWidth',length:'inputLength',pitch:'inputPitchNum',eave:'inputEave'}))document.getElementById(id).value=state[k];document.getElementById('inputPitchRange').value=state.pitch;updateAllUI();setRoofEdgeMode(false);return !!ok&&before===snapshot();})()),'Constrained edge edit '+shape);
+                    console.log('PASS offline constrained red edge '+shape);
                   }
                   const toolsFit=await page.evaluate(()=>{
                     document.getElementById('roofStyleTools').open=true;
@@ -945,6 +971,8 @@ jobs:
                   checked++;console.log('PASS 3D '+shape+' '+width+'px '+JSON.stringify(result));
                 }
               }
+              assert(await page.evaluate(()=>(()=>{const $=id=>document.getElementById(id),root=$('roofSheraCalc'),snap=()=>JSON.stringify([state,calculateRoofMetrics().slopedArea,getBOQItems(calculateRoofMetrics())]),before=snap();if(!root||root.dataset.initialized!=='true')return false;const set=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));};root.open=true;const wall=root.querySelector('[data-rsc-wall="0"]');set(wall.querySelector('[data-key="width"]'),'4');set(wall.querySelector('[data-key="a"]'),'2');$('rscCalculate').click();const full=$('rscResult').textContent.includes('8.00 m²')&&$('rscResult').textContent.includes('15 ແຜ່ນ');wall.querySelector('[data-open-add]').click();const o=root.querySelector('[data-rsc-opening="0"]');for(const [k,v] of Object.entries({x:1,y:.5,width:1,height:1}))set(o.querySelector('[data-key="'+k+'"]'),v);$('rscCalculate').click();const opening=$('rscResult').textContent.includes('7.00 m²')&&$('roofSheraBoqCard')&&$('rscBoqSummary').textContent.includes('15');const separate=before===snap();root.open=false;const prev=paintQuote.slice(),roofBefore=JSON.stringify(getBOQItems(calculateRoofMetrics()).filter(x=>!x.key.startsWith('paint_')));paintQuote=[{id:paintProducts[0][0],qty:2,thb:450,lak:270000,liters:18}];updateAllUI();const paint=$('boqCategoryTotal-paint').textContent.includes(state.currency==='LAK'?'540,000':'900')&&document.querySelectorAll('[data-boq-item="paint"]').length===1&&roofBefore===JSON.stringify(getBOQItems(calculateRoofMetrics()).filter(x=>!x.key.startsWith('paint_')))&&document.querySelectorAll('[data-boq-section]').length===2;paintQuote=prev;updateAllUI();return full&&opening&&separate&&paint&&before===snap();})()),'BOQ three independent categories');
+              console.log('PASS offline BOQ 3 categories');
               assert.equal(checked,26);console.log('PASS all 14 roof types at 390px + new types at five widths; browser, not physical Android');
               await page.setViewportSize({width:1100,height:800});
               const metrics=await page.evaluate(()=>{
@@ -1118,6 +1146,8 @@ jobs:
             grep 'PASS ANDROID_ROOF_GUIDE' /tmp/native-print-result.txt
             grep 'PASS ANDROID_FULL_BODY_NPC' /tmp/native-print-result.txt
             grep 'PASS ANDROID_HOLOGRAM_ALL_14' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_EDGE_EDIT_ALL_14' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_BOQ_3_CATEGORIES' /tmp/native-print-result.txt
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
