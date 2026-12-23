@@ -93,3 +93,4 @@ subprocess.run([sys.executable, str(root/'install-roof-toolbar.py'), str(p)], ch
 subprocess.run([sys.executable, str(root/'install-roof-guide.py'), str(p)], check=True)
 
 subprocess.run([sys.executable, str(root/'install-roof-npc.py'), str(p)], check=True)
+subprocess.run([sys.executable, str(root/'install-roof-hologram.py'), str(p)], check=True)

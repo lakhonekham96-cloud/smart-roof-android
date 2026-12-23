@@ -22,6 +22,8 @@ on:
       - 'design/install-roof-toolbar.py'
       - 'design/install-roof-guide.py'
       - 'design/install-roof-npc.py'
+      - 'design/install-roof-hologram.py'
+      - 'design/roof-hologram.js'
       - 'design/roof-guide-npc.js'
       - 'design/roof-guide-portrait/**'
       - 'design/install-roof-icon.py'
@@ -53,6 +55,8 @@ on:
       - 'design/install-roof-toolbar.py'
       - 'design/install-roof-guide.py'
       - 'design/install-roof-npc.py'
+      - 'design/install-roof-hologram.py'
+      - 'design/roof-hologram.js'
       - 'design/roof-guide-npc.js'
       - 'design/roof-guide-portrait/**'
       - 'design/install-roof-icon.py'
@@ -894,6 +898,17 @@ jobs:
                   assert.equal(result.shape,shape);
                   assert(await page.evaluate(()=>{const n=roofGuideNpc,b=new THREE.Box3().setFromObject(n),h=new THREE.Box3().setFromObject(houseGroup);return n.visible&&n.parent===scene&&b.min.z>h.max.z+.2&&b.max.y-b.min.y>=1.6&&b.max.y-b.min.y<=1.9&&!houseGroup.getObjectByName('roof-guide-npc');}));
 
+                  if(width===390){
+                    assert(await page.evaluate(()=>{
+                      const sel=document.getElementById('roofViewSelect'),choose=v=>{sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}));};
+                      const snap=()=>JSON.stringify([calculateRoofMetrics().slopedArea,getBOQItems(calculateRoofMetrics()),new THREE.Box3().setFromObject(houseGroup)]);
+                      const before=snap();choose('hologram');renderer.render(scene,camera);
+                      const holo=roofHoloOriginals.size>0&&[...roofHoloOriginals].every(([o,x])=>o.material===roofHoloMaterial&&x.material!==roofHoloMaterial)&&roofHoloStage.visible&&roofHoloOutline.visible&&roofHoloOutline.geometry.attributes.position.count>0&&!studioFloor.visible&&!roofGuideNpc.visible&&!roofLandscape.visible&&snap()===before&&renderer.info.render.calls>0;
+                      choose('plan2d');const plan=!roofHoloStage.visible&&!roofHoloOutline.visible&&!roofHoloOriginals.size;choose('realistic');
+                      return holo&&plan&&!roofHoloStage.visible&&!roofHoloOriginals.size&&roofGuideNpc.visible&&roofLandscape.visible&&snap()===before&&!renderer.getContext().isContextLost();
+                    }),'Hologram geometry, BOQ or restoration '+shape);
+                    console.log('PASS offline hologram '+shape);
+                  }
                   const toolsFit=await page.evaluate(()=>{
                     document.getElementById('roofStyleTools').open=true;
                     const stage=document.getElementById('roofCanvasStage').getBoundingClientRect(),dock=document.getElementById('roofToolDock').getBoundingClientRect(),bar=document.getElementById('roofToolsToggles').getBoundingClientRect(),canvas=document.getElementById('threeCanvasContainer').getBoundingClientRect();
@@ -904,7 +919,7 @@ jobs:
                     const noOverlap=rects.every((a,i)=>rects.slice(i+1).every(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)<1||Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<1));
                     document.getElementById('roofStyleTools').open=false;
                     const collapsed=document.getElementById('roofToolDock').getBoundingClientRect().height<dock.height;
-                    const selector=document.getElementById('roofViewSelect');const single=selector.options.length===3&&selector.getBoundingClientRect().height>=44&&!document.querySelector('[data-viewmode]');return {fit,aligned,noOverlap,collapsed,single,noCamera:!document.querySelector('[data-cam]'),buttons:buttons.length};
+                    const selector=document.getElementById('roofViewSelect');const single=selector.options.length===4&&selector.getBoundingClientRect().height>=44&&!document.querySelector('[data-viewmode]');return {fit,aligned,noOverlap,collapsed,single,noCamera:!document.querySelector('[data-cam]'),buttons:buttons.length};
                   });
                   assert(toolsFit.fit&&toolsFit.aligned&&toolsFit.noOverlap&&toolsFit.collapsed&&toolsFit.noCamera&&toolsFit.single&&toolsFit.buttons>=7,JSON.stringify(toolsFit));
                   const landscape=await page.evaluate(()=>{
@@ -1102,6 +1117,7 @@ jobs:
             grep 'PASS ANDROID_3D_ALL_14' /tmp/native-print-result.txt
             grep 'PASS ANDROID_ROOF_GUIDE' /tmp/native-print-result.txt
             grep 'PASS ANDROID_FULL_BODY_NPC' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_HOLOGRAM_ALL_14' /tmp/native-print-result.txt
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
