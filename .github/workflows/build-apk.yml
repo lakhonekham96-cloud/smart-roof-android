@@ -883,9 +883,9 @@ jobs:
                     const noOverlap=rects.every((a,i)=>rects.slice(i+1).every(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)<1||Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<1));
                     document.getElementById('roofStyleTools').open=false;
                     const collapsed=document.getElementById('roofToolDock').getBoundingClientRect().height<dock.height;
-                    return {fit,aligned,noOverlap,collapsed,noCamera:!document.querySelector('[data-cam]'),buttons:buttons.length};
+                    const selector=document.getElementById('roofViewSelect');const single=selector.options.length===3&&selector.getBoundingClientRect().height>=44&&!document.querySelector('[data-viewmode]');return {fit,aligned,noOverlap,collapsed,single,noCamera:!document.querySelector('[data-cam]'),buttons:buttons.length};
                   });
-                  assert(toolsFit.fit&&toolsFit.aligned&&toolsFit.noOverlap&&toolsFit.collapsed&&toolsFit.noCamera&&toolsFit.buttons>=10,JSON.stringify(toolsFit));
+                  assert(toolsFit.fit&&toolsFit.aligned&&toolsFit.noOverlap&&toolsFit.collapsed&&toolsFit.noCamera&&toolsFit.single&&toolsFit.buttons>=7,JSON.stringify(toolsFit));
                   const landscape=await page.evaluate(()=>{
                     const toggle=document.getElementById('roofLandscapeToggle'),original=roofLandscape;
                     const area=calculateRoofMetrics().slopedArea,trees=original?.getObjectByName('landscape-tree-canopy')?.count||0;
@@ -900,9 +900,11 @@ jobs:
                   assert(landscape.hidden&&landscape.stable&&landscape.reused&&landscape.trees>25,JSON.stringify(landscape));
                   assert.equal(landscape.round,shape==='photo_nordic_gable');
                   assert(result.area>0&&result.faces===result.expected&&result.buttons===1&&result.meshes>0&&result.finite&&result.bounds&&result.draw>0&&result.triangles>0&&result.context,JSON.stringify(result));
-                  await page.evaluate(()=>{document.querySelector('[data-viewmode="plan2d"]').click();});
-                  assert(await page.evaluate(()=>document.getElementById('plan2DCanvas').width>0));
-                  await page.evaluate(()=>{document.querySelector('[data-viewmode="realistic"]').click();});
+                  await page.locator('#roofViewSelect').selectOption('wireframe');
+                  assert(await page.evaluate(()=>state.viewMode==='wireframe'));
+                  await page.locator('#roofViewSelect').selectOption('plan2d');
+                  assert(await page.evaluate(()=>document.getElementById('plan2DCanvas').width>0&&state.viewMode==='plan2d'&&document.getElementById('roofViewSelect').getBoundingClientRect().height>=44));
+                  await page.locator('#roofViewSelect').selectOption('realistic');
                   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
                   checked++;console.log('PASS 3D '+shape+' '+width+'px '+JSON.stringify(result));
                 }

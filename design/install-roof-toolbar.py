@@ -16,7 +16,7 @@ s=s[:start]+'''
 #roofKpi>div+div{border-left:1px solid #435369;padding-left:8px}
 #roofKpi .rk-label{font-size:11px;font-weight:600;color:#cbd5e1;line-height:1.4}
 #roofKpi .rk-value{font-size:clamp(12px,3.5vw,18px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3}
-#roofToolsToggles{display:flex;gap:3px;align-items:stretch;padding:0;background:#101e30}
+#roofToolsToggles{grid-column:1/-1;display:flex;gap:3px;align-items:stretch;padding:0;background:#101e30}
 #roofToolsToggles button{flex:1 1 0;min-width:0;min-height:44px;padding:7px 2px;border-radius:14px;border:0;font-size:11px;font-weight:700;line-height:1.15;white-space:normal;overflow-wrap:anywhere;background:#253349;color:white;background-clip:content-box!important}
 #roofToolsToggles button[hidden]{display:none!important}
 #roofToolsToggles button[aria-pressed=true]{background:#0b746c}
@@ -24,14 +24,22 @@ s=s[:start]+'''
 #roofToolsToggles #roofEdgeToggle[aria-pressed=false]{color:#fecaca}
 #roofCanvasStage{position:relative;isolation:isolate;height:clamp(320px,43dvh,470px);width:100%;overflow:hidden;background:#c9dfe4}
 #roofCanvasStage svg{pointer-events:none}
-#roofToolDock{display:grid;gap:1px;padding:4px 7px;background:#101e30;color:white;border-top:1px solid #43536a}
-#roofToolDock .rt-style{min-width:0;grid-column:1/-1;border-top:1px solid #43536a}
+#roofToolDock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 6px;padding:4px 7px;background:#101e30;color:white;border-top:1px solid #43536a}
+#roofToolDock .rt-style{min-width:0;grid-column:2;border-top:0}
+#roofToolDock .rt-style[open]{grid-column:1/-1;border-top:1px solid #43536a}
+#roofToolDock:has(.rt-style[open]) .rt-mode-picker{grid-column:1/-1}
+#roofToolDock .rt-mode-picker{grid-column:1;min-width:0;position:relative;min-height:44px;display:flex;align-items:center}
+#roofToolDock .rt-mode-picker::before{content:"";position:absolute;inset:7px 2px;border-radius:10px;background:#0b746c;pointer-events:none}
+#roofViewSelect{appearance:none;position:relative;z-index:1;min-width:0;width:100%;height:44px;padding:7px 24px 7px 12px;border:0;border-radius:14px;background:transparent!important;color:white;font-size:11px!important;font-weight:800;line-height:1.2;cursor:pointer;text-align:center}
+#roofViewSelect option{color:#162338;background:white}
+#roofToolDock .rt-mode-picker::after{content:"▾";pointer-events:none;position:absolute;z-index:2;right:12px;top:14px;color:#b3f9ef;font-size:13px}
+#roofViewSelect:focus-visible{outline:2px solid #67e8f9;outline-offset:-2px}
+
 #roofToolDock .rt-style>summary{min-height:44px;padding:6px 7px;align-content:center;font-weight:700;font-size:11px;color:#dce9f5;cursor:pointer}
 #roofToolDock .rt-style-body{display:grid;gap:6px;min-width:0}
 #roofToolDock #roofCladdingControls{color:#162338;border-radius:8px;min-width:0}
 #roofToolDock #roofCladdingControls[hidden]{display:none!important}
 #roofToolDock .rt-row{display:grid;gap:2px;min-width:0}
-#roofToolDock .rt-modes{grid-template-columns:repeat(3,minmax(0,1fr))}
 #roofToolDock .rt-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
 #roofToolDock .rt-row>button,#roofToolDock .rt-scroll{min-width:0;min-height:44px;padding:7px 2px;border-radius:14px;border:0;font-size:11px;line-height:1.15;background-clip:content-box!important;white-space:normal;overflow-wrap:anywhere;font-weight:700}
 #roofToolDock .rt-palette{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:5px}
@@ -43,10 +51,6 @@ s=s[:start]+'''
 #roofToolDock button:focus-visible,#roofToolDock summary:focus-visible{outline:2px solid #67e8f9;outline-offset:-2px}
 #roofToolDock button:active{filter:brightness(1.15)}
 #roofToolDock button.bg-teal-600{background-color:#0b746c}
-#roofToolDock .rt-modes button::before{content:"";display:inline-block;width:12px;height:12px;margin-right:3px;vertical-align:-2px;color:inherit;background:currentColor;mask-size:contain;mask-repeat:no-repeat;mask-position:center}
-#roofToolDock [data-viewmode=realistic]::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 2 22 8v8l-10 6-10-6V8zM2 8l10 6 10-6M12 14v8'/%3E%3C/svg%3E")}
-#roofToolDock [data-viewmode=wireframe]::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='m12 2 10 6v8l-10 6-10-6V8zm0 0v20M2 8l20 8M22 8 2 16'/%3E%3C/svg%3E")}
-#roofToolDock [data-viewmode=plan2d]::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M3 3h18v18H3zM3 12h18M12 3v18'/%3E%3C/svg%3E")}
 
 #roofToolDock #dockColorLabel{display:block;max-width:none;font-size:11px;color:#cbd5e1;overflow-wrap:anywhere}
 #viewport2DWrapper>div:first-child{flex-wrap:wrap;gap:6px}
@@ -55,7 +59,7 @@ s=s[:start]+'''
 @media(min-width:640px){
  #roofCanvasStage{height:clamp(360px,53dvh,520px)}
  #roofToolDock{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
- #roofToolsToggles,#roofToolDock .rt-modes{grid-column:1/-1}
+ #roofToolsToggles{grid-column:1/-1}
 }
 </style>
 <div id="viewport3DWrapper">
@@ -71,11 +75,11 @@ s=s[:start]+'''
   <button id="roofLandscapeToggle" type="button" aria-pressed="true" onclick="roofLandscapeEnabled=!roofLandscapeEnabled;applySceneLighting();refreshRoofLandscape(calculateRoofMetrics())">ທິວທັດ: ເປີດ</button>
   <button id="photoLookToggle" type="button" aria-pressed="false" hidden onclick="switchPhotoLook()" title="ສີຈຳລອງຈາກຮູບ, ບໍ່ປ່ຽນລາຍການວັດສະດຸ">ສີອ້າງອີງ: ປິດ</button>
  </div>
-  <div class="rt-row rt-modes">
-   <button type="button" data-viewmode="realistic" class="viewmode-btn bg-teal-600 text-white">3D ສົມຈິງ</button>
-   <button type="button" data-viewmode="wireframe" class="viewmode-btn text-slate-300">ໂຄງຮ່າງ</button>
-   <button type="button" data-viewmode="plan2d" class="viewmode-btn text-slate-300">ແປນ 2D</button>
-  </div>
+  <div class="rt-mode-picker"><select id="roofViewSelect" aria-label="ເລືອກໂໝດ 3D, ໂຄງຮ່າງ, ຫຼື 2D">
+   <option value="realistic">3D ສົມຈິງ</option>
+   <option value="wireframe">ໂຄງຮ່າງ</option>
+   <option value="plan2d">ແປນ 2D</option>
+  </select></div>
   <details id="roofStyleTools" class="rt-style"><summary>ສີ · SHERA · ແສງ</summary>
    <div class="rt-style-body">
   <div class="rt-color-label"><span id="dockColorLabel">ແດງດິນເຜົາ</span></div>
@@ -105,6 +109,23 @@ ce=s.index('            <!-- 2D Technical',cs)
 clad=s[cs:ce]
 s=s[:cs]+s[ce:]
 patch('   <!-- Unified SHERA controls -->',clad)
+ps=s.index('            <!-- 2D Technical')
+pe=s.index('            <section id="roofDimPanel"',ps)
+plan=s[ps:pe]
+plan_start=plan.index('                <button id="roofDimToggle2D"')
+plan_end=plan.index('              </div>',plan_start)
+plan=plan[:plan_start]+plan[plan_end:]
+s=s[:ps]+s[pe:]
+patch(' </div>\n</div>\n\n            <section id="roofDimPanel"', ' </div>\n'+plan+'</div>\n\n            <section id="roofDimPanel"')
+patch("for(const id of ['roofDimToggle','roofDimToggle2D'])", "for(const id of ['roofDimToggle'])")
+# Reuse the existing model transition but keep the toolbar visible in 2D.
+patch("const v3d = document.getElementById('viewport3DWrapper');", "const v3d = document.getElementById('roofCanvasStage');")
+patch("        state.viewMode = mode;\n        document.getElementById('roofCladdingControls')", "        state.viewMode = mode;\n        document.getElementById('roofViewSelect').value=mode;\n        document.getElementById('roofLandscapeToggle').hidden=mode!=='realistic';\n        updatePhotoLookButton();\n        document.getElementById('roofCladdingControls')")
+patch("""      document.querySelectorAll('.viewmode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setViewMode(btn.getAttribute('data-viewmode')));
+      });
+      document.getElementById('btnBackTo3D').addEventListener('click', () => setViewMode('realistic'));""",
+"""      document.getElementById('roofViewSelect').addEventListener('change', e=>setViewMode(e.target.value));""")
 # Background and camera are aligned to the unobstructed canvas, not the toolbar.
 patch("const viewport=document.getElementById('viewport3DWrapper');","const viewport=document.getElementById('roofCanvasStage');")
 # Broaden overlay label positions now that there are no floating controls.

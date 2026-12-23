@@ -23,7 +23,7 @@ for(const shape of [...old,'photo_double_gable','photo_nordic_gable','photo_shed
 for(const key of ['photo_double_gable','photo_nordic_gable','photo_shed_canopy'])for(const attr of ['data-shape','data-qshape'])assert(html.includes(attr+'="'+key+'"'));
 console.log('PASS '+count+' primary calculation combinations (11 legacy + 3 new), selectors and matching mesh area.');
 // Dimension display must read the same calculator as the main studio.
-const ids=['roofDimOverlay','roofDimPanel','roofDimToggle','roofDimToggle2D','roofDimHouse','roofDimRoof','roofDimRoofLabel','roofDimFacts'];
+const ids=['roofDimOverlay','roofDimPanel','roofDimToggle','roofDimHouse','roofDimRoof','roofDimRoofLabel','roofDimFacts'];
 const elements=Object.fromEntries(ids.map(id=>{
  assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
  return [id,{hidden:false,style:{},setAttribute(k,v){this[k]=v}}];
