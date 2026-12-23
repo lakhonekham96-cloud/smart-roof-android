@@ -55,7 +55,8 @@ function compoundHip(w,d,pitch,porch,eave){
    const A=owners[0],B=owners.find(f=>diff(f.plane,A.plane).some(v=>Math.abs(v)>eps));
    if(!B)continue;
    const mid=[(a[0]+b[0])/2,(a[2]+b[2])/2],center=f=>f.poly.reduce((r,p)=>[r[0]+p[0]/f.poly.length,r[1]+p[1]/f.poly.length],[0,0]);
-   const rising=f=>{const c=center(f),vx=c[0]-mid[0],vz=c[1]-mid[1];return f.plane[0]*vx+f.plane[1]*vz;};
+   const dx=b[0]-a[0],dz=b[2]-a[2],span=Math.hypot(dx,dz),nx=-dz/span,nz=dx/span;
+   const rising=f=>{const c=center(f),side=Math.sign((c[0]-mid[0])*nx+(c[1]-mid[1])*nz);return side*(f.plane[0]*nx+f.plane[1]*nz);};
    type=rising(A)>eps&&rising(B)>eps?'valley':Math.abs(a[1]-b[1])<1e-7?'ridge':'hip';
   }else if(Math.max(Math.abs(a[1]-y),Math.abs(b[1]-y))>1e-5)continue; // clipping seam, not exposed boundary
   lines.push({a,b,type});

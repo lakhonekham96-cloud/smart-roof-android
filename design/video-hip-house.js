@@ -12,12 +12,27 @@ function videoHipSlateTexture(){
  const map=new THREE.CanvasTexture(c);map.encoding=THREE.sRGBEncoding;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;
  return {map,bumpMap:null};
 }
+// Procedural glazing and stacked-stone patterns, not source video pixels.
+function videoHipFacadeTexture(kind){
+ const c=document.createElement('canvas');c.width=256;c.height=512;const x=c.getContext('2d');
+ if(kind==='glass'){
+  const grad=x.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#74848a');grad.addColorStop(.28,'#bab5a1');grad.addColorStop(.55,'#947953');grad.addColorStop(1,'#51463b');x.fillStyle=grad;x.fillRect(0,0,256,512);
+  for(let j=0;j<13;j++){const xx=j*22;x.fillStyle=j%2?'#c8af83aa':'#81765e55';x.fillRect(xx,70,12,442);}
+  x.fillStyle='#dce7ec44';x.beginPath();x.moveTo(0,24);x.lineTo(256,0);x.lineTo(256,86);x.lineTo(0,154);x.fill();
+  x.fillStyle='#ffffff22';x.fillRect(35,0,7,512);
+ }else{
+  x.fillStyle='#3c3e41';x.fillRect(0,0,256,512);
+  let seed=41;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  for(let r=0;r<32;r++){const dy=r*16;let i=r%2?-36:0;while(i<256){const w=25+Math.floor(rand()*46),k=50+Math.floor(rand()*43);x.fillStyle='rgb('+k+','+(k+1)+','+(k+3)+')';x.fillRect(i+1,dy+1,w-2,14);x.fillStyle='#a8a8a422';x.fillRect(i+2,dy+1,w-4,1);x.fillStyle='#13141755';x.fillRect(i+2,dy+13,w-4,2);i+=w;}}
+ }
+ const map=new THREE.CanvasTexture(c);map.encoding=THREE.sRGBEncoding;map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;map.anisotropy=4;return map;
+}
 function videoHipHouseThree(m,wire,colorObj,wallObj,woodObj){
  const g=m.photoGeometry,T=THREE,reference=videoHipReference;
  const mat=(c,extra={})=>new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.78,side:T.DoubleSide,wireframe:wire,fog:false,...extra});
- const white=mat(reference?'#eeebe4':wallObj.hex),gray=mat('#55575a'),fascia=mat('#36383c'),dark=mat('#303237'),black=mat('#191b1e'),concrete=mat('#9c9fa2'),light=mat('#e6e3dc'),stone=mat('#555557'),lamp=mat('#e6b268',{emissive:new T.Color('#f2b65b').convertSRGBToLinear(),emissiveIntensity:.55}),glass=mat('#524b39',{metalness:.18,roughness:.19,emissive:new T.Color('#c4aa75').convertSRGBToLinear(),emissiveIntensity:.13});
+ const white=mat(reference?'#eeebe4':wallObj.hex),gray=mat('#55575a'),fascia=mat('#36383c'),dark=mat('#303237'),black=mat('#191b1e'),concrete=mat('#9c9fa2'),light=mat('#e6e3dc'),stone=mat('#555557'),lamp=mat('#e6b268',{emissive:new T.Color('#f2b65b').convertSRGBToLinear(),emissiveIntensity:.55}),glass=mat(wire?'#524b39':'#d4d2cb',{map:wire?null:videoHipFacadeTexture('glass'),metalness:.18,roughness:.19,emissive:new T.Color('#c4aa75').convertSRGBToLinear(),emissiveIntensity:.09});
  const shera=!wire&&roofCladdingChoice!=='original';
- const stoneSurface=shera?mat('#66676b',roofCladdingMaps(roofCladdingChoice==='matched'?[78,79,83]:null)):stone;
+ const stoneSurface=shera?mat('#66676b',roofCladdingMaps(roofCladdingChoice==='matched'?[78,79,83]:null)):wire?stone:mat('#d8d8db',{map:videoHipFacadeTexture('stone'),roughness:.92});
  const trim=shera?roofCladdingTrim(roofCladdingChoice==='matched'?[231,228,222]:null):light;
  const color=reference?{...colorObj,hex:'#414450',dark:'#242631',light:'#6b6c78'}:colorObj,tex=wire?{}:reference?videoHipSlateTexture():createRoofTileTextures(color);
  const roof=mat(wire?color.hex:reference?'#d0d0d4':'#fff',{map:tex.map||null,bumpMap:tex.bumpMap||null,bumpScale:.027,roughness:.74});
@@ -43,6 +58,19 @@ function videoHipHouseThree(m,wire,colorObj,wallObj,woodObj){
  slab(porchPort,split,leftDeckEnd,porchEnd,pl/2,pl,dark,'video-hip-center-veranda');
  slab(A.x0,split,front,leftDeckEnd,pl+.018,.036,concrete,'video-hip-left-deck');
  slab(porchPort,split,leftDeckEnd,porchEnd,pl+.018,.036,concrete,'video-hip-center-deck');
+ // Continuous white soffit closes the previously open space above porch
+ // columns. Stay inside the modeled roof footprint and below its eave.
+ const ceilingTop=g.roofEave-.028,ceilingBottom=ceilingTop-.105,ceilY=(ceilingTop+ceilingBottom)/2;
+ const leftCeilingEnd=Math.min(leftDeckEnd,m.totalZ/2-.035),centerCeilingEnd=Math.min(porchEnd,g.projection.end-.025),centerCeilingStart=leftCeilingEnd;
+ slab(A.x0,split,front,leftCeilingEnd,ceilY,.105,light,'video-hip-veranda-soffit');
+ slab(porchPort,split,centerCeilingStart,centerCeilingEnd,ceilY,.105,light,'video-hip-porch-soffit');
+ // Dark fascia below the roof lip, white continuous front beam below soffit.
+ for(const [a,b,z] of [[A.x0,porchPort,leftCeilingEnd],[porchPort,split,centerCeilingEnd]]){
+  box((a+b)/2,ceilingBottom-.045,z-.08,b-a,.105,.15,white,'video-hip-continuous-beam');
+  box((a+b)/2,ceilingTop-.03,z,b-a,.07,.07,fascia,'video-hip-fascia-band');
+ }
+ for(const x of [porchPort+(split-porchPort)*.22,porchPort+(split-porchPort)*.76])box(x,ceilingBottom-.012,(front+centerCeilingEnd)/2,.12,.025,.12,lamp,'video-hip-recessed-light');
+
  for(const [a,b,c,d] of [[A.x0,A.x1,A.z0,A.z1],[B.x0,B.x1,B.z0,B.z1]]){
   box((a+b)/2,pl+.02,c-.018,b-a,.065,.065,trim,'video-hip-skirt');box((a+b)/2,pl+.02,d+.018,b-a,.065,.065,trim,'video-hip-skirt');
   for(const q of [a,b])box(q,pl+.02,(c+d)/2,.065,.065,d-c,trim,'video-hip-skirt');
@@ -51,11 +79,12 @@ function videoHipHouseThree(m,wire,colorObj,wallObj,woodObj){
  function pane(x,z,y,w,h,n=1){
   box(x,y,z+.023,w+.12,h+.12,.065,trim,'video-hip-window-casing');box(x,y,z+.063,w,h,.058,black,'video-hip-window-frame');
   for(let k=0;k<n;k++)box(x+w*((k+.5)/n-.5),y,z+.105,Math.max(.02,w/n-.07),h-.07,.026,glass,'video-hip-window-glass');
-  box(x,y-h/2-.06,z+.063,w+.14,.054,.14,light,'video-hip-sill');
+  box(x,y-h/2-.06,z+.063,w+.14,.054,.14,light,h>1.85?'video-hip-door-threshold':'video-hip-sill');
+  if(h>1.85&&w>.40){for(const side of [-1,1])box(x+side*Math.min(w*.12,.12),y-.10,z+.145,.031,.22,.035,black,'video-hip-door-handle');}
  }
  function sidePane(x,z,y,w,h,sgn,n=1){box(x+sgn*.025,y,z,.066,h+.10,w+.10,trim,'video-hip-side-casing');box(x+sgn*.066,y,z,.057,h,w,black,'video-hip-side-frame');for(let k=0;k<n;k++)box(x+sgn*.106,y,z+w*((k+.5)/n-.5),.027,h-.08,Math.max(.02,w/n-.055),glass,'video-hip-side-glass');}
  function sconce(x,z,y){box(x,y,z,.105,.22,.065,black,'video-hip-sconce');for(const q of [-1,1])box(x,y+q*.065,z+.042,.092,.035,.025,lamp,'video-hip-warm-light');}
- function frontStone(x,z,w,h,base=pl){box(x,base+h/2,z,w,h,.07,stoneSurface,'video-hip-stone-panel');for(let j=1;j<17;j++)box(x,base+h*j/17,z+.046,w,.012,.022,gray,'video-hip-stone-course');for(const s of [-1,1])box(x+s*(w/2+.02),base+h/2,z+.035,.055,h+.015,.065,trim,'video-hip-white-batten');sconce(x,z+.096,base+h*.61);}
+ function frontStone(x,z,w,h,base=pl){box(x,base+h/2,z,w,h,.07,stoneSurface,'video-hip-stone-panel');for(const s of [-1,1])box(x+s*(w/2+.02),base+h/2,z+.035,.055,h+.015,.065,trim,'video-hip-white-batten');sconce(x,z+.096,base+h*.61);}
  // Glass room on left, main sliding door in center, adjacent facade window.
  const leftX=A.x0+leftSpan*.22,entryX=A.x0+leftSpan*.53,rightX=A.x0+leftSpan*.84,doorH=min(2.12,height-.25);
  pane(leftX,front,pl+doorH/2,leftSpan*.25,doorH,3);
@@ -69,16 +98,16 @@ function videoHipHouseThree(m,wire,colorObj,wallObj,woodObj){
   const w=min(.9,W*.12);box(x,pl+1.4,A.z0-.024,w+.1,1.25,.07,trim,'video-hip-rear-casing');box(x,pl+1.4,A.z0-.075,w,1.15,.06,black,'video-hip-rear-frame');box(x,pl+1.4,A.z0-.113,w-.06,1.07,.025,glass,'video-hip-rear-window');
  }
  // White-capped square columns with gray inserts and warm wall lamps.
- function column(x,z,h){const q=min(.34,leftSpan*.095);box(x,pl+h/2,z,q,h,q,gray,'video-hip-column');for(const yy of [pl+.105,pl+h-.11])box(x,yy,z,q+.09,.19,q+.09,light,'video-hip-column-cap');for(let i=1;i<5;i++)box(x,pl+h*i/5,z,q+.012,.022,q+.012,trim,'video-hip-column-band');sconce(x,z+q/2+.055,pl+h*.60);}
- const postH=top-pl-.10,entryW=leftSpan*.29,rail0=entryX-entryW/2,rail1=entryX+entryW/2,cZ=porchEnd-.17;
- column(A.x0+.16,leftDeckEnd-.12,postH);
- for(const x of [Math.max(porchPort+.12,rail0),Math.min(split-.12,rail1)])column(x,cZ,postH);
+ function column(x,z){const q=min(.34,leftSpan*.095),base=pl+.036,finish=ceilingBottom+.012,h=finish-base;const shaft=box(x,base+h/2,z,q,h,q,gray,'video-hip-column');shaft.userData.porchCeilingBottom=ceilingBottom;for(const yy of [base+.105,finish-.095])box(x,yy,z,q+.075,.19,q+.075,light,'video-hip-column-cap');for(let i=1;i<5;i++)box(x,base+h*i/5,z,q+.012,.022,q+.012,trim,'video-hip-column-band');sconce(x,z+q/2+.055,base+h*.60);}
+ const entryW=leftSpan*.29,rail0=entryX-entryW/2,rail1=entryX+entryW/2,cZ=porchEnd-.22;
+ column(Math.min(porchPort-.035,Math.max(A.x0+.16,-m.totalX/2+.23)),leftCeilingEnd-.20);
+ for(const x of [Math.max(porchPort+.13,rail0),Math.min(split-.13,rail1)])column(x,cZ);
  const rail=(a,b,z)=>{const width=b-a;if(width<.13)return;for(const h of [.17,.69,.84])box((a+b)/2,pl+h,z,width,.044,.045,black,'video-hip-railing');const n=Math.min(15,Math.max(2,Math.ceil(width/.20)));for(let i=0;i<=n;i++)box(a+width*i/n,pl+.49,z,.035,.71,.035,black,'video-hip-baluster');};
  rail(A.x0+.2,Math.min(porchPort+.04,rail0-.11),leftDeckEnd-.10);rail(porchPort+.1,rail0-.13,cZ);rail(Math.max(porchPort+.1,rail1+.13),split-.09,cZ);
  if(cZ>leftDeckEnd+.18){const z=(cZ+leftDeckEnd)/2,dist=cZ-leftDeckEnd;for(const h of [.17,.69,.84])box(porchPort+.05,pl+h,z,.045,.044,dist,black,'video-hip-side-rail');for(let j=0;j<=4;j++)box(porchPort+.05,pl+.49,leftDeckEnd+dist*j/4,.035,.71,.035,black,'video-hip-side-baluster');}
  for(const z of [leftDeckEnd,porchEnd])box(split-.04,pl+.05,z,.07,.07,.07,trim,'video-hip-terrace-edge');
  // Central gray stairs and white side cheeks, with actual modeled rise.
- for(let i=0;i<4;i++){const h=pl*(4-i)/4;box(entryX,h/2,porchEnd+.13+i*.25,entryW+.06*i,h,.32,concrete,'video-hip-stair');for(const sign of [-1,1])box(entryX+sign*(entryW/2+.095),h/2,porchEnd+.13+i*.25,.10,h+.025,.32,light,'video-hip-stair-cheek');}
+ for(let i=0;i<4;i++){const h=pl*(4-i)/4;box(entryX,h/2,porchEnd+.13+i*.25,entryW+.06*i,h,.32,concrete,'video-hip-stair');box(entryX,h+.009,porchEnd+.28+i*.25,entryW+.06*i,.018,.038,light,'video-hip-step-nosing');for(const sign of [-1,1])box(entryX+sign*(entryW/2+.095),h/2,porchEnd+.13+i*.25,.10,h+.025,.32,light,'video-hip-stair-cheek');}
  if(shera)applyRoofTrimUV(houseGroup,trim);
  for(const id of ['rainG','rainP','rainF']){const el=document.getElementById(id);if(el)el.textContent='—'}rain.q=null;
 }

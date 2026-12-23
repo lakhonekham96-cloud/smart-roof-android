@@ -1,9 +1,10 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
 require('./photo-roof-models.js');
+require('./roof-parts.js');
 const html=fs.readFileSync(process.argv[2]||'project/app/src/main/assets/index.html','utf8');
 const from=html.indexOf('const PHOTO_SHAPES='),end=html.indexOf('\n    /**',html.indexOf('function calculateRoofMetrics()'));
 assert(from>=0&&end>from);
-const sandbox={SmartRoofPhotoModels:global.SmartRoofPhotoModels};
+const sandbox={SmartRoofPhotoModels:global.SmartRoofPhotoModels,SmartRoofParts:global.SmartRoofParts};
 vm.createContext(sandbox);
 vm.runInContext('let state;'+html.slice(from,end)+';globalThis.calculate=(s)=>{state=s;return calculateRoofMetrics()}',sandbox);
 const base={width:7,length:8,eave:.7,pitch:30,shape:'gable',tileSystem:'cpac',cpacSpacing:33,twinSize:120,wastagePct:6,includeFoil:true,includeDryTech:true};
