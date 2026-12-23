@@ -74,5 +74,6 @@ async function refine(src,labels,w,h,progress=()=>{},boundary=null,protect=null)
  }
  return {labels:out,accepted,total:c.parts.length};
 }
-root.SmartRoofPaintPrecision={runtime,encodePhoto,segment,candidates,refine,release:()=>{if(cache?.embed?.dispose)cache.embed.dispose();cache=null;}};
+async function unload(){if(cache?.embed?.dispose)cache.embed.dispose();cache=null;if(boot){const b=boot;boot=null;try{const v=await b;await v.encoder.release();await v.decoder.release();}catch{}}}
+root.SmartRoofPaintPrecision={unload,runtime,encodePhoto,segment,candidates,refine,release:()=>{if(cache?.embed?.dispose)cache.embed.dispose();cache=null;}};
 })(typeof globalThis!=='undefined'?globalThis:this);

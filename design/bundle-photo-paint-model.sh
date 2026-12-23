@@ -40,3 +40,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ATTR
 echo 'PASS OFFLINE_MOBILESAM_ASSETS exact model hashes and bundled WASM runtime'
+# Official OpenCV Zoo Apache-2.0 LaMa ONNX (2025 Jan), local object cleanup.
+curl --fail --location --retry 3 --max-time 300 -o "$assets/paint-model/lama.onnx" https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/inpainting_lama/inpainting_lama_2025jan.onnx
+(cd "$assets/paint-model"; printf '%s  %s\n' '7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2' lama.onnx | sha256sum --check)
+curl --fail --location --retry 2 --max-time 60 -o "$assets/licenses/lama-apache-2.0.txt" https://raw.githubusercontent.com/opencv/opencv_zoo/main/models/inpainting_lama/LICENSE
+cat >> "$assets/licenses/paint-model-attribution.txt" <<'ATTR'
+LaMa, Suvorov et al., Resolution-Robust Large Mask Inpainting with Fourier Convolutions.
+Apache-2.0 ONNX release from OpenCV Zoo: https://github.com/opencv/opencv_zoo/tree/main/models/inpainting_lama
+ONNX source: https://huggingface.co/Carve/LaMa-ONNX
+Inpainted hidden details are approximate generated previews, not actual measured structures.
+ATTR
+echo 'PASS OFFLINE_LAMA_ASSET exact model hash and Apache license'

@@ -12,8 +12,8 @@ function paintPixels(src,labels,colors,w=0,h=0){
  if(src.length!==labels.length*4||colors.length!==3)throw Error('Invalid mask');
  const out=new Uint8ClampedArray(src),target=colors.map(h=>rgb(h).map(v=>lin[v])),hist=target.map(()=>new Uint32Array(1024)),counts=[0,0,0],refs=[.4,.4,.4],caps=target.map(c=>Math.min(1.45,1/Math.max(.0001,...c)));
  for(let p=0;p<labels.length;p++){let k=labels[p]-1;if(k>=0&&k<3){hist[k][Math.min(1023,Math.round(lumin(src,p*4)*1023))]++;counts[k]++;}}
- for(let k=0;k<3;k++){let n=0;for(let i=0;i<1024;i++){n+=hist[k][i];if(counts[k]&&n>=counts[k]*.70){refs[k]=Math.max(.012,i/1023);break;}}}
- for(let p=0;p<labels.length;p++){const k=labels[p]-1;if(k<0||k>2)continue;const j=p*4,y=lumin(src,j),shade=clamp((Math.max(.001,y)/refs[k])**.78,.18,caps[k]);if(colors[k].toUpperCase()==='#FFFFFF'&&Math.max(src[j],src[j+1],src[j+2])-Math.min(src[j],src[j+1],src[j+2])<=18)continue;let alpha=1;
+ for(let k=0;k<3;k++){let n=0;for(let i=0;i<1024;i++){n+=hist[k][i];if(counts[k]&&n>=counts[k]*.82){refs[k]=Math.max(.012,i/1023);break;}}}
+ for(let p=0;p<labels.length;p++){const k=labels[p]-1;if(k<0||k>2)continue;const j=p*4,y=lumin(src,j),rawShade=(Math.max(.001,y)/refs[k])**.56,room=Math.max(0,caps[k]-1),shade=rawShade<=1?clamp(rawShade,.12,1):1+room*(1-Math.exp(-(rawShade-1)/Math.max(.001,room)));let alpha=1;
    // Color-guided subpixel matting on selected boundary pixels. Pixels outside
    // every mask remain byte-identical to the loaded photograph.
    if(w*h===labels.length){const ns=neighbors(p,w,h);if(ns.some(q=>q>=0&&labels[q]!==labels[p])){let ni=0,no=0,inside=[0,0,0],outside=[0,0,0];for(const q of ns){if(q<0)continue;const group=labels[q]===labels[p]?inside:outside;if(group===inside)ni++;else no++;for(let z=0;z<3;z++)group[z]+=src[q*4+z];}if(ni&&no){let numerator=0,denom=0;for(let z=0;z<3;z++){inside[z]/=ni;outside[z]/=no;const v=inside[z]-outside[z];numerator+=(src[j+z]-outside[z])*v;denom+=v*v;}if(denom>400)alpha=clamp(numerator/denom,.15,1);}}}
@@ -131,8 +131,13 @@ function cleanRect(src,w,h,ax,ay,bx,by){
   for(let yy=0;yy<rh;yy+=stride){e+=dist(p(x,y+yy),p(x0-1,y0+yy))+dist(p(x+rw-1,y+yy),p(x1,y0+yy));n+=2;}
   const score=e/Math.max(n,1)+.02*Math.hypot(x-x0,y-y0);if(!best||score<best.score)best={x,y,score};
  }
- const use=!!best&&best.score<18;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const k=p(x,y),fx=(x-x0+1)/(rw+1),fy=(y-y0+1)/(rh+1),ds=Math.min(x-x0+1,x1-x,y-y0+1,y1-y),blend=use?Math.min(1,ds/Math.max(3,Math.min(rw,rh)*.10)):0,verticalWeight=rw/(rw+rh),patch=use?p(best.x+x-x0,best.y+y-y0):0;for(let c=0;c<3;c++){const vertical=src[p(x,y0-1)+c]*(1-fy)+src[p(x,y1)+c]*fy,horizontal=src[p(x0-1,y)+c]*(1-fx)+src[p(x1,y)+c]*fx;out[k+c]=Math.round((vertical*verticalWeight+horizontal*(1-verticalWeight))*(1-blend)+src[patch+c]*blend);}}
+ const use=!!best&&best.score<18;if(!use&&rw*rh>Math.max(1000,w*h*.004))return null;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const k=p(x,y),fx=(x-x0+1)/(rw+1),fy=(y-y0+1)/(rh+1),ds=Math.min(x-x0+1,x1-x,y-y0+1,y1-y),blend=use?Math.min(1,ds/Math.max(3,Math.min(rw,rh)*.10)):0,verticalWeight=rw/(rw+rh),patch=use?p(best.x+x-x0,best.y+y-y0):0;for(let c=0;c<3;c++){const vertical=src[p(x,y0-1)+c]*(1-fy)+src[p(x,y1)+c]*fy,horizontal=src[p(x0-1,y)+c]*(1-fx)+src[p(x1,y)+c]*fx;out[k+c]=Math.round((vertical*verticalWeight+horizontal*(1-verticalWeight))*(1-blend)+src[patch+c]*blend);}}
  return {data:out,rect:[x0,y0,x1,y1],method:use?'patch':'interpolate'};
+}
+function measuredPaint(areas,coverage,coats,waste,pack,primerCoverage,primerCoats,primerPack){
+ if(!Array.isArray(areas)||areas.length!==3||areas.some(x=>!Number.isFinite(x)||x<0)||areas.every(x=>!x)||![coverage,coats,waste,pack,primerCoverage,primerCoats,primerPack].every(Number.isFinite)||coverage<=0||coats<1||coats>5||!Number.isInteger(coats)||waste<0||waste>50||pack<=0||primerCoverage<=0||primerCoats<0||primerCoats>5||!Number.isInteger(primerCoats)||primerPack<=0)throw Error('Enter measured areas, valid coverage and pack sizes');
+ const totalArea=areas.reduce((a,b)=>a+b,0),rows=areas.map(area=>{const liters=area*coats/coverage*(1+waste/100);return {area,liters,packs:Math.ceil(liters/pack-1e-10),pack};});const liters=totalArea*primerCoats/primerCoverage*(1+waste/100),primer={area:totalArea,liters,packs:Math.ceil(liters/primerPack-1e-10),pack:primerPack};
+ return {totalArea,rows,primer,coverage,coats,waste,primerCoverage,primerCoats};
 }
 function collectToa(data){return data.filter(x=>x.brand==='TOA'&&x.colorCode&&/^#[0-9A-F]{6}$/i.test(x.hex)).map(x=>({code:x.colorCode,name:x.model.replace(/^.*? — /,''),hex:x.hex.toUpperCase(),note:x.note||''}));}
 function parsePrompt(text,colors){
@@ -142,5 +147,5 @@ function parsePrompt(text,colors){
  const palette=segments.map((line,i)=>{const upper=line.toUpperCase(),byCode=colors.find(x=>new RegExp('(?:^|[^A-Z0-9])'+x.code.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&')+'(?:$|[^A-Z0-9])','i').test(upper)),byName=colors.filter(x=>x.name.length>=4&&upper.includes(x.name.toUpperCase())).sort((a,b)=>b.name.length-a.name.length)[0];if(byCode&&byName&&byCode.code!==byName.code){warnings.push(byCode.code+' ≠ '+byName.name+'; ໃຊ້ '+byName.code+' ຕາມຊື່');return byName;}if(byCode||byName)return byCode||byName;const h=line.match(/#[0-9a-f]{6}\b/i);if(h)return {code:'CUSTOM',name:'Custom digital',hex:h[0].toUpperCase(),note:'Not manufacturer-verified'};if(/pure white|AG1000|ສີຂາວ/i.test(line)){warnings.push('AG1000 ຍັງບໍ່ຢືນຢັນ; ໃຊ້ສີຂາວດິຈິຕອນຕົວຢ່າງ');return defaultPalette[2];}throw Error('ບໍ່ພົບສີ '+(i===0?'60%':i===1?'30%':'10%'));});
  return {palette,warnings};
 }
-const api={defaultPalette,paintPixels,autoLabels,protectedApertures,fillConnected,scaleLabels,refineLabels,refineEdges,brush,cleanRect,collectToa,parsePrompt};root.SmartRoofPhotoPaintCore=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+const api={defaultPalette,paintPixels,autoLabels,protectedApertures,fillConnected,scaleLabels,refineLabels,refineEdges,brush,cleanRect,measuredPaint,collectToa,parsePrompt};root.SmartRoofPhotoPaintCore=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

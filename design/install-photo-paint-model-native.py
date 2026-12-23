@@ -6,7 +6,7 @@ a='if("/offline-three.js".equals(u.getPath()))return new WebResourceResponse("ap
 assert s.count(a)==1
 b=a+'''if(u.getPath()!=null&&u.getPath().startsWith("/paint-model/")){
  String name=u.getPath().substring("/paint-model/".length());
- if(!Arrays.asList("ort.min.js","ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm","encoder.onnx","decoder.onnx").contains(name))return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
+ if(!Arrays.asList("ort.min.js","ort-wasm-simd-threaded.mjs","ort-wasm-simd-threaded.wasm","encoder.onnx","decoder.onnx","lama.onnx").contains(name))return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
  String mime=name.endsWith(".js")||name.endsWith(".mjs")?"application/javascript":name.endsWith(".wasm")?"application/wasm":"application/octet-stream";
  return new WebResourceResponse(mime,null,getAssets().open("paint-model/"+name));
 }'''

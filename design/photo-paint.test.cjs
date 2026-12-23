@@ -19,3 +19,10 @@ console.log('PASS PHOTO_PAINT offline prompt code correction, zone masks, unsele
 const edgeLabels=new Uint8Array(w*h);for(let yy=13;yy<22;yy++)for(let xx=13;xx<19;xx++)edgeLabels[yy*w+xx]=1;
 const refined=C.refineEdges(orig,edgeLabels,w,h,3);assert(refined.added>0);assert.equal(refined.labels[18*w+30],0);const refinedPaint=C.paintPixels(orig,refined.labels,q.palette.map(x=>x.hex),w,h);for(let p=0;p<refined.labels.length;p++)if(!refined.labels[p])assert.deepEqual(refinedPaint.data.slice(p*4,p*4+4),orig.slice(p*4,p*4+4));
 console.log('PASS PRECISION_EDGE_REFINE guided fringe recovery and exact unselected pixels');
+
+const whiteSrc=new Uint8ClampedArray([100,100,100,255,100,100,100,255,100,100,100,255,100,100,100,255]);const whiteMask=new Uint8Array([0,3,3,3]);const white=C.paintPixels(whiteSrc,whiteMask,['#E0E2E1','#686E6D','#FFFFFF']);assert.equal(white.data[0],100);assert(white.data[4]>220,'neutral gray selected for white must be painted');
+console.log('PASS WHITE_ACCENT neutral old paint recolored, outside untouched');
+
+const estimate=C.measuredPaint([54,27,9],10,2,10,5,10,1,5);
+assert.equal(estimate.totalArea,90);assert.deepEqual(estimate.rows.map(x=>x.packs),[3,2,1]);assert.equal(estimate.primer.packs,2);assert.throws(()=>C.measuredPaint([NaN,27,9],10,2,10,5,10,1,5));
+console.log('PASS MEASURED_PAINT 3 independent areas, quantity, waste, pack roundup and primer');

@@ -4966,5 +4966,33 @@
     "sourceUrl": "https://www.beger.co.th/en/product/34/Ben-Tone-Plus-Enamel",
     "sourceTitle": "Ben-Tone Plus Enamel — Beger",
     "sourcePage": null
+  },
+  {
+    "brand": "TOA",
+    "category": "paint",
+    "family": "Color palette",
+    "model": "8290 — Prairie Smoke",
+    "colorCode": "8290",
+    "hex": "#BBBFBD",
+    "dimensions": null,
+    "coverage": null,
+    "note": "TOA published screen swatch, not a physical sample. Exterior suitability and local tint/base not confirmed; check product and physical swatch.",
+    "sourceUrl": "https://www.toagroup.com/en/palettes/colors/dark-shadows/8290/prairie-smoke",
+    "sourceTitle": "Prairie Smoke — TOA color detail",
+    "sourcePage": null
+  },
+  {
+    "brand": "TOA",
+    "category": "paint",
+    "family": "Color palette",
+    "model": "8253 — Kitty Kitty",
+    "colorCode": "8253",
+    "hex": "#282829",
+    "dimensions": null,
+    "coverage": null,
+    "note": "TOA published screen swatch, not a physical sample. Exterior suitability and local tint/base not confirmed; check product and physical swatch.",
+    "sourceUrl": "https://www.toagroup.com/en/palettes/colors/dark-shadows/8253/kitty-kitty",
+    "sourceTitle": "Kitty Kitty — TOA color detail",
+    "sourcePage": null
   }
 ]
