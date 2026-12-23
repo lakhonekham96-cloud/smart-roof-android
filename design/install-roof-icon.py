@@ -1,6 +1,7 @@
-"""Generate all SMART ROOF 2027 icon variants from one path set, offline."""
+"""Generate SMART ROOF launcher variants from the approved portrait, offline."""
 from pathlib import Path
 import sys
+import base64
 from xml.etree import ElementTree as ET
 
 NS='http://schemas.android.com/apk/res/android'
@@ -24,7 +25,7 @@ INK=[
 def svg_paths(shapes):
  return ''.join(f'<path fill="{c}" d="{d}"/>' for c,d in shapes)
 def standalone_svg():
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72"><rect x="18" y="18" width="72" height="72" rx="16" fill="'+BG+'"/>'+svg_paths(SHAPES)+'</svg>'
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 324"><image width="324" height="324" href="data:image/png;base64,'+Path(__file__).with_name('roof-guide-portrait').joinpath('legacy.png.b64').read_text().strip()+'"/></svg>'
 def vector(shapes):
  text=''.join(f'<path android:fillColor="{c}" android:pathData="{d}"/>' for c,d in shapes)
  return f'<vector xmlns:android="{NS}" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">{text}</vector>\n'
@@ -33,14 +34,17 @@ def write_xml(path,text):
  path.parent.mkdir(parents=True,exist_ok=True);path.write_text(text)
 def install(android_main):
  res=android_main/'res'
- for folder in ('drawable','mipmap-anydpi','mipmap-anydpi-v26','mipmap-anydpi-v33','values'):
+ for folder in ('drawable','drawable-nodpi','mipmap-anydpi','mipmap-anydpi-v26','mipmap-anydpi-v33','values'):
   (res/folder).mkdir(exist_ok=True,parents=True)
- write_xml(res/'drawable'/f'{NAME}_foreground.xml',vector(SHAPES))
+ for v in ('foreground','legacy'):
+  b=Path(__file__).with_name('roof-guide-portrait').joinpath(v+'.png.b64').read_text().strip()
+  data=base64.b64decode(b,validate=True)
+  assert data.startswith(b'\x89PNG\r\n\x1a\n')
+  (res/'drawable-nodpi'/f'{NAME}_{v}.png').write_bytes(data)
  write_xml(res/'drawable'/f'{NAME}_monochrome.xml',vector(INK))
  write_xml(res/'values'/f'{NAME}.xml',f'<resources><color name="{NAME}_background">{BG}</color></resources>\n')
- # Crop/center legacy paths using a vector transform; same silhouette on older launchers.
- legacy=vector(SHAPES).replace('>', '><path android:fillColor="'+BG+'" android:pathData="M24,0H84Q108,0 108,24V84Q108,108 84,108H24Q0,108 0,84V24Q0,0 24,0Z"/><group android:pivotX="54" android:pivotY="54" android:scaleX="1.42" android:scaleY="1.42">',1).replace('</vector>','</group></vector>')
- write_xml(res/'mipmap-anydpi'/f'{NAME}.xml',legacy)
+ # Same cropped portrait icon supplied as a bitmap on pre-adaptive launchers.
+ write_xml(res/'mipmap-anydpi'/f'{NAME}.xml',f'<bitmap xmlns:android="{NS}" android:src="@drawable/{NAME}_legacy" android:gravity="fill"/>')
  for api in [26,33]:
   mono=f'<monochrome android:drawable="@drawable/{NAME}_monochrome"/>' if api>=33 else ''
   write_xml(res/f'mipmap-anydpi-v{api}'/f'{NAME}.xml',f'<adaptive-icon xmlns:android="{NS}"><background android:drawable="@color/{NAME}_background"/><foreground android:drawable="@drawable/{NAME}_foreground"/>{mono}</adaptive-icon>\n')

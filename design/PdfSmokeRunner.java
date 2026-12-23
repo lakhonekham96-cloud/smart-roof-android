@@ -40,6 +40,9 @@ public final class PdfSmokeRunner extends Instrumentation {
       if(android.os.Build.VERSION.SDK_INT>=33 &&
          ((android.graphics.drawable.AdaptiveIconDrawable)drawable).getMonochrome()==null)
         throw new AssertionError("Missing Android themed icon layer");
+      int portraitId=a.getResources().getIdentifier("smart_roof_launcher_2027_foreground","drawable",a.getPackageName());
+      if(portraitId==0||!(a.getDrawable(portraitId) instanceof android.graphics.drawable.BitmapDrawable))
+        throw new AssertionError("Missing original portrait launcher foreground");
       Bundle iconResult=new Bundle();
       iconResult.putString("stream","\nPASS ANDROID_LAUNCHER_ICON_2027 adaptive and themed layers\n");sendStatus(0,iconResult);
       boolean ready=false;
@@ -48,7 +51,7 @@ public final class PdfSmokeRunner extends Instrumentation {
         SystemClock.sleep(1000);
       }
       if(!ready)throw new AssertionError("Offline UI not ready");
-      String guide=eval(web,"(()=>{const d=document.getElementById('srGuideDialog'),p=document.getElementById('srGuideTopic'),before=JSON.stringify(getBOQItems(calculateRoofMetrics()));if(!d||!p||p.options.length!==6||d.open)return false;for(const k of ['studio','config','boq','quote','formulas','project']){const b=document.querySelector('[data-sr-guide='+k+']');if(!b)return false;b.click();if(!d.open||p.value!==k||document.querySelectorAll('#srGuideSteps li').length!==3)return false;document.getElementById('srGuideClose').click();if(d.open)return false;}document.getElementById('srGuideHome').click();p.value='quote';p.dispatchEvent(new Event('change',{bubbles:true}));const ok=d.open&&document.getElementById('srGuideSteps').textContent.includes('PDF');document.getElementById('srGuideClose').click();return ok&&!d.open&&before===JSON.stringify(getBOQItems(calculateRoofMetrics()))&&!document.querySelector('#roofCanvasStage [data-sr-guide]');})()");
+      String guide=eval(web,"(()=>{const d=document.getElementById('srGuideDialog'),p=document.getElementById('srGuideTopic'),before=JSON.stringify(getBOQItems(calculateRoofMetrics()));if(!d||!p||p.options.length!==6||d.open||d.querySelector('img.sr-guide-avatar')?.naturalWidth!==240)return false;for(const k of ['studio','config','boq','quote','formulas','project']){const b=document.querySelector('[data-sr-guide='+k+']');if(!b)return false;b.click();if(!d.open||p.value!==k||document.querySelectorAll('#srGuideSteps li').length!==3)return false;document.getElementById('srGuideClose').click();if(d.open)return false;}document.getElementById('srGuideHome').click();p.value='quote';p.dispatchEvent(new Event('change',{bubbles:true}));const ok=d.open&&document.getElementById('srGuideSteps').textContent.includes('PDF');document.getElementById('srGuideClose').click();return ok&&!d.open&&before===JSON.stringify(getBOQItems(calculateRoofMetrics()))&&!document.querySelector('#roofCanvasStage [data-sr-guide]');})()");
       if(!"true".equals(guide))throw new AssertionError("Offline character guide context, close, and BOQ regression");
       Bundle guideResult=new Bundle();guideResult.putString("stream","\nPASS ANDROID_ROOF_GUIDE six offline guide topics and unchanged BOQ\n");sendStatus(0,guideResult);
       String[] shapes={"gable","hip","manila","lean","modern_gable","gold_manila","split_shed","u_hip","l_hip_porch","thai_porch_hip","modern_2shed","photo_double_gable","photo_nordic_gable","photo_shed_canopy"};

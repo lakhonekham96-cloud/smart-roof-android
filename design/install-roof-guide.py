@@ -1,4 +1,4 @@
-"""Offline SMART ROOF guide. Original vector artwork, no customer/photo data."""
+"""Offline SMART ROOF guide using the owner-approved cropped portrait."""
 from pathlib import Path
 import sys
 p=Path(sys.argv[1]); s=p.read_text()
@@ -7,19 +7,11 @@ def patch(a,b):
  assert s.count(a)==1,(a,s.count(a))
  s=s.replace(a,b,1)
 
-# Compact avatar inspired by a blue polo and gold trim, not a photograph or identity.
-avatar='''<svg class="sr-guide-avatar" aria-hidden="true" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-<rect x="1" y="1" width="62" height="62" rx="20" fill="#e8f5fa"/><path fill="#cae8ee" d="M4 40L59 13V50Q59 60 49 61H16Q5 61 4 51Z"/>
-<path fill="#132f58" d="M10 57Q12 46 24 43L40 43Q52 46 54 57V60H10Z"/><path fill="#1753c4" d="M12 57Q13 47 25 43L39 43Q51 47 53 57V60H12Z"/>
-<path fill="#d99b75" d="M27 37H37V47Q32 51 27 47Z"/><path fill="#243f86" d="M25 43L32 49L28 54L23 46ZM39 43L32 49L36 54L41 46Z"/>
-<path fill="none" stroke="#f3c94a" stroke-width="1.5" stroke-linecap="round" d="M23 46L28 53M41 46L36 53M15 55L15 58M49 55L49 58"/>
-<path fill="#efb58b" d="M19 21Q15 23 18 29L21 30V22M45 21Q49 23 46 29L43 30V22"/>
-<path fill="#f3bd96" d="M20 20Q20 11 32 11Q44 11 44 20V29Q43 41 32 42Q21 41 20 29Z"/>
-<path fill="#182637" d="M19 23Q16 16 18 11Q22 6 33 5Q42 5 46 12Q48 16 44 24L42 17Q34 16 25 18L22 23Z"/>
-<path fill="#314459" d="M21 12Q26 6 39 9Q29 9 24 15Z"/>
-<path stroke="#263744" stroke-width="1.4" stroke-linecap="round" d="M25 25H27M37 25H39"/><path fill="none" stroke="#ae7258" stroke-width="1.2" stroke-linecap="round" d="M30 33Q32 35 34 33M28 37Q32 39 36 37"/>
-<path fill="#f3c94a" d="M41 54L44 51L47 54V56H41Z"/><circle cx="32" cy="55" r="1" fill="#f7e19c"/>
-</svg>'''
+# Owner-approved cropped original face. No name, phone, full card or metadata.
+face=Path(__file__).with_name('roof-guide-portrait').joinpath('portrait.jpg.b64').read_text().strip()
+import base64
+assert base64.b64decode(face,validate=True).startswith(b'\xff\xd8')
+avatar=f'<img class="sr-guide-avatar" aria-hidden="true" alt="" src="data:image/jpeg;base64,{face}">'
 topics={
  'config':('ເລີ່ມອອກແບບ','ເລືອກແບບເຮືອນ ແລະ ຊະນິດກະເບື້ອງ.','ປ້ອນກວ້າງ, ຍາວ, ຊາຍຄາ ແລະ ຄວາມລາດຊັນຕາມການວັດໜ້າງານ.','ແບບຕົວຢ່າງບໍ່ແມ່ນຂະໜາດກໍ່ສ້າງຈິງ.'),
  'studio':('ສຳຫຼວດ 3D','ລາກເພື່ອໝຸນ; ໃຊ້ 2 ນິ້ວເພື່ອຂະຫຍາຍ.','ໃຊ້ປຸ່ມສີຂຽວເລືອກ 3D, ໂຄງຮ່າງ ຫຼື 2D. ກົດຂະໜາດ ຫຼື ເສັ້ນແດງເບິ່ງແຕ່ລະສ່ວນ.','ປ່ຽນສີ, SHERA ແລະແສງໄດ້ໃນແຖບດຽວ; ຮູບ 3D ເປັນພາບຈຳລອງ.'),
@@ -45,7 +37,7 @@ brand=s[start+len(old):end].strip()
 s=s[:start]+f'<button id="srGuideHome" class="sr-guide-home no-print" type="button" data-sr-guide="auto" aria-label="ຜູ້ຊ່ວຍ SMART ROOF" aria-haspopup="dialog">{avatar}<span class="sr-guide-badge">?</span></button>'+s[end+6:]
 patch('<div id="projectDrawer" class="hidden bg-slate-800/95 border-t border-slate-700 px-3 sm:px-6 py-3">','<div id="projectDrawer" class="hidden bg-slate-800/95 border-t border-slate-700 px-3 sm:px-6 py-3">'+trigger('project'))
 css='''<style id="sr-guide-style">
-.sr-guide-avatar{display:block;width:34px;height:34px;flex:0 0 34px}
+.sr-guide-avatar{display:block;width:34px;height:34px;flex:0 0 34px;object-fit:cover;border-radius:12px;border:1px solid #c4e2e8;background:#e8f5fa}
 .sr-guide-home{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:3px;border:0;border-radius:14px;background:#263a51;cursor:pointer}
 .sr-guide-home .sr-guide-avatar{width:36px;height:36px}
 .sr-guide-badge{position:absolute;right:0;bottom:0;border-radius:50%;width:16px;height:16px;display:grid;place-items:center;background:#f3cc65;color:#102337;font-size:11px;font-weight:900;border:1px solid #102337}
@@ -54,7 +46,7 @@ css='''<style id="sr-guide-style">
 #srGuideDialog{width:min(92vw,440px);max-height:88dvh;overflow:auto;padding:0;border:1px solid #b9dde5;border-radius:22px;color:#183b55;background:#f7fbfd;box-shadow:0 24px 70px #0c21365c}
 #srGuideDialog::backdrop{background:#10233799}#srGuideDialog[open]{display:block}
 .sg-head{display:flex;align-items:center;gap:12px;padding:17px 17px 12px;background:#102337;color:#fff;border-radius:20px 20px 0 0}
-.sg-head .sr-guide-avatar{width:66px;height:66px;flex-basis:66px}.sg-head h2{margin:0;font-size:17px;font-weight:800}.sg-head p{font-size:11px;margin:2px 0;color:#b4dce6}
+.sg-head .sr-guide-avatar{width:66px;height:66px;flex-basis:66px;border-radius:19px;border:2px solid #32e3c2}.sg-head h2{margin:0;font-size:17px;font-weight:800}.sg-head p{font-size:11px;margin:2px 0;color:#b4dce6}
 .sg-close{margin-left:auto;flex:0 0 44px;width:44px;height:44px;border:1px solid #537084;border-radius:12px;font-size:21px;color:white;background:#243950;cursor:pointer}
 .sg-content{padding:14px 16px 18px}.sg-pick{display:block;width:100%;min-height:44px;border:1px solid #a7c6d4;border-radius:12px;background:#fff;color:#183b55;padding:8px;font-size:13px;font-weight:700}
 .sg-content ol{margin:12px 0;padding:0;list-style:none;counter-reset:srstep;display:grid;gap:8px}.sg-content li{counter-increment:srstep;display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.6;background:white;border:1px solid #ddebf0;border-radius:12px;padding:10px}.sg-content li::before{content:counter(srstep);flex:0 0 22px;border-radius:8px;background:#d5edf0;color:#126477;font-weight:800;text-align:center}
