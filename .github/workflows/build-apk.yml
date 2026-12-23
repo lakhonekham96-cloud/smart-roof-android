@@ -877,7 +877,7 @@ jobs:
                     document.getElementById('roofStyleTools').open=true;
                     const stage=document.getElementById('roofCanvasStage').getBoundingClientRect(),dock=document.getElementById('roofToolDock').getBoundingClientRect(),bar=document.getElementById('roofToolsToggles').getBoundingClientRect(),canvas=document.getElementById('threeCanvasContainer').getBoundingClientRect();
                     const buttons=[...document.querySelectorAll('#roofToolsToggles button,#roofToolDock .rt-row button,#roofToolDock .rt-scroll')].filter(b=>!b.hidden);
-                    const fit=buttons.every(b=>{const r=b.getBoundingClientRect();return r.width>=40&&r.height>=43&&r.left>=stage.left-1&&r.right<=stage.right+1&&r.bottom<=stage.top+1&&b.scrollWidth<=b.clientWidth+2;});
+                    const fit=buttons.every(b=>{const r=b.getBoundingClientRect();return r.width>=40&&r.height>=44&&parseFloat(getComputedStyle(b).paddingTop)>=7&&getComputedStyle(b).backgroundClip==='content-box'&&r.left>=stage.left-1&&r.right<=stage.right+1&&r.bottom<=stage.top+1&&b.scrollWidth<=b.clientWidth+2;});
                     const aligned=Math.abs(canvas.width-stage.width)<1&&Math.abs(canvas.height-stage.height)<1&&bar.bottom<=dock.bottom+1&&dock.bottom<=stage.top+1&&document.getElementById('roofToolDock').contains(document.getElementById('roofToolsToggles'))&&document.getElementById('roofToolDock').contains(document.getElementById('roofCladdingControls'));
                     const rects=buttons.map(b=>b.getBoundingClientRect());
                     const noOverlap=rects.every((a,i)=>rects.slice(i+1).every(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)<1||Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<1));
