@@ -68,17 +68,19 @@ public final class PdfSmokeRunner extends Instrumentation {
       Bundle roofResult=new Bundle();roofResult.putString("stream","\nPASS ANDROID_3D_ALL_14 (Android API 35 emulator WebView geometry and actual draw calls; not physical-device visual certification)\n");sendStatus(0,roofResult);
       String result=eval(web,"(()=>{for(const [k,v] of Object.entries({slopedArea:100,ridgeLength:10,hipLength:8,valleyLength:4,vergeLength:12,eaveLength:24,flashingLength:2}))document.getElementById('ab-'+k).value=v;document.getElementById('ab-calc').click();document.getElementById('ab-apply').click();document.getElementById('salesKind').value='boq';document.getElementById('salesMake').click();if(document.getElementById('salesPreview').hidden)document.getElementById('salesMake').click();return window.salesDocumentHtml.includes('Measured geometry')&&window.salesDocumentHtml.includes('PRELIMINARY');})()");
       if(!"true".equals(result))throw new AssertionError("Native WebView BOQ preview missing");
+      String quote=eval(web,"(()=>{localStorage.setItem('smartroof.sales.profile.v1',JSON.stringify({company:'QA Company'}));document.getElementById('proCustomer').value='QA Customer';document.getElementById('salesKind').value='quote';document.getElementById('salesRef').value='QA-A4-001';document.getElementById('salesMake').click();if(document.getElementById('salesPreview').hidden)document.getElementById('salesMake').click();const h=window.salesDocumentHtml;return h.includes('smartroofQuotation2027')&&h.includes('data:font/ttf;base64,')&&h.includes('QA-A4-001')&&h.includes('DRAFT')&&document.getElementById('salesPrint').getAttribute('href').endsWith('kind=quote&wide=0');})()");
+      if(!"true".equals(quote))throw new AssertionError("Native WebView A4 quote preview or embedded font missing");
       Method m=a.getClass().getDeclaredMethod("salesPrint",Uri.class);m.setAccessible(true);
       AtomicReference<Throwable> error=new AtomicReference<>();
-      runOnMainSync(()->{try{m.invoke(a,Uri.parse("https://smartroof.local/sales-print?kind=boq&wide=1"));}catch(Throwable e){error.set(e);}});
+      runOnMainSync(()->{try{m.invoke(a,Uri.parse("https://smartroof.local/sales-print?kind=quote&wide=0"));}catch(Throwable e){error.set(e);}});
       if(error.get()!=null)throw new AssertionError(error.get());
       PrintJob job=null;
       for(int n=0;n<30;n++){
         job=(PrintJob)field(a,"salesJob");if(job!=null)break;SystemClock.sleep(1000);
       }
       if(job==null)throw new AssertionError("Android PrintManager did not create a print job");
-      if(!"SMART ROOF boq".equals(job.getInfo().getLabel())||job.isFailed()||job.isCancelled())throw new AssertionError("Unexpected print-job state");
-      report.putString("stream","\nPASS NATIVE_PRINT_JOB_CREATED: Android emulator WebView to PrintManager. PDF save on physical Android not verified.\n");
+      if(!"SMART ROOF quote".equals(job.getInfo().getLabel())||job.isFailed()||job.isCancelled())throw new AssertionError("Unexpected print-job state");
+      report.putString("stream","\nPASS NATIVE_PRINT_JOB_CREATED: Android emulator A4 quotation WebView to PrintManager; physical Android PDF save not verified.\n");
       finish(Activity.RESULT_OK,report);
     }catch(Throwable e){
       report.putString("stream","\nFAIL ANDROID_3D_OR_NATIVE_PRINT: "+e+"\n");

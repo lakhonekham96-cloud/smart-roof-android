@@ -57,3 +57,5 @@ for(const f of [
  assert(elements.roofDimPanel.hidden&&elements.roofDimOverlay.hidden);
 }
 console.log('PASS dimension toggles, axis order, portrait sizing, photo porch and unchanged metrics.');
+
+require("./quote-pdf.test.cjs")(html);
