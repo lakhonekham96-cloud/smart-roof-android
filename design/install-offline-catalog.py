@@ -7,6 +7,11 @@ rows=[r for f in files for r in json.loads((root/f).read_text())]
 assert len(rows)>600 and {r['brand'] for r in rows}=={'SCG','SHERA','TOA','Beger','Denzo','U-90'}
 # JSON text is embedded in local script; guard against closing script markup.
 data='window.SMART_ROOF_CATALOG_DATA='+json.dumps(rows,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';'
+# SMART PAINT snapshot contains only the three color fields, not private projects/photos.
+legacy=json.loads((root/'toa-smart-paint-snapshot.json').read_text())
+assert len(legacy)==len({r['code'] for r in legacy})==3627
+data+='window.SMART_ROOF_TOA_SNAPSHOT='+json.dumps(legacy,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';'
+
 script='<script>'+data+'\n'+(root/'offline-catalog.js').read_text()+'</script>'
 css='<style>'+(root/'offline-catalog.css').read_text()+'</style>'
 markup=(root/'offline-catalog.html').read_text()

@@ -2,11 +2,24 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const files=['scg-catalog-data.json','shera-catalog-data.json','toa-beger-catalog-data.json','denzo-u90-catalog-data.json'];
 const data=files.flatMap(f=>JSON.parse(fs.readFileSync(path.join(__dirname,f))));
 global.SMART_ROOF_CATALOG_DATA=data;
+const old=JSON.parse(fs.readFileSync(path.join(__dirname,'toa-smart-paint-snapshot.json')));global.SMART_ROOF_TOA_SNAPSHOT=old;
 const api=require('./offline-catalog.js');
-assert(data.length>650);
+assert.equal(api.data.length,4115);
+assert.equal(api.data.filter(x=>api.hex(x.hex)).length,3761);
+assert.equal(old.length,3627);
+const toa=api.data.filter(x=>x.brand==='TOA'&&x.colorCode);
+assert.equal(toa.length,3631);assert.equal(new Set(toa.map(x=>x.colorCode)).size,3631);
+const map=new Map(toa.map(x=>[x.colorCode,x]));
+for(const row of old)assert.equal(map.get(row.code).hex.toUpperCase(),row.hex.toUpperCase(),row.code);
+for(const row of data.filter(x=>x.brand==='TOA'&&x.colorCode))assert.deepEqual(map.get(row.colorCode),row);
+for(const code of ['N6268','B4039','B4094'])assert(map.get(code).note.includes('avoid exterior'));
+assert.deepEqual(toa.filter(x=>/^\d+$/.test(x.colorCode)&&((+x.colorCode>=8285&&+x.colorCode<=8332)||(+x.colorCode>=8430&&+x.colorCode<=8436))).map(x=>x.colorCode).sort(),['8286','8288','8302','8320']);
+assert(api.search('swatches','TOA','#F5EEE4').some(x=>x.colorCode==='8796'));
+assert.throws(()=>api.mergeToaSnapshot(data,[{code:'8285',name:'blocked',hex:'#000000'}]));
+assert.throws(()=>api.mergeToaSnapshot(data,[{code:'N6268',name:'wrong',hex:'#000000'}]));
 assert.equal(api.roof.length,12);
 assert.deepEqual(new Set(data.map(x=>x.brand)),new Set(['SCG','SHERA','TOA','Beger','Denzo','U-90']));
-for(const x of data){assert(x.brand&&x.model&&x.family&&x.sourceTitle&&x.sourceUrl);if(x.hex)assert(api.hex(x.hex));}
+for(const x of api.data){assert(x.brand&&x.model&&x.family&&x.sourceTitle&&x.sourceUrl);if(x.hex)assert(api.hex(x.hex));}
 assert.equal(api.search('swatches','TOA','N6268').length,1);
 assert(api.search('swatches','Beger','186-4').length===1);
 assert(api.search('swatches','U-90','T-106').some(x=>x.hex));
@@ -27,4 +40,16 @@ if(app){
  assert(app.includes("state.twinAccessoryProfile==='scgHybrid'?20:15"));
  assert(app.includes('id="marketPanel" hidden'));
 }
-console.log('PASS OFFLINE_CATALOG',data.length,'references',data.filter(x=>api.hex(x.hex)).length,'swatches',api.roof.length,'rate-verified SCG models');
+console.log('PASS OFFLINE_CATALOG',api.data.length,'references',api.data.filter(x=>api.hex(x.hex)).length,'swatches',api.roof.length,'rate-verified SCG models');
+assert.equal(api.materialGroupForBoq('cpacMain'),'cpac_tile');
+assert.equal(api.materialGroupForBoq('twinMain150'),'twin_tile');
+assert.equal(api.materialGroupForBoq('cpacRidge'),'ridge');
+assert.equal(api.materialGroupForBoq('refboq_twin150_0_v7'),'twin_tile');
+assert.equal(api.materialGroupForBoq('refboq_twin120_8_v7'),'batten_twin');
+assert.equal(api.materialGroupForBoq('paint_0'),null);
+assert.equal(api.materialGroupForBoq('sheraWall'),null);
+assert.equal(api.materialGroupForCatalog(api.data.find(x=>x.brand==='SCG'&&x.model==='CPAC')),'cpac_tile');
+assert.equal(api.materialGroupForCatalog(api.data.find(x=>x.brand==='SCG'&&x.model.includes('Hybrid 120'))),'twin_tile');
+const goodPack=JSON.stringify({format:'SMART_ROOF_PRIVATE_MATERIAL_PHOTOS_V1',photos:{cpac_tile:'data:image/jpeg;base64,AA=='}});assert.equal(api.parseMaterialPack(goodPack).cpac_tile,'data:image/jpeg;base64,AA==');
+for(const bad of [{format:'wrong',photos:{}},{format:'SMART_ROOF_PRIVATE_MATERIAL_PHOTOS_V1',photos:{unknown:'data:image/jpeg;base64,AA=='}},{format:'SMART_ROOF_PRIVATE_MATERIAL_PHOTOS_V1',photos:{cpac_tile:'https://invalid.test/a.jpg'}},{format:'SMART_ROOF_PRIVATE_MATERIAL_PHOTOS_V1',photos:{cpac_tile:'data:image/svg+xml;base64,AA=='}}])assert.throws(()=>api.parseMaterialPack(JSON.stringify(bad)));
+console.log('PASS PRIVATE_MATERIAL_PHOTO_GROUPS mapping and no external URL imports');

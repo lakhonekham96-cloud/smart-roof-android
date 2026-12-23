@@ -31,3 +31,5 @@
 .oc-private-boq-photo[hidden],.oc-boq-button[hidden]{display:none!important}
 .oc-boq-button,.oc-jump{border:1px solid #a6c9c5;background:#effaf8;border-radius:8px;padding:6px 10px;color:#086d66;font-weight:700;min-height:40px;margin:3px}
 @media print{.oc-boq-button,.oc-private-boq-photo,.oc-jump{display:none!important}}
+
+.oc-photo-pack{background:#e9f5f2;border:1px solid #b5d1cd;border-radius:12px;padding:8px;margin:8px 0}.oc-photo-pack small{display:block;margin-top:5px;color:#0b504c}.oc-photo-label{display:block;font-size:11px;color:#0b504c;margin:3px 0;font-weight:700}.oc-photo-label[hidden]{display:none!important}.oc-material-default{display:inline-flex;vertical-align:middle;max-width:56px;margin-right:6px}.oc-material-default svg{width:48px;height:40px}@media print{.oc-photo-label,.oc-photo-pack,.oc-material-default{display:none!important}}

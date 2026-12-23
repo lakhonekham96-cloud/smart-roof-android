@@ -48,6 +48,7 @@ on:
       - 'design/scg-catalog-data.json'
       - 'design/shera-catalog-data.json'
       - 'design/toa-beger-catalog-data.json'
+      - 'design/toa-smart-paint-snapshot.json'
       - 'design/denzo-u90-catalog-data.json'
       - 'design/offline-catalog.js'
       - 'design/offline-catalog.css'
@@ -114,6 +115,7 @@ on:
       - 'design/scg-catalog-data.json'
       - 'design/shera-catalog-data.json'
       - 'design/toa-beger-catalog-data.json'
+      - 'design/toa-smart-paint-snapshot.json'
       - 'design/denzo-u90-catalog-data.json'
       - 'design/offline-catalog.js'
       - 'design/offline-catalog.css'
@@ -1220,6 +1222,7 @@ jobs:
             grep 'PASS ANDROID_ALL_HOUSE_DETAILS_16' /tmp/native-print-result.txt
             grep 'PASS ANDROID_BOQ_3_CATEGORIES' /tmp/native-print-result.txt
             grep 'PASS ANDROID_OFFLINE_CATALOG' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_PRIVATE_PHOTO_PACK' /tmp/native-print-result.txt
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
