@@ -28,7 +28,14 @@ patch("          const brkBL = [-xGable, yBreak, -zBreak];","          const brk
 patch('            const upperDrainStart = eaveLog.length;', '            roofPartGroup="high";\n            const upperDrainStart = eaveLog.length;')
 patch('          const effHipTan = Math.min(m.tanT, 0.36);','          roofPartGroup="main";\n          const effHipTan = Math.min(m.tanT, 0.36);')
 patch('[-houseX / 2 + wingWallW / 2, houseX / 2 - wingWallW / 2].forEach((wxCenter) => {','[-houseX / 2 + wingWallW / 2, houseX / 2 - wingWallW / 2].forEach((wxCenter) => {\n            roofPartGroup=wxCenter<0?"leftWing":"rightWing";')
-patch('      rebuild3DScene(m);\nconst items = getBOQItems(m);', '      rebuild3DScene(m);\n      renderRoofParts(m);\nconst items = getBOQItems(m);')
+patch('      rebuild3DScene(m);\nconst items = getBOQItems(m);', '      rebuild3DScene(m);\n      if(roofEdgeOn)roofModelEdges(m);\n      renderRoofParts(m);\nconst items = getBOQItems(m);')
+patch(' <!-- Floating Glass KPI Pill -->',"""
+ <button id="roofEdgeToggle" type="button" aria-pressed="false" aria-controls="roofParts roofEdgeOverlay" onclick="setRoofEdgeMode(!roofEdgeOn)"
+ style="position:absolute;top:116px;left:50%;transform:translateX(-50%);z-index:12;min-height:40px;padding:0 12px;border-radius:11px;background:#991b1b;color:white;border:1px solid #fecaca;font-size:12px;font-weight:800;white-space:nowrap">ເສັ້ນແດງ: ປິດ</button>
+ <svg id="roofEdgeOverlay" aria-hidden="true" style="display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8"></svg>
+ <!-- Floating Glass KPI Pill -->""")
+patch('        drawRoofDimensions();', '        drawRoofDimensions();\n        drawRoofEdgeOverlay();')
+patch(' roofDimsOn=!roofDimsOn;', ' roofDimsOn=!roofDimsOn;\n if(roofDimsOn&&typeof roofEdgeOn!=="undefined"&&roofEdgeOn)setRoofEdgeMode(false);')
 patch(' <!-- Geometry Measurement Footer Strip -->','''
  <style>
  #roofParts{padding:10px 12px;background:#fff;border-top:1px solid #cbdce5;color:#153248;font-size:12px;overflow-wrap:anywhere}
@@ -41,6 +48,8 @@ patch(' <!-- Geometry Measurement Footer Strip -->','''
  #roofParts dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px;margin:5px 0 0}
  #roofParts dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
  #roofParts .rp-red{margin:8px 0;padding:9px;background:#fff5f4;border:1px solid #fecaca;border-radius:10px}
+ #roofParts .rp-red select{display:block;width:100%;min-height:44px;background:white;border:1px solid #c97575;border-radius:7px;padding:4px;color:#522222;font-size:12px}
+ #roofParts .rp-red button{cursor:pointer;border:0}
  #roofParts .rp-red strong{color:#991b1b}
  #roofParts .rp-red dl{align-items:center;row-gap:6px}
  #roofParts .rp-red .rp-num{background:#b91c1c}

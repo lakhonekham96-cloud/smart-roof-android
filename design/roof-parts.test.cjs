@@ -34,10 +34,10 @@ const cos=d=>Math.cos(d*Math.PI/180);
 for(const [w,d,p,ext,q] of [[11,8.5,12,2,5],[7,13,32,3,17]]){
  const g=c.SmartRoofPhotoModels.model(2,w,d,p,ext,q,.7);
  const es=markedShedEdges('photo_shed_canopy',g);
- assert.equal(Array.from(es,e=>e.id).join(''),'ABC');
+ assert.equal(Array.from(es,e=>e.id).join(''),'ABCD');
  close(es[0].length,d/cos(p));close(es[0].plan,d);
  close(es[1].length,w);close(es[1].plan,w);
- close(es[2].length,ext/cos(q));close(es[2].plan,ext);
+ close(es[2].length,ext/cos(q));close(es[2].plan,ext);close(es[3].length,w);close(es[3].plan,w);
  assert(es[0].a===g.faces[0][0]&&es[0].b===g.faces[0][3]);
  assert(es[1].a===g.faces[0][0]&&es[1].b===g.faces[0][1]);
  assert(es[2].a===g.faces[1][1]&&es[2].b===g.faces[1][2]);
@@ -45,3 +45,21 @@ for(const [w,d,p,ext,q] of [[11,8.5,12,2,5],[7,13,32,3,17]]){
 }
 assert.equal(markedShedEdges('photo_shed_canopy',null).length,0);
 console.log('PASS marked model-14 3D edge lengths and horizontal runs');
+{
+ const es=c.SmartRoofParts.modelEdges(slab('a',0,10,0,6,x=>x*.5));
+ assert.equal(es.length,4);close(es.reduce((a,b)=>a+b.plan,0),32);
+ close(es.reduce((a,b)=>a+b.length,0),12+20*Math.hypot(1,.5));
+ // T junction: split triangle seam at midpoint on one side only.
+ const A=[0,0,0],B=[8,0,0],C=[8,0,6],D=[0,0,6],M=[4,0,3];
+ const es2=c.SmartRoofParts.modelEdges([[A,B,C],[A,M,D],[M,C,D]].map(points=>({label:'x',points})));
+ assert.equal(es2.length,4);close(es2.reduce((a,b)=>a+b.length,0),28);
+}
+{
+ const g=c.SmartRoofPhotoModels.model(2,11,8.5,12,2,5,.7),inputs=g.faces.flatMap((f,i)=>[[f[0],f[1],f[2]],[f[0],f[2],f[3]]].map(points=>({label:i?'porch':'main',points})));
+ const marked=c.SmartRoofParts.markedShedEdges('photo_shed_canopy',g),es=c.SmartRoofParts.modelEdges(inputs,marked);
+ assert.equal(es.length,8);assert.equal(Array.from(es.slice(0,4),e=>e.id).join(''),'ABCD');
+ for(let i=0;i<4;i++){close(es[i].length,marked[i].length);close(es[i].plan,marked[i].plan);}
+ const two=c.SmartRoofParts.modelEdges([...slab('a',0,5,0,6,x=>x),...slab('b',5,10,0,6,x=>10-x)]);
+ assert.equal(two.length,7);assert.equal(two.filter(e=>e.labels.length===2).length,1);
+}
+console.log('PASS boundary geometry: no triangle diagonal, T-junction, deduplicated ridge, model-14 A-D');
