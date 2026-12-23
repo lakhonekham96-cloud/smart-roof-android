@@ -22,7 +22,7 @@ assert s.count(anchor)==1
 s=s.replace(anchor,(root/'photo-paint.html').read_text()+anchor,1)
 end='</body>\n</html>'
 assert s.count(end)==1
-script='<style>'+(root/'photo-paint.css').read_text()+'</style><script>'+(root/'photo-paint-core.js').read_text()+'\n'+(root/'photo-paint-ui.js').read_text()+'</script>\n'
+script='<style>'+(root/'photo-paint.css').read_text()+'</style><script>'+(root/'photo-paint-core.js').read_text()+'\nwindow.SMART_ROOF_LOCAL_MODEL_AVAILABLE=true;\n'+(root/'photo-paint-precision.js').read_text()+'\n'+(root/'photo-paint-ui.js').read_text()+'</script>\n'
 assert '</script' not in (root/'photo-paint-core.js').read_text().lower()
 assert '</script' not in (root/'photo-paint-ui.js').read_text().lower()
 p.write_text(s.replace(end,script+end))

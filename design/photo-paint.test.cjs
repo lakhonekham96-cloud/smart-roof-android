@@ -16,3 +16,6 @@ const clean=C.cleanRect(orig,w,h,14,16,21,22);assert(clean);const [x0,y0,x1,y1]=
 assert.equal(C.cleanRect(orig,w,h,1,1,58,38),null);
 if(process.argv[2]){const app=fs.readFileSync(process.argv[2],'utf8');for(const token of ['id="ppStudio"','id="ppAuto"','id="ppClean"','id="ppSaveBoard"','smartRoofPaintPngChunk','SmartRoofPhotoPaintCore','smartRoofPaintNativePhotoChunk'])assert(app.includes(token));}
 console.log('PASS PHOTO_PAINT offline prompt code correction, zone masks, unselected pixels exact, shading, bounded obstacle removal and board hooks');
+const edgeLabels=new Uint8Array(w*h);for(let yy=13;yy<22;yy++)for(let xx=13;xx<19;xx++)edgeLabels[yy*w+xx]=1;
+const refined=C.refineEdges(orig,edgeLabels,w,h,3);assert(refined.added>0);assert.equal(refined.labels[18*w+30],0);const refinedPaint=C.paintPixels(orig,refined.labels,q.palette.map(x=>x.hex),w,h);for(let p=0;p<refined.labels.length;p++)if(!refined.labels[p])assert.deepEqual(refinedPaint.data.slice(p*4,p*4+4),orig.slice(p*4,p*4+4));
+console.log('PASS PRECISION_EDGE_REFINE guided fringe recovery and exact unselected pixels');

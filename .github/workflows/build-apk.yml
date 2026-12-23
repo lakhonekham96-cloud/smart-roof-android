@@ -62,6 +62,9 @@ on:
       - 'design/photo-paint.test.cjs'
       - 'design/install-photo-paint.py'
       - 'design/install-photo-paint-native.py'
+      - 'design/install-photo-paint-model-native.py'
+      - 'design/photo-paint-precision.js'
+      - 'design/bundle-photo-paint-model.sh'
       - 'design/install-catalog-photo-native.py'
       - 'design/install-roof-calculation-audit.py'
       - 'design/boq-categories.test.cjs'
@@ -136,6 +139,9 @@ on:
       - 'design/photo-paint.test.cjs'
       - 'design/install-photo-paint.py'
       - 'design/install-photo-paint-native.py'
+      - 'design/install-photo-paint-model-native.py'
+      - 'design/photo-paint-precision.js'
+      - 'design/bundle-photo-paint-model.sh'
       - 'design/install-catalog-photo-native.py'
       - 'design/install-roof-calculation-audit.py'
       - 'design/boq-categories.test.cjs'
@@ -924,10 +930,14 @@ jobs:
           node design/offline-catalog.test.cjs project/app/src/main/assets/index.html
           python design/install-catalog-photo-native.py project/app/src/main/java/la/smartroof/app/MainActivity.java
           python design/install-photo-paint-native.py project/app/src/main/java/la/smartroof/app/MainActivity.java
+          python design/install-photo-paint-model-native.py project/app/src/main/java/la/smartroof/app/MainActivity.java
           node design/photo-paint.test.cjs project/app/src/main/assets/index.html
           node design/photo-roof-integrated.test.cjs project/app/src/main/assets/index.html
           node design/roof-shera-calc.test.js
           node design/boq-categories.test.cjs project/app/src/main/assets/index.html
+      - name: Bundle offline MobileSAM and ONNX Runtime
+        timeout-minutes: 8
+        run: bash design/bundle-photo-paint-model.sh project/app/src/main/assets "$RUNNER_TEMP/paint-ml"
       - name: Offline browser functional regression
         timeout-minutes: 12
         run: |
@@ -1185,6 +1195,11 @@ jobs:
             assert 'class="boq-photo"' not in html
             assert 'function boqPhoto(' not in html
             assert 'assets/reference-photos.json' not in names
+            import hashlib
+            for f,digest in {'encoder.onnx':'580f5fb648ea1062c0aabc26217aed56921985f03f0cbbd852bba81d760cc749','decoder.onnx':'93915fc7c993ab9d59ab8c9ccd3bce37f7509c81ab4150a74abd4d2abbd8570d'}.items():
+              assert hashlib.sha256(z.read('assets/paint-model/'+f)).hexdigest()==digest
+            assert 'assets/paint-model/ort-wasm-simd-threaded.wasm' in names
+
             assert 'id="boq-quantity-lock"' in html
             assert 'id="boq-fluid-layout"' in html
             assert 'SmartRoofReferenceModels' not in html and 'referencePreview' not in html and '3D Reference' not in html
@@ -1240,6 +1255,7 @@ jobs:
             grep 'PASS ANDROID_OFFLINE_CATALOG' /tmp/native-print-result.txt
             grep 'PASS ANDROID_PRIVATE_PHOTO_PACK' /tmp/native-print-result.txt
             grep 'PASS ANDROID_PHOTO_PAINT' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_MOBILESAM_LOCAL' /tmp/native-print-result.txt
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"

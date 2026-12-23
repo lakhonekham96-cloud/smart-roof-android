@@ -23,7 +23,7 @@ public final class PdfSmokeRunner extends Instrumentation {
   private String eval(WebView web,String js) throws Exception {
     CountDownLatch done=new CountDownLatch(1); AtomicReference<String> result=new AtomicReference<>();
     runOnMainSync(()->web.evaluateJavascript(js,v->{result.set(v);done.countDown();}));
-    if(!done.await(60,TimeUnit.SECONDS))throw new AssertionError("WebView JS timeout");
+    if(!done.await(120,TimeUnit.SECONDS))throw new AssertionError("WebView JS timeout");
     return result.get();
   }
   @Override public void onStart() {
@@ -105,6 +105,11 @@ public final class PdfSmokeRunner extends Instrumentation {
       if(!paintLoaded)throw new AssertionError("Offline house photo picker callback");
       String paintTest=eval(web,"(()=>{const p=window.SmartRoofPhotoPaint,q=p.getState(),b=p.exportCanvas(true),plain=p.exportCanvas(false),old=JSON.stringify(getBOQItems(calculateRoofMetrics()));document.getElementById('ppPrompt').value='60% Lagoon Glaze N6412\\n30% Whale Grey N6410\\n10% Pure White AG1000';document.getElementById('ppUsePrompt').click();const z=p.getState(),out=SmartRoofPhotoPaintCore.paintPixels(z.source,z.labels,z.palette.map(x=>x.hex));let kept=true;for(let n=0;n<z.labels.length;n++)if(!z.labels[n])for(let k=0;k<4;k++)if(out.data[n*4+k]!==z.source[n*4+k])kept=false;return b.height>48&&plain.width===64&&plain.height===48&&z.palette.map(x=>x.code).join(',')==='N6413,N6410,CUSTOM'&&kept&&old===JSON.stringify(getBOQItems(calculateRoofMetrics()));})()");
       if(!"true".equals(paintTest))throw new AssertionError("Offline paint prompt, PNG board, mask or BOQ");
+      eval(web,"(()=>{window.roofMlStatus='RUNNING';const q=window.SmartRoofPhotoPaint.getState();window.SmartRoofPaintPrecision.segment(q.source,q.w,q.h,[[22,23]],[[2,2]], [8,14,55,41]).then(r=>{window.roofMlStatus=(Number.isFinite(r.score)&&r.mask.length===q.w*q.h&&r.count>0&&r.count<q.w*q.h)?'PASS':'INVALID';}).catch(e=>{window.roofMlStatus='ERROR '+String(e);});return true;})()");
+      String mobileSamStatus="";
+      for(int mlWait=0;mlWait<180;mlWait++){mobileSamStatus=eval(web,"window.roofMlStatus");if(!JSONObject.quote("RUNNING").equals(mobileSamStatus))break;SystemClock.sleep(1000);}
+      if(!JSONObject.quote("PASS").equals(mobileSamStatus))throw new AssertionError("On-device MobileSAM failed: "+mobileSamStatus);
+      Bundle mlResult=new Bundle();mlResult.putString("stream","\nPASS ANDROID_MOBILESAM_LOCAL packaged offline WebAssembly encoder and decoder inference\n");sendStatus(0,mlResult);
       Bundle paintResult=new Bundle();paintResult.putString("stream","\nPASS ANDROID_PHOTO_PAINT offline PNG import callback, prompt correction, unselected pixels and board render; actual handset PNG file save not tested\n");sendStatus(0,paintResult);
       Bundle catalogResult=new Bundle();catalogResult.putString("stream","\nPASS ANDROID_OFFLINE_CATALOG 4115 records, 3761 digital swatches; 3631 TOA codes, model reference math and unchanged BOQ\n");sendStatus(0,catalogResult);
       Bundle groupResult=new Bundle();groupResult.putString("stream","\nPASS ANDROID_BOQ_3_CATEGORIES distinct SHERA walls and openings, roof and paint quantity and total, unchanged roof data\n");sendStatus(0,groupResult);
