@@ -29,3 +29,12 @@ console.log('PASS MEASURED_PAINT 3 independent areas, quantity, waste, pack roun
 
 const op=C.onlinePrompt(q.palette,true);assert(op.includes('N6413')&&op.includes('#E0E2E1')&&op.includes('roof sheets')&&op.includes('Remove only temporary objects'));assert(C.onlinePrompt(q.palette,false).includes('Keep all objects'));assert(C.onlineAspectOK(1440,709,1430,704));assert(!C.onlineAspectOK(1440,709,1024,1024));assert.throws(()=>C.onlinePrompt([],true));
 console.log('PASS ONLINE_PAINT_HANDOFF verified palette prompt and aspect-ratio guard; no automatic upload');
+const defaultCodePalette=C.resolvePaintCodes(['N6412','N6410','AG1000'],colors);
+assert.deepEqual(defaultCodePalette.map(C.userPaintCode),['N6412','N6410','AG1000']);
+assert.equal(defaultCodePalette[0].hex,'#B5BBB7');assert.equal(defaultCodePalette[2].hex,'#FFFFFF');assert.equal(defaultCodePalette[2].code,'CUSTOM');
+assert.throws(()=>C.resolvePaintCodes(['N6412','fake','AG1000'],colors));assert.equal(C.resolvePaintCodes(['N6412','N6410','#123456'],colors)[2].hex,'#123456');
+const generated=C.onlineEditPrompt(defaultCodePalette,'paint',false,'',1440,709);assert(generated.includes('ສີຫຼັກ (60%)')&&generated.includes('ລະຫັດ N6412')&&generated.includes('AG1000')&&generated.includes('#B5BBB7')&&generated.includes('1440:709')&&generated.includes('manufacturer HEX not verified'));
+const cleanPrompt=C.onlineEditPrompt(defaultCodePalette,'clean',false,'remove only the car',1440,709);assert(cleanPrompt.includes('Do not paint')&&cleanPrompt.includes('remove only the car')&&!cleanPrompt.includes('Main paint:'));
+assert.equal(C.chooseOnlineProvider('auto',null),'gemini');assert.equal(C.chooseOnlineProvider('auto','gemini'),'chatgpt');assert.equal(C.chooseOnlineProvider('auto','chatgpt'),'gemini');assert.equal(C.chooseOnlineProvider('gemini','gemini'),'gemini');assert.equal(C.chooseOnlineProvider('chatgpt','chatgpt'),'chatgpt');assert.throws(()=>C.chooseOnlineProvider('evil','gemini'));
+assert.equal(C.onlineProviders.chatgpt.url,'https://chatgpt.com/');assert.equal(C.onlineProviders.gemini.path,'/paint-online-gemini');
+console.log('PASS DUAL_AI_PROMPT_TEMPLATE exact three codes, user template, clean separate, fixed providers, auto alternation');

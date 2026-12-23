@@ -46,3 +46,36 @@ The obstacle-only prompt preserves existing colors and does not generate a palet
 board. The user must compare the online result with the original and confirm the
 same house and edges before saving; this is human review, not automatic identity
 verification. Customer photo sharing requires permission.
+
+
+## Two online image assistants and 60/30/10 template
+
+The same two main actions launch either Gemini or ChatGPT. Auto starts with
+Gemini and alternates after each handoff (manual provider selector remains).
+A failure can advance Auto; the app cannot see a remote model's daily quota,
+generation state or errors. No paid image API, account cookie, or API key is
+embedded. The user's existing provider app or website performs generation.
+
+The user's Lao exterior paint prompt is retained with three editable codes
+(60/30/10). N6412 is Mindful Greige (#B5BBB7), N6410 Whale Grey (#686E6D) from
+the TOA digital catalog. AG1000 is a white product-reference code; the
+#FFFFFF visual is approximate, not a manufacturer-verified HEX. Unknown codes
+are refused, and literal custom HEX values are marked as digital references.
+Custom free-text directions allow photo-only export, not a misleading shade
+board. Explicit palette changes are checked at import; compare the original
+and generated photo before saving. The separate obstacle-removal prompt preserves
+paint color and house geometry.
+
+On Android, a user gesture starts the selected provider. Before sharing the
+house photograph, a dialog names that provider and asks whether to attach the
+photo or open only. On Attach, a metadata-free PNG of the selected local image
+is served from the app's private cache using an unexported read-only content
+provider, and only the official provider package gets a temporary URI grant.
+Image and prompt are handed to that application via Android ACTION_SEND; the
+user reviews and submits there. No automatic upload or submission occurs in
+SMART ROOF. If the installed app does not accept an image intent, the selected
+provider website opens with prompt copied, and the user can add the image
+manually. A cache entry is not usable after 24 hours; old entries are cleaned
+on provider startup/next share. Returning results uses the existing local
+image picker and before/after review. Native AI app launch and attachment
+handling require testing on a signed-in physical Android phone.

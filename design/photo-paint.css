@@ -48,3 +48,17 @@
 #ppStudio .pp-shade-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
 #ppStudio .pp-shade-code{font-size:10px;line-height:1.25}
 #ppStudio .pp-role-card{font-size:10px}
+
+#ppStudio .pp-provider-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;margin:5px 0}
+#ppStudio .pp-provider-row label{font-size:12px;white-space:nowrap}
+#ppStudio .pp-provider-row select{font-size:12px;min-height:44px}
+#ppStudio .pp-provider-row small{grid-column:1/-1;font-size:11px;color:#075f57}
+#ppStudio .pp-provider-row[hidden],#ppStudio .pp-ai-quick[hidden]{display:none!important}
+#ppStudio #ppOnlineImport{min-height:44px;font-size:12px;background:#fff;color:#14675f;border:1px solid #b7d4cf;margin:3px 0}
+
+#ppStudio .pp-code-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:7px}
+#ppStudio .pp-code-grid label{font-size:10px;color:#075f57}
+#ppStudio .pp-code-grid input{font-size:12px;font-weight:700;min-height:44px;padding:6px 4px;text-transform:uppercase}
+#ppStudio #ppCodeHint{font-size:10px;margin:4px 0;color:#486a73}
+/* Native narrow screens: prevent adjoining studio select controls widening the page. */
+@media(max-width:480px){#selectCpacSpacing,#ppItem,#roofCladdingSelect{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}}
