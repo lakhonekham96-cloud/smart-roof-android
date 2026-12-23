@@ -11,8 +11,8 @@ def patch(old,new):
  assert s.count(old)==1, (old,s.count(old))
  s=s.replace(old,new,1)
 assert 'SmartRoofPhotoModels' not in s
-names=[('photo_double_gable','12. ຈົ່ວຄູ່ມຸກໜ້າ'),('photo_nordic_gable','13. ຈົ່ວສອງທິດ Nordic'),('photo_shed_canopy','14. ເພີງ + ກັນສາດ')]
-paths=['M12 36L45 8L78 36H12ZM7 40L29 22L51 40H7Z','M8 34L24 15H52L67 34ZM44 36L65 10L84 36Z','M8 17L80 7V14L8 24ZM12 39L75 30V36L12 45Z']
+names=[('photo_double_gable','12. ຈົ່ວຄູ່ມຸກໜ້າ'),('photo_nordic_gable','13. ຈົ່ວສອງທິດ Nordic'),('photo_shed_canopy','14. ເພີງ + ກັນສາດ'),('photo_video_modern','15. ໂມເດີນ 3 ນອນ 2 ນ້ຳ')]
+paths=['M12 36L45 8L78 36H12ZM7 40L29 22L51 40H7Z','M8 34L24 15H52L67 34ZM44 36L65 10L84 36Z','M8 17L80 7V14L8 24ZM12 39L75 30V36L12 45Z','M8 10H38V16H8ZM38 17H82V23H38ZM38 32H82V38H38ZM11 18H34V46H11Z']
 markup=''.join(f'<button type="button" data-shape="{k}" class="shape-btn p-2 rounded-xl border-2 border-slate-200 bg-slate-50/60 flex flex-col items-center gap-1"><svg class="w-14 h-9" viewBox="0 0 90 56"><path d="{v}" fill="#526779" stroke="#17283a" stroke-width="1.3"/></svg><span class="text-[11px] font-bold">{n}</span></button>\n' for (k,n),v in zip(names,paths))
 a=s.index('<!-- Card 2: Realistic 3D Color')
 b=s.rfind('            </button>',0,a)+len('            </button>')
@@ -46,7 +46,7 @@ patch("const pad = 48;\n      const availW", """if(m.photoGeometry){photoRoofPla
       const pad = 48;
       const availW""")
 # Existing shape selection applies pitch preset after its normal switch.
-patch("document.getElementById('inputEave').value = state.eave;\n      document.getElementById('inputPitchRange')", """if(photoShapeId(shapeKey)>=0){state.pitch=shapeKey==='photo_shed_canopy'?12:30;}
+patch("document.getElementById('inputEave').value = state.eave;\n      document.getElementById('inputPitchRange')", """if(photoShapeId(shapeKey)>=0){state.pitch=shapeKey==='photo_video_modern'?8:shapeKey==='photo_shed_canopy'?12:30;}
       document.getElementById('inputEave').value = state.eave;
       document.getElementById('inputPitchRange')""")
 # Make assumption and incomplete takeoff visible; never auto-apply a manual accessory BOM.

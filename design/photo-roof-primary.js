@@ -1,5 +1,5 @@
 /* Primary SMART ROOF v7 viewer adapter for three photo-inspired concept shapes. */
-const PHOTO_SHAPES=['photo_double_gable','photo_nordic_gable','photo_shed_canopy'];
+const PHOTO_SHAPES=['photo_double_gable','photo_nordic_gable','photo_shed_canopy','photo_video_modern'];
 function photoShapeId(shape){return PHOTO_SHAPES.indexOf(shape)}
 function photoRoofGeometry(shape,w,d,pitch,eave){
  const id=photoShapeId(shape);

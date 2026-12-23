@@ -116,7 +116,8 @@ const roofSheraMatched=Object.freeze({
   modern_2shed:       {name:'ສອງເພີງໂມເດີນ · ຟ້າເທົາ–ຂາວ',   wall:'#9aadb7',grain:[46,78,90],  trim:[204,213,217],zones:[.35,.25,.48,.48,0]},
   photo_double_gable: {name:'ຈົ່ວຄູ່ · ຄຣີມ–ໄມ້ອົບອຸ່ນ',      wall:'#e5d4ca',grain:[151,94,65], trim:[113,66,43],zones:[.42,.20,.41,.40,1],photo:0},
   photo_nordic_gable: {name:'Nordic · ຝາຂາວ ແລະລະແນງໄມ້ຕັ້ງ',wall:'#f1eee7',grain:[161,116,78],trim:[123,88,53],zones:[.60,-.33,-.22,.41,2],vertical:true,photo:1},
-  photo_shed_canopy:  {name:'ເພີງໂມເດີນ · ຟ້າເທົາ–ຟ້າເຂັ້ມ–ຂາວ',wall:'#8ca1af',grain:[45,86,103],trim:[228,228,221],zones:[.46,.49,.49,.45,0],photo:2}
+  photo_shed_canopy:  {name:'ເພີງໂມເດີນ · ຟ້າເທົາ–ຟ້າເຂັ້ມ–ຂາວ',wall:'#8ca1af',grain:[45,86,103],trim:[228,228,221],zones:[.46,.49,.49,.45,0],photo:2},
+  photo_video_modern:{name:"ໂມເດີນ · ເທົາ–ສົ້ມ–ຫີນ",wall:"#e5e3e1",grain:[77,76,78],trim:[226,111,36],zones:[.46,.49,.49,.45,0],photo:3}
 });
 function setMatchedRoofWall(material,profile,m){
   const box=m.photoGeometry?.blocks?.[0];

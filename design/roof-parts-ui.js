@@ -15,9 +15,9 @@ function collectRoofPart(tris){
 function roofPartsKey(m){return JSON.stringify([state.shape,m.totalX,m.totalZ,m.E,m.thetaDeg]);}
 function roofPhotoParts(m){
  const tris=[],g=m.photoGeometry;
- for(const face of g.faces){
+ for(const [index,face] of g.faces.entries()){
   const porch=face.some(p=>p[2]>m.totalZ/2+1e-7);
-  const label=porch?'porch':m.photoId===1?(face.reduce((s,p)=>s+p[0],0)/face.length<(m.totalX*.03)?'leftWing':'rightWing'):m.photoId===0?(face.reduce((s,p)=>s+p[0],0)<0?'left':'right'):'main';
+  const label=m.photoId===3?['leftWing','rightWing','porch'][index]:porch?'porch':m.photoId===1?(face.reduce((s,p)=>s+p[0],0)/face.length<(m.totalX*.03)?'leftWing':'rightWing'):m.photoId===0?(face.reduce((s,p)=>s+p[0],0)<0?'left':'right'):'main';
   for(let i=1;i+1<face.length;i++)tris.push({label,points:[face[0],face[i],face[i+1]]});
  }
  return tris;

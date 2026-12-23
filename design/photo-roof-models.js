@@ -4,12 +4,13 @@
 const names=[
  'ຈົ່ວຄູ່ ມຸກໜ້າຕ່ຳ',
  'ຈົ່ວສອງທິດ Nordic',
- 'ເພີງລາດດ່ຽວ + ກັນສາດ'
+ 'ເພີງລາດດ່ຽວ + ກັນສາດ',
+ 'ໂມເດີນ 3 ຫ້ອງນອນ 2 ຫ້ອງນ້ຳ'
 ];
 const len=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
 const area=(p)=>{let n=0;for(let i=1;i<p.length-1;i++){const u=p[i].map((x,j)=>x-p[0][j]),v=p[i+1].map((x,j)=>x-p[0][j]);n+=Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])/2}return n};
 function model(id,w,d,pitch,porch,porchPitch,eave=0){
- if(!Number.isInteger(id)||id<0||id>2||![[w,2,100],[d,2,100],[pitch,3,45],[porch,.5,6],[porchPitch,3,35]].every(([v,l,h])=>Number.isFinite(v)&&v>=l&&v<=h))throw Error('ກວດຂະໜາດ / ອົງສາ');
+ if(!Number.isInteger(id)||id<0||id>3||![[w,2,100],[d,2,100],[pitch,3,45],[porch,.5,6],[porchPitch,3,35]].every(([v,l,h])=>Number.isFinite(v)&&v>=l&&v<=h))throw Error('ກວດຂະໜາດ / ອົງສາ');
  if(!Number.isFinite(eave)||eave<0||eave>3)throw Error("Invalid eave");
  const p=Math.tan(pitch*Math.PI/180),q=Math.tan(porchPitch*Math.PI/180),faces=[],lines=[],walls=[],blocks=[];
  const edge=(a,b,type)=>lines.push({a,b,type});
@@ -55,12 +56,20 @@ function model(id,w,d,pitch,porch,porchPitch,eave=0){
   gable(split,w/2,-d/2,d/2,high,p,'z');
   shed(-w/2,split,d/2,d/2+porch,2.45,q,false,false,true);
   column(-w/2+.22,d/2+porch-.22,2.45);column(split-.22,d/2+porch-.22,2.45);
- }else{
+ }else if(id===2){
   const low=3.05;
   shed(-w/2,w/2,-d/2,d/2,low,p,true,true,false);
   shed(-w/2,w/2,d/2,d/2+porch,2.55,q,false,false,true);
   for(const x of [-w/2+.22,0,w/2-.22])column(x,d/2+porch-.22,2.55);
+ }else{
+  // Video-inspired staggered mono-pitch wings: independent non-overlapping planes.
+  // Left wing projects to the front of the covered right-hand terrace.
+  const split=-w/2+w*.36;
+  shed(-w/2,split,-d/2,d/2+porch,3.22,p,true,true,false);
+  shed(split,w/2,-d/2,d/2,2.76,p,true,true,false);
+  shed(split,w/2,d/2,d/2+porch,2.58,q,false,false,true);
  }
+
  const m={slopedArea:faces.reduce((a,b)=>a+area(b),0),projectedArea:faces.reduce((a,b)=>a+area(b.map(([x,y,z])=>[x,0,z])),0)};
  for(const type of ['ridge','eave','verge','flashing','highEdge'])m[type+'Length']=lines.filter(e=>e.type===type).reduce((a,e)=>a+len(e.a,e.b),0);
  m.hipLength=0;m.valleyLength=0;

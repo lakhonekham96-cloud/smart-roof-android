@@ -34,6 +34,8 @@ on:
       - 'design/roof-shera-calc.html'
       - 'design/roof-shera-calc.test.js'
       - 'design/install-boq-categories.py'
+      - 'design/install-video-house.py'
+      - 'design/video-house-modern.js'
       - 'design/boq-categories.test.cjs'
       - 'design/roof-guide-npc.js'
       - 'design/roof-guide-portrait/**'
@@ -78,6 +80,8 @@ on:
       - 'design/roof-shera-calc.html'
       - 'design/roof-shera-calc.test.js'
       - 'design/install-boq-categories.py'
+      - 'design/install-video-house.py'
+      - 'design/video-house-modern.js'
       - 'design/boq-categories.test.cjs'
       - 'design/roof-guide-npc.js'
       - 'design/roof-guide-portrait/**'
@@ -894,7 +898,7 @@ jobs:
               await page.route('**/*',r=>{if(r.request().url().startsWith(origin+'/'))return r.continue();external.push(r.request().url());return r.abort();});
               await page.goto(origin+'/',{waitUntil:'load'});
               await page.waitForFunction(()=>document.getElementById('offlineDraft')&&document.getElementById('salesMake')&&document.getElementById('accessoryBOQ'));
-              const newShapeKeys=['photo_double_gable','photo_nordic_gable','photo_shed_canopy'];
+              const newShapeKeys=['photo_double_gable','photo_nordic_gable','photo_shed_canopy','photo_video_modern'];
               const allShapes=['gable','hip','manila','lean','modern_gable','gold_manila','split_shed','u_hip','l_hip_porch','thai_porch_hip','modern_2shed',...newShapeKeys];
               await page.evaluate(()=>{Object.assign(state,{width:7,length:8,eave:.7,pitch:30});});
               let checked=0;
@@ -968,12 +972,16 @@ jobs:
                   assert(await page.evaluate(()=>document.getElementById('plan2DCanvas').width>0&&state.viewMode==='plan2d'&&!roofGuideNpc.visible&&document.getElementById('roofViewSelect').getBoundingClientRect().height>=44));
                   await page.locator('#roofViewSelect').selectOption('realistic');
                   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+                  if(shape==='photo_video_modern'){
+                    assert(await page.evaluate(()=>{const b=document.getElementById('videoHouseInteriorToggle'),snap=()=>JSON.stringify([calculateRoofMetrics().slopedArea,getBOQItems(calculateRoofMetrics())]),before=snap();if(b.hidden)return false;b.click();renderer.render(scene,camera);const cut=!!houseGroup.getObjectByName('video-house-interior')&&['video-bed-1-base','video-bed-2-base','video-bed-3-base','video-bath-1-toilet','video-bath-2-toilet'].every(n=>houseGroup.getObjectByName(n))&&!houseGroup.getObjectByName('video-house-exterior').visible&&houseGroup.children.filter(o=>o.name.startsWith('photo-roof-face-')).every(o=>!o.visible)&&before===snap();b.click();renderer.render(scene,camera);return cut&&houseGroup.getObjectByName('video-house-exterior').visible&&!houseGroup.getObjectByName('video-house-interior')&&before===snap();}),'Video house cutaway and unchanged BOQ '+width);
+                    console.log('PASS video house exterior/interior '+width+'px');
+                  }
                   checked++;console.log('PASS 3D '+shape+' '+width+'px '+JSON.stringify(result));
                 }
               }
               assert(await page.evaluate(()=>(()=>{const $=id=>document.getElementById(id),root=$('roofSheraCalc'),snap=()=>JSON.stringify([state,calculateRoofMetrics().slopedArea,getBOQItems(calculateRoofMetrics())]),before=snap();if(!root||root.dataset.initialized!=='true')return false;const set=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));};root.open=true;const wall=root.querySelector('[data-rsc-wall="0"]');set(wall.querySelector('[data-key="width"]'),'4');set(wall.querySelector('[data-key="a"]'),'2');$('rscCalculate').click();const full=$('rscResult').textContent.includes('8.00 m²')&&$('rscResult').textContent.includes('15 ແຜ່ນ');wall.querySelector('[data-open-add]').click();const o=root.querySelector('[data-rsc-opening="0"]');for(const [k,v] of Object.entries({x:1,y:.5,width:1,height:1}))set(o.querySelector('[data-key="'+k+'"]'),v);$('rscCalculate').click();const opening=$('rscResult').textContent.includes('7.00 m²')&&$('roofSheraBoqCard')&&$('rscBoqSummary').textContent.includes('15');const separate=before===snap();root.open=false;const prev=paintQuote.slice(),roofBefore=JSON.stringify(getBOQItems(calculateRoofMetrics()).filter(x=>!x.key.startsWith('paint_')));paintQuote=[{id:paintProducts[0][0],qty:2,thb:450,lak:270000,liters:18}];updateAllUI();const paint=$('boqCategoryTotal-paint').textContent.includes(state.currency==='LAK'?'540,000':'900')&&document.querySelectorAll('[data-boq-item="paint"]').length===1&&roofBefore===JSON.stringify(getBOQItems(calculateRoofMetrics()).filter(x=>!x.key.startsWith('paint_')))&&document.querySelectorAll('[data-boq-section]').length===2;paintQuote=prev;updateAllUI();return full&&opening&&separate&&paint&&before===snap();})()),'BOQ three independent categories');
               console.log('PASS offline BOQ 3 categories');
-              assert.equal(checked,26);console.log('PASS all 14 roof types at 390px + new types at five widths; browser, not physical Android');
+              assert.equal(checked,31);console.log('PASS all 15 roof types at 390px + new types at five widths; browser, not physical Android');
               await page.setViewportSize({width:1100,height:800});
               const metrics=await page.evaluate(()=>{
                 Object.assign(state,{width:7,length:8,shape:'gable',pitch:30,tileSystem:'cpac',cpacSpacing:33,wastagePct:6});
@@ -1125,7 +1133,7 @@ jobs:
           test -c /dev/kvm
           sudo chmod 666 /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
-      - name: Android emulator 14-model 3D and native PDF smoke test
+      - name: Android emulator 15-model 3D and native PDF smoke test
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -1142,11 +1150,12 @@ jobs:
             adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am force-stop la.smartroof.app
             adb shell am instrument -w -r la.smartroof.app.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
-            grep 'PASS ANDROID_3D_ALL_14' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_3D_ALL_15' /tmp/native-print-result.txt
             grep 'PASS ANDROID_ROOF_GUIDE' /tmp/native-print-result.txt
             grep 'PASS ANDROID_FULL_BODY_NPC' /tmp/native-print-result.txt
-            grep 'PASS ANDROID_HOLOGRAM_ALL_14' /tmp/native-print-result.txt
-            grep 'PASS ANDROID_EDGE_EDIT_ALL_14' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_HOLOGRAM_ALL_15' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_EDGE_EDIT_ALL_15' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_VIDEO_HOUSE_INTERIOR' /tmp/native-print-result.txt
             grep 'PASS ANDROID_BOQ_3_CATEGORIES' /tmp/native-print-result.txt
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
