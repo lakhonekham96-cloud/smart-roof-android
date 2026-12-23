@@ -22,3 +22,32 @@ for(const shape of [...old,'photo_double_gable','photo_nordic_gable','photo_shed
 }
 for(const key of ['photo_double_gable','photo_nordic_gable','photo_shed_canopy'])for(const attr of ['data-shape','data-qshape'])assert(html.includes(attr+'="'+key+'"'));
 console.log('PASS '+count+' primary calculation combinations (11 legacy + 3 new), selectors and matching mesh area.');
+// Dimension display must read the same calculator as the main studio.
+const ids=['roofDimOverlay','roofDimPanel','roofDimToggle','roofDimToggle2D','roofDimHouse','roofDimRoof','roofDimRoofLabel','roofDimFacts'];
+const elements=Object.fromEntries(ids.map(id=>{
+ assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+ return [id,{hidden:false,style:{},setAttribute(k,v){this[k]=v}}];
+}));
+const dimStart=html.indexOf('let roofDimsOn=false;'),dimStop=html.indexOf('function applySceneLighting',dimStart);
+assert(dimStart>=0&&dimStop>dimStart);
+Object.assign(sandbox,{document:{getElementById:id=>elements[id]},webglAvailable:true});
+vm.runInContext(html.slice(dimStart,dimStop)+'\nglobalThis.toggleDims=toggleRoofDimensions;globalThis.drawDims=syncRoofDimensions;',sandbox);
+for(const [shape,width,length,roof] of [
+ ['gable',7,10,'8.40 × 11.40 ມ.'],
+ ['photo_nordic_gable',7,10,'10.40 × 11.40 ມ.'],
+ ['photo_shed_canopy',10,7,'11.40 × 10.40 ມ.']
+]){
+ const m=sandbox.calculate({...base,shape,width,length,viewMode:'realistic'}),before=JSON.stringify(m);
+ sandbox.toggleDims();
+ assert.equal(elements.roofDimHouse.textContent,width.toFixed(2)+' × '+length.toFixed(2)+' ມ.');
+ assert.equal(elements.roofDimRoof.textContent,roof);
+ assert.equal(elements.roofDimToggle['aria-pressed'],'true');
+ assert(!elements.roofDimPanel.hidden&&!elements.roofDimOverlay.hidden);
+ sandbox.calculate({...base,shape,width,length,viewMode:'plan2d'});
+ sandbox.drawDims(m);
+ assert(!elements.roofDimPanel.hidden&&elements.roofDimOverlay.hidden);
+ assert.equal(JSON.stringify(m),before);
+ sandbox.toggleDims();
+ assert(elements.roofDimPanel.hidden&&elements.roofDimOverlay.hidden);
+}
+console.log('PASS dimension toggles, axis order, portrait sizing, photo porch and unchanged metrics.');

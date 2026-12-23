@@ -83,3 +83,4 @@ p.write_text(s)
 
 
 subprocess.run([sys.executable, str(root/'install-house-facades.py'), str(p)], check=True)
+subprocess.run([sys.executable, str(root/'install-roof-dimensions.py'), str(p)], check=True)
