@@ -7,7 +7,7 @@ def patch(a,b):
  assert s.count(a)==1,(a[:100],s.count(a))
  s=s.replace(a,b)
 a='if("/catalog-photo-pack".equals(u.getPath())){if(r.hasGesture())pickCatalogPhotoPack();return true;}'
-patch(a,a+'if("/paint-photo".equals(u.getPath())){if(r.hasGesture())pickPaintPhoto();return true;}if("/paint-export".equals(u.getPath())){if(r.hasGesture())pickPaintExport();return true;}')
+patch(a,a+'if("/paint-photo".equals(u.getPath())){if(r.hasGesture())pickPaintPhoto();return true;}if("/paint-export".equals(u.getPath())){if(r.hasGesture())pickPaintExport();return true;}if("/paint-online".equals(u.getPath())){if(r.hasGesture())openGeminiPaint();return true;}')
 patch(' private void pickCatalogPhoto(){',' private static final int PAINT_PHOTO_REQUEST=8147, PAINT_EXPORT_REQUEST=8148;\n private void pickCatalogPhoto(){pickLocalPhoto(CATALOG_PHOTO_REQUEST);}\n private void pickPaintPhoto(){pickLocalPhoto(PAINT_PHOTO_REQUEST);}\n private void pickLocalPhoto(int request){')
 patch('startActivityForResult(i,CATALOG_PHOTO_REQUEST);','startActivityForResult(i,request);')
 patch('   if(requestCode!=CATALOG_PHOTO_REQUEST)return;','''   if(requestCode==PAINT_EXPORT_REQUEST){catalogPhotoPending=false;if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)readPaintExport(data.getData());else paintExportDone("PNG save cancelled");return;}
@@ -37,7 +37,11 @@ b='''       if(isPaint){
        }else web.evaluateJavascript("window.smartRoofCatalogNativePhoto("+(selected==null?"null":JSONObject.quote(selected))+")",null);'''
 patch(a,b)
 a=' @Override public void onBackPressed()'
-b=''' private void pickPaintExport(){
+b=''' private void openGeminiPaint(){
+   if(!HOST.concat("/index.html").equals(web.getUrl()))return;
+   try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://gemini.google.com/app")));}catch(Exception e){paintExportDone("Unable to open Gemini");}
+ }
+ private void pickPaintExport(){
    if(catalogPhotoPending||!HOST.concat("/index.html").equals(web.getUrl()))return;
    try{
      Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);

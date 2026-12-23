@@ -26,3 +26,6 @@ console.log('PASS WHITE_ACCENT neutral old paint recolored, outside untouched');
 const estimate=C.measuredPaint([54,27,9],10,2,10,5,10,1,5);
 assert.equal(estimate.totalArea,90);assert.deepEqual(estimate.rows.map(x=>x.packs),[3,2,1]);assert.equal(estimate.primer.packs,2);assert.throws(()=>C.measuredPaint([NaN,27,9],10,2,10,5,10,1,5));
 console.log('PASS MEASURED_PAINT 3 independent areas, quantity, waste, pack roundup and primer');
+
+const op=C.onlinePrompt(q.palette,true);assert(op.includes('N6413')&&op.includes('#E0E2E1')&&op.includes('roof sheets')&&op.includes('Remove only temporary objects'));assert(C.onlinePrompt(q.palette,false).includes('Keep all objects'));assert(C.onlineAspectOK(1440,709,1430,704));assert(!C.onlineAspectOK(1440,709,1024,1024));assert.throws(()=>C.onlinePrompt([],true));
+console.log('PASS ONLINE_PAINT_HANDOFF verified palette prompt and aspect-ratio guard; no automatic upload');
