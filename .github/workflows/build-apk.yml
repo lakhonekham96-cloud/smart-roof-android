@@ -10,6 +10,8 @@ on:
       - 'design/PdfSmokeRunner.java'
       - 'design/photo-roof-models.js'
       - 'design/photo-roof-primary.js'
+      - 'design/roof-landscape.js'
+      - 'design/install-roof-landscape.py'
       - 'design/install-photo-roofs.py'
       - 'design/photo-roof-models.test.cjs'
       - 'design/photo-roof-integrated.test.cjs'
@@ -23,6 +25,8 @@ on:
       - 'design/PdfSmokeRunner.java'
       - 'design/photo-roof-models.js'
       - 'design/photo-roof-primary.js'
+      - 'design/roof-landscape.js'
+      - 'design/install-roof-landscape.py'
       - 'design/install-photo-roofs.py'
       - 'design/photo-roof-models.test.cjs'
       - 'design/photo-roof-integrated.test.cjs'
@@ -794,6 +798,7 @@ jobs:
         run: |
           node design/photo-roof-models.test.cjs
           python design/install-photo-roofs.py project/app/src/main/assets/index.html
+          python design/install-roof-landscape.py project/app/src/main/assets/index.html
           node design/photo-roof-integrated.test.cjs project/app/src/main/assets/index.html
       - name: Offline browser functional regression
         timeout-minutes: 12
@@ -846,6 +851,19 @@ jobs:
                     return {shape:state.shape,area:m.slopedArea,faces:houseGroup.children.filter(x=>x.name.startsWith('photo-roof-face-')).length,expected:m.photoGeometry?.faces.length??0,buttons:document.querySelectorAll('[data-qshape="'+shape+'"]').length,meshes,finite,bounds:!box.isEmpty()&&[...box.min.toArray(),...box.max.toArray()].every(Number.isFinite),draw:renderer.info.render.calls,triangles:renderer.info.render.triangles,context:!renderer.getContext().isContextLost()};
                   },shape);
                   assert.equal(result.shape,shape);
+                  const landscape=await page.evaluate(()=>{
+                    const toggle=document.getElementById('roofLandscapeToggle'),original=roofLandscape;
+                    const area=calculateRoofMetrics().slopedArea,trees=original?.getObjectByName('landscape-tree-canopy')?.count||0;
+                    toggle.click();
+                    const hidden=!original?.visible&&studioFloor.visible;
+                    const stable=calculateRoofMetrics().slopedArea===area;
+                    toggle.click();
+                    const reused=original===roofLandscape&&original?.visible;
+                    const round=!!houseGroup.getObjectByName('photo-nordic-round-glass');
+                    return {hidden,stable,reused,trees,round};
+                  });
+                  assert(landscape.hidden&&landscape.stable&&landscape.reused&&landscape.trees>25,JSON.stringify(landscape));
+                  assert.equal(landscape.round,shape==='photo_nordic_gable');
                   assert(result.area>0&&result.faces===result.expected&&result.buttons===1&&result.meshes>0&&result.finite&&result.bounds&&result.draw>0&&result.triangles>0&&result.context,JSON.stringify(result));
                   await page.evaluate(()=>{document.querySelector('[data-viewmode="plan2d"]').click();});
                   assert(await page.evaluate(()=>document.getElementById('plan2DCanvas').width>0));
