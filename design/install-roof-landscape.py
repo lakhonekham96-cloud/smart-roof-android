@@ -86,3 +86,4 @@ subprocess.run([sys.executable, str(root/'install-house-facades.py'), str(p)], c
 subprocess.run([sys.executable, str(root/'install-roof-dimensions.py'), str(p)], check=True)
 subprocess.run([sys.executable, str(root/'install-roof-icon.py'), str(p)], check=True)
 subprocess.run([sys.executable, str(root/'install-quote-pdf.py'), str(p)], check=True)
+subprocess.run([sys.executable, str(root/'install-shera-cladding.py'), str(p)], check=True)
