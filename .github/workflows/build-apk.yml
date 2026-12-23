@@ -45,6 +45,16 @@ on:
       - 'design/compound-hip-independent.test.cjs'
       - 'design/legacy-roof-takeoff.js'
       - 'design/legacy-roof-takeoff.test.cjs'
+      - 'design/scg-catalog-data.json'
+      - 'design/shera-catalog-data.json'
+      - 'design/toa-beger-catalog-data.json'
+      - 'design/denzo-u90-catalog-data.json'
+      - 'design/offline-catalog.js'
+      - 'design/offline-catalog.css'
+      - 'design/offline-catalog.html'
+      - 'design/offline-catalog.test.cjs'
+      - 'design/install-offline-catalog.py'
+      - 'design/install-catalog-photo-native.py'
       - 'design/install-roof-calculation-audit.py'
       - 'design/boq-categories.test.cjs'
       - 'design/roof-guide-npc.js'
@@ -101,6 +111,16 @@ on:
       - 'design/compound-hip-independent.test.cjs'
       - 'design/legacy-roof-takeoff.js'
       - 'design/legacy-roof-takeoff.test.cjs'
+      - 'design/scg-catalog-data.json'
+      - 'design/shera-catalog-data.json'
+      - 'design/toa-beger-catalog-data.json'
+      - 'design/denzo-u90-catalog-data.json'
+      - 'design/offline-catalog.js'
+      - 'design/offline-catalog.css'
+      - 'design/offline-catalog.html'
+      - 'design/offline-catalog.test.cjs'
+      - 'design/install-offline-catalog.py'
+      - 'design/install-catalog-photo-native.py'
       - 'design/install-roof-calculation-audit.py'
       - 'design/boq-categories.test.cjs'
       - 'design/roof-guide-npc.js'
@@ -885,6 +905,8 @@ jobs:
           node design/compound-hip.test.cjs
           node design/compound-hip-independent.test.cjs
           node design/legacy-roof-takeoff.test.cjs
+          node design/offline-catalog.test.cjs project/app/src/main/assets/index.html
+          python design/install-catalog-photo-native.py project/app/src/main/java/la/smartroof/app/MainActivity.java
           node design/photo-roof-integrated.test.cjs project/app/src/main/assets/index.html
           node design/roof-shera-calc.test.js
           node design/boq-categories.test.cjs project/app/src/main/assets/index.html
@@ -1197,6 +1219,7 @@ jobs:
             grep 'PASS ANDROID_ROOF_CALCULATION_AUDIT' /tmp/native-print-result.txt
             grep 'PASS ANDROID_ALL_HOUSE_DETAILS_16' /tmp/native-print-result.txt
             grep 'PASS ANDROID_BOQ_3_CATEGORIES' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_OFFLINE_CATALOG' /tmp/native-print-result.txt
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"

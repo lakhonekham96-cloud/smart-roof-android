@@ -17,9 +17,9 @@ module.exports=function checkQuote(app){
  const m={date:'2026-12-23',reference:'Q-001',reviewed:true,customer:'<b>demo</b>'};
  const missing=quoteHtml(p,quoteTotals([{qty:1,unitPrice:0,key:'rain_gutterStock'}],0,0,'LAK'),'LAK',m);
  assert(missing.includes('TOTAL INCOMPLETE')&&missing.includes('DRAFT')&&!missing.includes('PRIVATE BANK'));
- assert(missing.includes('data-symbol="water"')&&missing.includes('&lt;b&gt;demo&lt;/b&gt;'));
+ assert(!missing.includes('data-symbol=')&&!missing.includes('<img')&&missing.includes('&lt;b&gt;demo&lt;/b&gt;'));
  const complete=quoteHtml(p,quoteTotals([{qty:2,unitPrice:1000,key:'cpacScrew'}],5,100,'LAK'),'LAK',m);
- assert(!complete.includes('TOTAL INCOMPLETE')&&!complete.includes('DRAFT')&&complete.includes('PRIVATE BANK')&&complete.includes('data-symbol="fix"'));
+ assert(!complete.includes('TOTAL INCOMPLETE')&&!complete.includes('DRAFT')&&complete.includes('PRIVATE BANK')&&!complete.includes('data-symbol=')&&!complete.includes('<img'));
  const expired=quoteHtml(p,quoteTotals([{qty:1,unitPrice:100}],0,0,'LAK'),'LAK',{...m,validUntil:'2026-12-22'});
  assert(expired.includes('DRAFT')&&!expired.includes('PRIVATE BANK'));
  assert(complete.includes('data:font/ttf;base64,')&&complete.includes('size:A4 portrait')&&!complete.includes('<img'));
@@ -27,11 +27,11 @@ module.exports=function checkQuote(app){
  const kinds=['tile','ridge','hip','verge','junction','twin','ridgePair','hipPair','water','pipe','elbow','outlet','cap','strap','fix','sealant'];
  assert.deepEqual(keys.map(key=>boqMaterialKind({key})),kinds);
  const materials=quoteHtml(p,quoteTotals(keys.map(key=>({key,qty:1,unitPrice:1})),0,0,'LAK'),'LAK',m);
- for(const kind of kinds)assert(materials.includes('data-symbol="'+kind+'"'),kind);
+ assert(!materials.includes('<img')&&!materials.includes('data-symbol='));
  assert.equal(boqMaterialKind({key:'toString'}),null);
  assert.equal(boqMaterialKind({key:'refboq_twin120_17'}),null);
  for(const tile of ['cpac','twin120','twin150']) for(let i=0;i<17;i++)
    assert(boqMaterialKind({key:'refboq_'+tile+'_'+i}),tile+' '+i);
- console.log('PASS A4 quotation arithmetic, review guard, draft/zero pricing, inline Lao font and BOQ symbols.');
+ console.log('PASS A4 quotation arithmetic, review guard, draft/zero pricing, inline Lao font and text-only quotation.');
 };
 

@@ -41,7 +41,7 @@
     const moneyCell=x=>money(x,c);
     const dash='—';
     const f=(label,x)=>'<div><dt>'+label+'</dt><dd>'+val(x)+'</dd></div>';
-    const rows=t.lines.map((x,i)=>'<tr><td class="idx">'+(i+1)+'</td><td class="description">'+boqCategoryIcon(x)+val(x.name)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td class="num">'+esc(x.qty)+'</td><td>'+val(x.unit)+'</td><td class="num">'+(x.unitPrice?moneyCell(x.unitPrice):'<span class="unpriced">ລໍລາຄາ</span>')+'</td><td class="num'+(x.unitPrice?'':' unpriced')+'">'+(x.unitPrice?moneyCell(x.amount):dash)+'</td></tr>').join('');
+    const rows=t.lines.map((x,i)=>'<tr><td class="idx">'+(i+1)+'</td><td class="description">'+val(x.name)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</td><td class="num">'+esc(x.qty)+'</td><td>'+val(x.unit)+'</td><td class="num">'+(x.unitPrice?moneyCell(x.unitPrice):'<span class="unpriced">ລໍລາຄາ</span>')+'</td><td class="num'+(x.unitPrice?'':' unpriced')+'">'+(x.unitPrice?moneyCell(x.amount):dash)+'</td></tr>').join('');
     const sub=(label,v)=>'<div class="sumrow"><span>'+label+'</span><b>'+v+'</b></div>';
     const partial=missing?'ຍອດສະເພາະລາຍການທີ່ມີລາຄາ':'ລວມສຸດທິ';
     const reason=[missing?('ຂາດລາຄາ '+missing+' ລາຍການ. ບໍ່ໃຫ້ໃຊ້ຍອດນີ້ເປັນລາຄາສຸດທ້າຍ.'):null,!ref?'ຍັງບໍ່ມີເລກທີເອກະສານ.':null,!m.reviewed?'ຍັງບໍ່ໄດ້ຢືນຢັນຈຳນວນ ແລະລາຄາ.':null,expired?'ວັນໝົດອາຍຸກ່ອນວັນອອກເອກະສານ.':null].filter(Boolean).join(' ');
