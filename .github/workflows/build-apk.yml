@@ -15,6 +15,11 @@ on:
       - 'design/install-photo-roofs.py'
       - 'design/photo-roof-models.test.cjs'
       - 'design/photo-roof-integrated.test.cjs'
+      - 'design/boq-symbols.js'
+      - 'design/install-quote-pdf.py'
+      - 'design/quote-template.js'
+      - 'design/quote-pdf.test.cjs'
+      - 'design/quote-font/**'
   pull_request:
     branches: [main, 'dev/integration']
     paths:
@@ -30,6 +35,11 @@ on:
       - 'design/install-photo-roofs.py'
       - 'design/photo-roof-models.test.cjs'
       - 'design/photo-roof-integrated.test.cjs'
+      - 'design/boq-symbols.js'
+      - 'design/install-quote-pdf.py'
+      - 'design/quote-template.js'
+      - 'design/quote-pdf.test.cjs'
+      - 'design/quote-font/**'
 permissions:
   contents: read
 jobs:
