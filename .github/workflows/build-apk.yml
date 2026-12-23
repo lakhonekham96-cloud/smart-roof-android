@@ -20,6 +20,8 @@ on:
       - 'design/shera-cladding.js'
       - 'design/install-roof-parts.py'
       - 'design/install-roof-toolbar.py'
+      - 'design/install-roof-guide.py'
+      - 'design/install-roof-icon.py'
       - 'design/roof-parts*.js'
       - 'design/roof-parts.test.cjs'
       - 'design/install-quote-pdf.py'
@@ -46,6 +48,8 @@ on:
       - 'design/shera-cladding.js'
       - 'design/install-roof-parts.py'
       - 'design/install-roof-toolbar.py'
+      - 'design/install-roof-guide.py'
+      - 'design/install-roof-icon.py'
       - 'design/roof-parts*.js'
       - 'design/roof-parts.test.cjs'
       - 'design/install-quote-pdf.py'
@@ -862,6 +866,15 @@ jobs:
               let checked=0;
               for(const width of [320,360,390,412,700]){
                 await page.setViewportSize({width,height:800});
+                const guideBefore=await page.evaluate(()=>JSON.stringify(getBOQItems(calculateRoofMetrics())));
+                await page.locator('#srGuideHome').click();
+                assert(await page.locator('#srGuideDialog').evaluate(d=>{const r=d.getBoundingClientRect();return d.open&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1;}));
+                await page.locator('#srGuideTopic').selectOption('quote');
+                assert(await page.locator('#srGuideSteps').evaluate(e=>e.children.length===3&&e.textContent.includes('PDF')));
+                await page.locator('#srGuideClose').click();
+                assert(await page.evaluate(()=>!document.getElementById('srGuideDialog').open&&document.documentElement.scrollWidth<=innerWidth+2));
+                assert.equal(await page.evaluate(()=>JSON.stringify(getBOQItems(calculateRoofMetrics()))),guideBefore);
+                console.log('PASS offline guide '+width+'px');
                 for(const shape of (width===390?allShapes:newShapeKeys)){
                   const result=await page.evaluate(shape=>{
                     if(!webglAvailable||!renderer||!houseGroup)throw Error('WebGL unavailable');
@@ -1079,6 +1092,7 @@ jobs:
             adb shell am force-stop la.smartroof.app
             adb shell am instrument -w -r la.smartroof.app.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
             grep 'PASS ANDROID_3D_ALL_14' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_ROOF_GUIDE' /tmp/native-print-result.txt
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
