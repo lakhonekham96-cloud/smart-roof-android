@@ -1,4 +1,5 @@
 from pathlib import Path
+import subprocess
 import sys
 p=Path(sys.argv[1]);root=Path(__file__).parent;s=p.read_text()
 def patch(old,new):
@@ -80,3 +81,5 @@ patch("box(porchCenter,.06,m.totalZ/2+2.17,Math.min(porchW,2.0),.12,.34,base,'ph
  box(porchCenter,.23,m.totalZ/2+1.55,Math.min(.84,porchW*.48),.022,.38,shade,'photo-porch-mat');""")
 p.write_text(s)
 
+
+subprocess.run([sys.executable, str(root/'install-house-facades.py'), str(p)], check=True)
