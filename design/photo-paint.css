@@ -21,3 +21,30 @@
 @media print{#ppStudio{display:none!important}}
 
 #ppStudio .pp-view{overflow:auto;max-height:70vh}#ppStudio canvas{max-width:none;display:block}#ppStudio button:disabled{opacity:.6}#ppStudio option[hidden]{display:none}
+/* Compact photo-first workflow. Keep touch targets accessible, not oversized. */
+#ppStudio h4{font-size:13px;margin:12px 0 5px;color:#123d4b}
+#ppStudio .pp-compact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:7px 0}
+#ppStudio .pp-compact button{font-size:12px;min-height:44px;padding:6px;line-height:1.4}
+#ppStudio #ppLoad{margin:3px 0 8px;font-size:13px}
+#ppStudio .pp-extra{margin:7px 0;padding:8px;border:1px solid #d4e5e3;border-radius:10px;background:white}
+#ppStudio .pp-extra summary,#ppStudio #ppMeasured summary{font-size:12px;font-weight:700}
+#ppStudio .pp-panel{padding:8px;background:#eef6f5;border:1px solid #d2e4e2;border-radius:10px}
+#ppStudio .pp-modes button[aria-pressed=false]{background:white;color:#0c766d}
+#ppStudio .pp-compare button{background:#fff;color:#14675f;border:1px solid #b7d4cf}
+#ppStudio .pp-compare button[aria-pressed=true]{background:#143b4e;color:#fff}
+#ppStudio .pp-role-card{cursor:pointer;text-align:left;color:#143a45;background:white;font-weight:400;padding:5px;min-height:65px}
+#ppStudio .pp-role-card[aria-pressed=true]{outline:2px solid #087b71;outline-offset:-2px;background:#ebf8f5}
+#ppStudio .pp-sw{height:25px}
+#ppStudio input[type=checkbox]{width:18px;min-height:18px;vertical-align:middle;margin:3px 5px 3px 0}
+#ppStudio #ppReviewRow{background:#fff5d9;border-radius:8px;padding:8px;margin:6px 0}
+#ppStudio #ppStatus{margin:5px 0;min-height:0}
+#ppStudio #ppOnline .pp-warn{margin:3px 0;font-size:11px}
+#ppStudio #ppOnlineNotice{font-size:12px;margin:3px 0}
+#ppStudio #ppOnline .pp-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+#ppStudio #ppOnline .pp-tools button{font-size:12px}
+#ppStudio .pp-head{padding:8px 10px;margin:6px 0}
+#ppStudio .pp-primary button{font-size:13px;background:#075f57}
+#ppStudio .pp-online-return{grid-template-columns:1fr!important}
+#ppStudio .pp-shade-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+#ppStudio .pp-shade-code{font-size:10px;line-height:1.25}
+#ppStudio .pp-role-card{font-size:10px}

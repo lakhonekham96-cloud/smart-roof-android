@@ -30,3 +30,19 @@ The optional PNG summary accepts **measured net** 3-zone areas, coverage, topcoa
 
 ### Optional online photo preview (Gemini handoff)
 The default local paint mode, roof/BOQ/calculations/catalog/PDF remain offline. Online painting is an explicit user-directed handoff into the official Gemini app or browser, with a prompt assembled from selected verified catalog swatches and an optional temporary-object-removal checkbox. It does not upload customer imagery, embed API keys, use an unofficial API, or initiate billing. The user decides which image to upload, uses their own Gemini plan/quota, downloads the edited image, and imports it back into SMART ROOF. User approval of one test photo is not blanket approval for others. The original photo is preserved in session for before/after and undo. Aspect-ratio mismatch is rejected. The photo board identifies the generative AI Online preview; colors are digital references and any quantities remain manually measured. The user may need to reload the original if Android kills the app while switching. Gemini image-generation API free tier is not available per official pricing (https://ai.google.dev/gemini-api/docs/pricing); the handoff uses the user's existing Gemini app plan rather than paid API.
+
+
+## Compact paint workflow (next revision)
+
+The original image is not recolored on import. The two primary actions are Paint
+and Remove obstacles; select Online (recommended for photorealism) or Offline.
+Offline Paint uses an explicit polygon: select a swatch, tap around a wall or trim,
+then Apply. Polygon erase, brush, zoom and experimental AI remain in Advanced.
+Unbounded automatic paint is refused; AI proposals require a user-defined wall
+boundary and are not semantic guarantees. Offline obstacle removal is separate
+from paint. Online opens the official Gemini application with the prompt copied
+to the Android clipboard; the user uploads and returns the result manually.
+The obstacle-only prompt preserves existing colors and does not generate a palette
+board. The user must compare the online result with the original and confirm the
+same house and edges before saving; this is human review, not automatic identity
+verification. Customer photo sharing requires permission.

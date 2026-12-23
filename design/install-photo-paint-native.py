@@ -39,7 +39,16 @@ patch(a,b)
 a=' @Override public void onBackPressed()'
 b=''' private void openGeminiPaint(){
    if(!HOST.concat("/index.html").equals(web.getUrl()))return;
-   try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://gemini.google.com/app")));}catch(Exception e){paintExportDone("Unable to open Gemini");}
+   web.evaluateJavascript("document.getElementById('ppOnlinePrompt').value",value->{
+     try{
+       String prompt=new JSONArray("["+value+"]").getString(0);
+       if(prompt.length()<20||prompt.length()>12000)throw new IOException("Invalid prompt");
+       android.content.ClipboardManager clip=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+       if(clip==null)throw new IOException("Clipboard unavailable");
+       clip.setPrimaryClip(android.content.ClipData.newPlainText("SMART ROOF paint",prompt));
+       startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://gemini.google.com/app")));
+     }catch(Exception e){paintExportDone("Unable to copy or open Gemini. Use the prompt manually.");}
+   });
  }
  private void pickPaintExport(){
    if(catalogPhotoPending||!HOST.concat("/index.html").equals(web.getUrl()))return;
