@@ -1,0 +1,14 @@
+# SMART ROOF Paint Studio (offline)
+
+A customer can bring a house photo, apply a local automatic three-zone proposal, change TOA shades from the offline catalog, manually refine boundaries and save a photo-only PNG or standalone design-board PNG. The photo is not uploaded. Painting modifies only selected pixels of the locally decoded/resized image; shading uses a per-zone reference luminance, preserving source geometry, textures, illumination and unselected pixels. Original loaded pixels remain separately available for before/after and reset. A report PNG shows the photo, MAIN 60%, SECONDARY 30%, ACCENT 10%, shade name, manufacturer code or CUSTOM, and HEX. No images added to customer BOQ/quotation PDF or calculations.
+
+The local automatic proposal uses color and spatial heuristics, not a semantic AI model; it may omit or misclassify complex edges. Show zone overlay, compare, tap connected selection, brush, erase, draw or erase polygons, or outline the house to confine an automatic proposal. 60/30/10 are visual design roles; the pixel shares are not measured physical surface quantities and must not be forced by recoloring the surroundings. Remove an obstruction only after explicitly drawing a small rectangle (max 18% of image) and applying local patch/interpolation; this approximates hidden texture, not hidden original architecture. Undo is available.
+
+## Preset and catalog
+- Lagoon Glaze is **N6413**, HEX #E0E2E1 (TOA manufacturer page https://www.toagroup.com/th/palettes/colors/neutrals-cool/N6413/lagoon-glaze). N6412 is Mindful Greige #B5BBB7 (https://www.toagroup.com/en/palettes/colors/neutrals-cool/N6412/mindful-greige). When a known shade name and code conflict in a prompt, show the warning and use the name rather than silently claim the wrong code.
+- Whale Grey N6410 #686E6D (https://www.toagroup.com/en/palettes/colors/neutrals-cool/N6410/whale-grey).
+- AG1000 Pure White is not in the prior verified snapshot and no manufacturer HEX was confirmed. A white CUSTOM #FFFFFF is a simulation reference, not a TOA code. The user can choose an identified catalog shade or custom HEX. TOA exterior suitability depends on paint product/base/local stock; existing avoid-exterior warnings are retained.
+- The complete merged 3,631 offline TOA color-code palette is used. No API or Gemini/AI subscription is necessary. Prompt support maps three 60/30/10 code/name/HEX lines, not arbitrary natural-language vision or generative editing.
+
+## Device
+Local Android document picker handles house JPEG/PNG/WebP. On API 28+ ImageDecoder respects orientation; output can be resized to max 1440px. PNG board/photograph is saved via the owner's Android local document creation picker. Image content is not in project backups and is not sent online. Preserve original photos separately and save customer outputs explicitly; typical standalone browser also exports PNG. No automatic contacting customers.

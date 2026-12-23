@@ -55,6 +55,13 @@ on:
       - 'design/offline-catalog.html'
       - 'design/offline-catalog.test.cjs'
       - 'design/install-offline-catalog.py'
+      - 'design/photo-paint-core.js'
+      - 'design/photo-paint-ui.js'
+      - 'design/photo-paint.css'
+      - 'design/photo-paint.html'
+      - 'design/photo-paint.test.cjs'
+      - 'design/install-photo-paint.py'
+      - 'design/install-photo-paint-native.py'
       - 'design/install-catalog-photo-native.py'
       - 'design/install-roof-calculation-audit.py'
       - 'design/boq-categories.test.cjs'
@@ -122,6 +129,13 @@ on:
       - 'design/offline-catalog.html'
       - 'design/offline-catalog.test.cjs'
       - 'design/install-offline-catalog.py'
+      - 'design/photo-paint-core.js'
+      - 'design/photo-paint-ui.js'
+      - 'design/photo-paint.css'
+      - 'design/photo-paint.html'
+      - 'design/photo-paint.test.cjs'
+      - 'design/install-photo-paint.py'
+      - 'design/install-photo-paint-native.py'
       - 'design/install-catalog-photo-native.py'
       - 'design/install-roof-calculation-audit.py'
       - 'design/boq-categories.test.cjs'
@@ -909,6 +923,8 @@ jobs:
           node design/legacy-roof-takeoff.test.cjs
           node design/offline-catalog.test.cjs project/app/src/main/assets/index.html
           python design/install-catalog-photo-native.py project/app/src/main/java/la/smartroof/app/MainActivity.java
+          python design/install-photo-paint-native.py project/app/src/main/java/la/smartroof/app/MainActivity.java
+          node design/photo-paint.test.cjs project/app/src/main/assets/index.html
           node design/photo-roof-integrated.test.cjs project/app/src/main/assets/index.html
           node design/roof-shera-calc.test.js
           node design/boq-categories.test.cjs project/app/src/main/assets/index.html
@@ -1223,6 +1239,7 @@ jobs:
             grep 'PASS ANDROID_BOQ_3_CATEGORIES' /tmp/native-print-result.txt
             grep 'PASS ANDROID_OFFLINE_CATALOG' /tmp/native-print-result.txt
             grep 'PASS ANDROID_PRIVATE_PHOTO_PACK' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_PHOTO_PAINT' /tmp/native-print-result.txt
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"

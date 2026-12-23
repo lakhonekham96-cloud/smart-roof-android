@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),C=require('./photo-paint-core');
+const old=JSON.parse(fs.readFileSync(path.join(__dirname,'toa-smart-paint-snapshot.json')));
+const data=old.map(r=>({brand:'TOA',colorCode:r.code,model:r.code+' — '+r.name,hex:r.hex}));
+const colors=C.collectToa(data);assert.equal(colors.length,3627);
+const q=C.parsePrompt('ສີຫຼັກ 60%: Lagoon Glaze N6412\nສີຮອງ 30%: Whale Grey N6410\nສີເສີມ 10%: Pure White AG1000',colors);
+assert.deepEqual(q.palette.map(x=>[x.code,x.hex]),[['N6413','#E0E2E1'],['N6410','#686E6D'],['CUSTOM','#FFFFFF']]);assert.equal(q.warnings.length,2);
+assert.throws(()=>C.parsePrompt('60% ABC999\n30% N6410\n10% #FFFFFF',colors));
+const w=60,h=40,orig=new Uint8ClampedArray(w*h*4),labels=new Uint8Array(w*h);
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=(y*w+x)*4;if(y<8){orig.set([86,151,226,255],j);}else if(y>30){orig.set([180,105,60,255],j);}else if(x<9||x>50){orig.set([38,119,52,255],j);}else if(x>=27&&x<=33){orig.set([20,24,28,255],j);}else{const s=110+Math.floor(y*3);orig.set([s,s,s,255],j);if(x<27)labels[y*w+x]=1;else labels[y*w+x]=2;}}
+const before=orig.slice();const p=C.paintPixels(orig,labels,q.palette.map(x=>x.hex));let changed=0;
+for(let i=0;i<labels.length;i++){const j=i*4;if(!labels[i])assert.deepEqual(p.data.slice(j,j+4),orig.slice(j,j+4));else if(p.data[j]!==orig[j])changed++;}
+assert(changed>300);assert.deepEqual(orig,before);assert.equal(p.counts[2],0);
+const auto=C.autoLabels(orig,w,h);for(let y=0;y<8;y++)for(let x=0;x<w;x++)assert.equal(auto[y*w+x],0);assert(auto.some(v=>v>0));const tap=C.fillConnected(orig,w,h,15,18,20);assert(tap&&tap[18*w+15]&&!tap[18*w+30]);
+const blank=new Uint8Array(w*h);C.brush(blank,w,h,12,15,12,15,3,3);assert(blank[15*w+12]===3);C.brush(blank,w,h,12,15,12,15,3,0);assert(!blank[15*w+12]);
+const clean=C.cleanRect(orig,w,h,14,16,21,22);assert(clean);const [x0,y0,x1,y1]=clean.rect;for(let y=0;y<h;y++)for(let x=0;x<w;x++){let j=(y*w+x)*4;if(x<x0||x>=x1||y<y0||y>=y1)assert.deepEqual(clean.data.slice(j,j+4),orig.slice(j,j+4));}assert.deepEqual(orig,before);
+assert.equal(C.cleanRect(orig,w,h,1,1,58,38),null);
+if(process.argv[2]){const app=fs.readFileSync(process.argv[2],'utf8');for(const token of ['id="ppStudio"','id="ppAuto"','id="ppClean"','id="ppSaveBoard"','smartRoofPaintPngChunk','SmartRoofPhotoPaintCore','smartRoofPaintNativePhotoChunk'])assert(app.includes(token));}
+console.log('PASS PHOTO_PAINT offline prompt code correction, zone masks, unselected pixels exact, shading, bounded obstacle removal and board hooks');

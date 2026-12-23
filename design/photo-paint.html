@@ -1,0 +1,22 @@
+<details id="ppStudio" class="no-print">
+<summary>🎨 ທາສີຈາກຮູບເຮືອນ · Offline</summary>
+<div class="pp-head"><strong>SMART PAINT STUDIO</strong><small>60 · 30 · 10 | ປ່ຽນສີສະເພາະໂຊນ, ຮັກສາແສງ ແລະຮູບເດີມ. ບໍ່ສົ່ງຮູບອອນລາຍ.</small></div>
+<button id="ppLoad" type="button">📷 ເລືອກຮູບເຮືອນ</button><input type="file" id="ppFile" accept="image/jpeg,image/png,image/webp" hidden>
+<label for="ppPrompt">ຄຳສັ່ງລົງສີ (ພິມຊື່/ລະຫັດ 3 ໂຊນ)</label>
+<textarea id="ppPrompt" rows="4">ສີຫຼັກ 60%: Lagoon Glaze N6413
+ສີຮອງ 30%: Whale Grey N6410
+ສີເສີມ 10%: White #FFFFFF</textarea>
+<div class="pp-tools"><button id="ppAuto" type="button">✨ ທາສີອັດຕະໂນມັດ</button><button id="ppUsePrompt" type="button">ປ່ຽນສີຕາມຄຳສັ່ງ</button></div>
+<div class="pp-palette" id="ppPalette"></div><small id="ppActual">60/30/10 ແມ່ນສັດສ່ວນອອກແບບ, ບໍ່ແມ່ນເນື້ອທີ່ວັດຈິງ.</small>
+<div class="pp-tools"><label>ໂຊນທາສີ<select id="ppRole"><option value="1">60% ຝາຫຼັກ</option><option value="2">30% ເສົາ / ຝາຕົບແຕ່ງ</option><option value="3">10% ຂອບ / ສີເສີມ</option></select></label><label>ຄົ້ນ TOA<input id="ppSearch" type="search" placeholder="N6413 / Whale Grey / HEX"></label></div>
+<select id="ppColorSelect" aria-label="ຜົນຄົ້ນຫາສີ"></select>
+<div class="pp-tools"><button id="ppColorApply" type="button">ປ່ຽນສີໂຊນທີ່ເລືອກ</button><label>ສີກຳນົດເອງ <input id="ppCustom" type="color" value="#ffffff"></label><button id="ppCustomApply" type="button">ໃຊ້ HEX ກຳນົດເອງ</button></div>
+<p class="pp-warn">ສີດິຈິຕອນເປັນຄ່າອ້າງອີງ. ສີທາພາຍນອກຕ້ອງກວດຮຸ່ນ/ເບສສີ ແລະແຜ່ນສີຈິງ. ໂໝດອັດຕະໂນມັດເປັນໂຊນແນະນຳ; ກວດຂອບກ່ອນບັນທຶກ.</p>
+<div class="pp-view"><canvas id="ppCanvas" width="1" height="1" aria-label="ຮູບເຮືອນປັບສີ"></canvas><div id="ppEmpty">ເລືອກຮູບເຮືອນເພື່ອເລີ່ມ</div></div>
+<div class="pp-tools"><button id="ppBefore" type="button" aria-pressed="false">ຮູບເດີມ</button><button id="ppZones" type="button" aria-pressed="false">ສະແດງໂຊນ</button><button id="ppUndo" type="button">↶ ຍ້ອນກັບ</button><button id="ppReset" type="button">ເລີ່ມໃໝ່</button></div>
+<div class="pp-tools"><label>ເຄື່ອງມື<select id="ppTool"><option value="tap">ແຕະເລືອກຝາ</option><option value="brush">ແປງທາເຂດ</option><option value="erase">ລຶບເຂດທາສີ</option><option value="polygon">ແຕະຂອບຫຼາຍຈຸດ</option><option value="polygonErase">ລຶບໂຊນຕາມຂອບ</option><option value="boundary">ກຳນົດຂອບເຮືອນ</option><option value="clean">ກອບລົບສິ່ງກີດຂວາງ</option></select></label><label>ຂະໜາດແປງ<input id="ppBrush" type="range" min="3" max="80" value="18"></label></div>
+<div class="pp-tools"><button id="ppPoly" type="button">ສຳເລັດຂອບໂຊນ</button><button id="ppClean" type="button">ລົບສິ່ງກີດຂວາງໃນກອບ</button><button id="ppCancel" type="button">ຍົກເລີກກອບ</button></div>
+<small>ລົບຈຸດລົບກວນໂດຍສ້າງພື້ນຜິວຈາກບໍລິເວນໃກ້ຄຽງ, ບໍ່ແມ່ນຮູບຈິງທີ່ຖືກບັງ. ຢ່າລົບໂຄງສ້າງ.</small>
+<p id="ppStatus" role="status" aria-live="polite"></p>
+<div class="pp-tools"><button id="ppSaveBoard" type="button">⬇️ PNG ຮູບ + ແຜ່ນສີ</button><button id="ppSavePhoto" type="button">⬇️ PNG ຮູບຢ່າງດຽວ</button></div>
+</details>

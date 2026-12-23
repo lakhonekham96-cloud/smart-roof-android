@@ -1,0 +1,97 @@
+/* Offline photo paint: local pixels, constrained masks, luminance preservation.
+   Heuristic proposals are NOT semantic AI and must be reviewed. */
+(function(root){
+'use strict';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lin=Array.from({length:256},(_,i)=>{const v=i/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
+const encode=v=>Math.round(255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055));
+const rgb=h=>{if(!/^#[a-f0-9]{6}$/i.test(h))throw Error('Invalid HEX');return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16))};
+const lumin=(d,i)=>.2126*lin[d[i]]+.7152*lin[d[i+1]]+.0722*lin[d[i+2]];
+const defaultPalette=[{code:'N6413',name:'Lagoon Glaze',hex:'#E0E2E1',note:'TOA published digital swatch; exterior product/base not confirmed.'},{code:'N6410',name:'Whale Grey',hex:'#686E6D',note:'TOA published digital swatch; exterior product/base not confirmed.'},{code:'CUSTOM',name:'White · digital reference',hex:'#FFFFFF',note:'AG1000 Pure White unverified; no manufacturer code claimed.'}];
+function paintPixels(src,labels,colors){
+ if(src.length!==labels.length*4||colors.length!==3)throw Error('Invalid mask');
+ const out=new Uint8ClampedArray(src),target=colors.map(h=>rgb(h).map(v=>lin[v])),hist=target.map(()=>new Uint32Array(1024)),counts=[0,0,0],refs=[.4,.4,.4],caps=target.map(c=>Math.min(1.45,1/Math.max(.0001,...c)));
+ for(let p=0;p<labels.length;p++){let k=labels[p]-1;if(k>=0&&k<3){hist[k][Math.min(1023,Math.round(lumin(src,p*4)*1023))]++;counts[k]++;}}
+ for(let k=0;k<3;k++){let n=0;for(let i=0;i<1024;i++){n+=hist[k][i];if(counts[k]&&n>=counts[k]*.70){refs[k]=Math.max(.012,i/1023);break;}}}
+ for(let p=0;p<labels.length;p++){const k=labels[p]-1;if(k<0||k>2)continue;const j=p*4,y=lumin(src,j),shade=clamp((Math.max(.001,y)/refs[k])**.78,.18,caps[k]);for(let z=0;z<3;z++)out[j+z]=encode(clamp(target[k][z]*shade,0,1));}
+ return {data:out,counts};
+}
+function analysis(d,w,h){
+ const n=w*h,L=new Float32Array(n),U=new Float32Array(n),V=new Float32Array(n),edge=new Uint8Array(n);
+ for(let p=0;p<n;p++){const j=p*4,r=d[j],g=d[j+1],b=d[j+2],sum=Math.max(40,r+g+b);L[p]=.213*r+.715*g+.072*b;U[p]=255*(r-g)/sum;V[p]=255*(b-g)/sum;}
+ const dist=(a,b)=>Math.max(Math.abs(d[a*4]-d[b*4]),Math.abs(d[a*4+1]-d[b*4+1]),Math.abs(d[a*4+2]-d[b*4+2]));
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const p=y*w+x;edge[p]=Math.max(dist(p,p-1),dist(p,p+1),dist(p,p-w),dist(p,p+w));}
+ return {L,U,V,edge,chroma:(a,b)=>Math.max(Math.abs(U[a]-U[b]),Math.abs(V[a]-V[b]))};
+}
+function neighbors(p,w,h){const x=p%w,y=(p/w)|0;return [x>0?p-1:-1,x<w-1?p+1:-1,y>0?p-w:-1,y<h-1?p+w:-1];}
+// Candidate only, based on likely wall-colored connected components.
+function autoLabels(d,w,h){
+ const n=w*h,{L,U,V,edge,chroma}=analysis(d,w,h),eligible=new Uint8Array(n),seen=new Uint8Array(n),labels=new Uint8Array(n),queue=new Int32Array(n),parts=[];
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const p=y*w+x,j=p*4,r=d[j],g=d[j+1],b=d[j+2],fx=x/w,fy=y/h;if(fx<.035||fx>.965||fy<.09||fy>.90||L[p]<37||L[p]>251||Math.max(r,g,b)-Math.min(r,g,b)>115||g>r*1.06&&g>b*1.07&&g-r>8||fy<.30&&r>g*1.20&&r>b*1.18||fy>.69&&r>g+13&&g>b+12)continue;eligible[p]=1;}
+ for(let seed=0;seed<n;seed++){
+   if(!eligible[seed]||seen[seed]||edge[seed]>26)continue;
+   let head=0,tail=1,sx=0,sy=0,su=0,sv=0,sl=0,minx=w,miny=h,maxx=0,maxy=0;queue[0]=seed;seen[seed]=1;
+   while(head<tail){const p=queue[head++],x=p%w,y=p/w|0;sx+=x;sy+=y;su+=U[p];sv+=V[p];sl+=L[p];minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y);
+     for(const q of neighbors(p,w,h))if(q>=0&&eligible[q]&&!seen[q]&&edge[q]<=31&&chroma(p,q)<=10&&chroma(seed,q)<=16&&Math.abs(L[p]-L[q])<=28&&Math.abs(L[seed]-L[q])<=96){seen[q]=1;queue[tail++]=q;}
+   }
+   const span=Math.min(maxx-minx+1,maxy-miny+1),box=(maxx-minx+1)*(maxy-miny+1),cx=sx/tail/w,cy=sy/tail/h;
+   if(tail>=Math.max(16,n*.002)&&span>=3&&tail/box>=.18){const score=tail*(1-.7*Math.abs(cx-.5))*(cy>.72?.18:1);parts.push({points:queue.slice(0,tail),u:su/tail,v:sv/tail,l:sl/tail,cx,cy,span,score,minx,maxx,miny,maxy});}
+ }
+ parts.sort((a,b)=>b.score-a.score);if(!parts.length)return labels;const anchor=parts.find(x=>x.cy>=.29&&x.cy<=.77&&x.l<215&&x.l>55&&x.points.length>=n*.008);if(!anchor)return labels;
+ for(const c of parts.slice(0,42)){const area=c.points.length/n,dc=Math.max(Math.abs(c.u-anchor.u),Math.abs(c.v-anchor.v));const diff=c.l-anchor.l,neutral=Math.abs(c.u)+Math.abs(c.v)<9,accentCandidate=neutral&&area<.024&&c.span<Math.min(w,h)*.11&&c.cy>.30&&c.cy<.84&&diff>14;
+ if(c!==anchor&&(dc>48||c.cy>.89||Math.abs(c.cx-.5)>.48||c.l<43||c.l>245||(!accentCandidate&&diff>32)||c.cy<.26&&diff>-22||c.cy>.77&&(diff>-22||Math.abs(c.u)+Math.abs(c.v)<12)||(!accentCandidate&&c.l>210)||c.cy<.35&&diff>-12&&c.cy<anchor.cy-.20))continue;
+  // Smaller distinct surfaces are suggestions, not forced area quotas; never infer roles purely from illumination.
+  const role=c===anchor?1:accentCandidate?3:(dc>10||Math.abs(diff)>34?2:1);
+  for(const p of c.points)labels[p]=role;
+ }
+ for(let pass=0;pass<4;pass++){const old=labels.slice();for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const p=y*w+x;if(old[p]||!eligible[p]||L[p]>anchor.l+40&&Math.abs(U[p])+Math.abs(V[p])>11)continue;const counts=[0,0,0,0];for(const q of neighbors(p,w,h))if(q>=0&&old[q]&&chroma(p,q)<=10&&Math.abs(L[p]-L[q])<=30)counts[old[q]]++;let k=counts.indexOf(Math.max(...counts));if(k&&counts[k]>=(edge[p]>48?3:2))labels[p]=k;}}
+ // White narrow trim adjoining a selected wall/column; do not repaint bright
+ // detached sky regions. A small local ring recovers slender window/door trim.
+ const painted=labels.slice();
+ for(let y=Math.max(2,Math.floor(h*.29));y<Math.min(h-2,Math.floor(h*.88));y++)for(let x=2;x<w-2;x++){const p=y*w+x;if(labels[p]||L[p]<Math.max(204,anchor.l+24)||Math.abs(U[p])+Math.abs(V[p])>9)continue;let adjacent=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(painted[p+dy*w+dx]===1||painted[p+dy*w+dx]===2)adjacent++;if(adjacent>=8)labels[p]=3;}
+ return labels;
+}
+function fillConnected(d,w,h,x,y,tolerance=22){const n=w*h,{L,chroma,edge}=analysis(d,w,h),seed=clamp(y|0,0,h-1)*w+clamp(x|0,0,w-1),seen=new Uint8Array(n),q=new Int32Array(n);let head=0,tail=1;q[0]=seed;seen[seed]=1;
+ while(head<tail){const p=q[head++];for(const v of neighbors(p,w,h))if(v>=0&&!seen[v]&&chroma(seed,v)<tolerance&&chroma(p,v)<tolerance*.75&&Math.abs(L[p]-L[v])<Math.max(24,tolerance+6)&&Math.abs(L[seed]-L[v])<92&&edge[v]<Math.max(36,tolerance+18)){seen[v]=1;q[tail++]=v;}}
+ if(tail<4||tail/n>.72)return null;return seen;
+}
+// At a low-resolution mask boundary classify the full pixel by nearby source color;
+// this reduces steps while preserving pixels confidently outside the proposal.
+function refineLabels(low,lw,lh,w,h,full,lowPixels){
+ const out=scaleLabels(low,lw,lh,w,h),boundary=new Uint8Array(lw*lh);
+ for(let y=1;y<lh-1;y++)for(let x=1;x<lw-1;x++){const p=y*lw+x;for(const q of [p-1,p+1,p-lw,p+lw])if(low[p]!==low[q])boundary[p]=1;}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const fx=(x+.5)*lw/w-.5,fy=(y+.5)*lh/h-.5,cx=clamp(Math.round(fx),0,lw-1),cy=clamp(Math.round(fy),0,lh-1),p=cy*lw+cx,j=(y*w+x)*4;
+  if(!boundary[p])continue;let total=0;const weight=[0,0,0,0];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=clamp(cx+dx,0,lw-1),yy=clamp(cy+dy,0,lh-1),q=yy*lw+xx,k=q*4,diff=(Math.abs(full[j]-lowPixels[k])+Math.abs(full[j+1]-lowPixels[k+1])+Math.abs(full[j+2]-lowPixels[k+2]))/3;const v=Math.exp(-((fx-xx)**2+(fy-yy)**2)/1.35-diff*diff/280);weight[low[q]]+=v;total+=v;}
+  const win=weight.indexOf(Math.max(...weight));if(total>1e-8&&weight[win]/total>.55)out[y*w+x]=win;
+ }
+ return out;
+}
+function scaleLabels(low,lw,lh,w,h){const out=new Uint8Array(w*h);for(let y=0;y<h;y++){const yy=Math.min(lh-1,Math.floor(y*lh/h))*lw;for(let x=0;x<w;x++)out[y*w+x]=low[yy+Math.min(lw-1,Math.floor(x*lw/w))];}return out;}
+function brush(labels,w,h,x,y,px,py,r,role){const n=Math.max(1,Math.ceil(Math.hypot(x-px,y-py)/Math.max(1,r/2)));for(let i=0;i<=n;i++){let a=px+(x-px)*i/n,b=py+(y-py)*i/n;for(let yy=Math.max(0,Math.floor(b-r));yy<=Math.min(h-1,Math.ceil(b+r));yy++)for(let xx=Math.max(0,Math.floor(a-r));xx<=Math.min(w-1,Math.ceil(a+r));xx++)if((xx-a)**2+(yy-b)**2<=r*r)labels[yy*w+xx]=role;}}
+// Local patch / border interpolation, never touches outside rectangle. Hidden scene not reconstructed.
+function cleanRect(src,w,h,ax,ay,bx,by){
+ const x0=clamp(Math.floor(Math.min(ax,bx)),1,w-2),y0=clamp(Math.floor(Math.min(ay,by)),1,h-2),x1=clamp(Math.ceil(Math.max(ax,bx)),2,w-1),y1=clamp(Math.ceil(Math.max(ay,by)),2,h-1),rw=x1-x0,rh=y1-y0;
+ if(rw<5||rh<5||rw*rh>w*h*.18)return null;
+ const p=(x,y)=>(clamp(y,0,h-1)*w+clamp(x,0,w-1))*4,out=new Uint8ClampedArray(src),stride=Math.max(2,Math.round(Math.min(rw,rh)/15)),step=Math.max(6,Math.floor(Math.min(rw,rh)/4));let best=null;
+ const dist=(a,b)=>(Math.abs(src[a]-src[b])+Math.abs(src[a+1]-src[b+1])+Math.abs(src[a+2]-src[b+2]))/3;
+ for(let y=Math.max(0,y0-rh*2);y<=Math.min(h-rh,y1+rh*2);y+=step)for(let x=Math.max(0,x0-rw*2);x<=Math.min(w-rw,x1+rw*2);x+=step){
+  if(x<x1+2&&x+rw>x0-2&&y<y1+2&&y+rh>y0-2)continue;let e=0,n=0;
+  for(let xx=0;xx<rw;xx+=stride){e+=dist(p(x+xx,y),p(x0+xx,y0-1))+dist(p(x+xx,y+rh-1),p(x0+xx,y1));n+=2;}
+  for(let yy=0;yy<rh;yy+=stride){e+=dist(p(x,y+yy),p(x0-1,y0+yy))+dist(p(x+rw-1,y+yy),p(x1,y0+yy));n+=2;}
+  const score=e/Math.max(n,1)+.02*Math.hypot(x-x0,y-y0);if(!best||score<best.score)best={x,y,score};
+ }
+ const use=!!best&&best.score<18;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const k=p(x,y),fx=(x-x0+1)/(rw+1),fy=(y-y0+1)/(rh+1),ds=Math.min(x-x0+1,x1-x,y-y0+1,y1-y),blend=use?Math.min(1,ds/Math.max(3,Math.min(rw,rh)*.10)):0,verticalWeight=rw/(rw+rh),patch=use?p(best.x+x-x0,best.y+y-y0):0;for(let c=0;c<3;c++){const vertical=src[p(x,y0-1)+c]*(1-fy)+src[p(x,y1)+c]*fy,horizontal=src[p(x0-1,y)+c]*(1-fx)+src[p(x1,y)+c]*fx;out[k+c]=Math.round((vertical*verticalWeight+horizontal*(1-verticalWeight))*(1-blend)+src[patch+c]*blend);}}
+ return {data:out,rect:[x0,y0,x1,y1],method:use?'patch':'interpolate'};
+}
+function collectToa(data){return data.filter(x=>x.brand==='TOA'&&x.colorCode&&/^#[0-9A-F]{6}$/i.test(x.hex)).map(x=>({code:x.colorCode,name:x.model.replace(/^.*? — /,''),hex:x.hex.toUpperCase(),note:x.note||''}));}
+function parsePrompt(text,colors){
+ const lines=String(text).split(/\n|[;；]/),segments=[null,null,null],warnings=[];
+ for(let line of lines){const t=line.trim();let k=/60\s*%|ສີຫຼັກ|\bmain\b/i.test(t)?0:/30\s*%|ສີຮອງ|\bsecondary\b/i.test(t)?1:/10\s*%|ສີເສີມ|\baccent\b/i.test(t)?2:-1;if(k>=0&&t.length<1200)segments[k]=t;}
+ if(segments.some(x=>!x))throw Error('ລະບຸສີ 60%, 30%, 10% ແຍກບັນທັດ');
+ const palette=segments.map((line,i)=>{const upper=line.toUpperCase(),byCode=colors.find(x=>new RegExp('(?:^|[^A-Z0-9])'+x.code.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&')+'(?:$|[^A-Z0-9])','i').test(upper)),byName=colors.filter(x=>x.name.length>=4&&upper.includes(x.name.toUpperCase())).sort((a,b)=>b.name.length-a.name.length)[0];if(byCode&&byName&&byCode.code!==byName.code){warnings.push(byCode.code+' ≠ '+byName.name+'; ໃຊ້ '+byName.code+' ຕາມຊື່');return byName;}if(byCode||byName)return byCode||byName;const h=line.match(/#[0-9a-f]{6}\b/i);if(h)return {code:'CUSTOM',name:'Custom digital',hex:h[0].toUpperCase(),note:'Not manufacturer-verified'};if(/pure white|AG1000|ສີຂາວ/i.test(line)){warnings.push('AG1000 ຍັງບໍ່ຢືນຢັນ; ໃຊ້ສີຂາວດິຈິຕອນຕົວຢ່າງ');return defaultPalette[2];}throw Error('ບໍ່ພົບສີ '+(i===0?'60%':i===1?'30%':'10%'));});
+ return {palette,warnings};
+}
+const api={defaultPalette,paintPixels,autoLabels,fillConnected,scaleLabels,refineLabels,brush,cleanRect,collectToa,parsePrompt};root.SmartRoofPhotoPaintCore=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
