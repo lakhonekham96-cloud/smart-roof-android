@@ -12,9 +12,11 @@ face=Path(__file__).with_name('roof-guide-portrait').joinpath('portrait.jpg.b64'
 import base64
 assert base64.b64decode(face,validate=True).startswith(b'\xff\xd8')
 avatar=f'<img class="sr-guide-avatar" aria-hidden="true" alt="" src="data:image/jpeg;base64,{face}">'
+brand_icon=Path(__file__).with_name('roof-guide-portrait').joinpath('legacy.png.b64').read_text().strip()
+brand=f'<img class="sr-guide-avatar sr-brand-mark" aria-hidden="true" alt="" src="data:image/png;base64,{brand_icon}">'
 topics={
  'config':('ເລີ່ມອອກແບບ','ເລືອກແບບເຮືອນ ແລະ ຊະນິດກະເບື້ອງ.','ປ້ອນກວ້າງ, ຍາວ, ຊາຍຄາ ແລະ ຄວາມລາດຊັນຕາມການວັດໜ້າງານ.','ແບບຕົວຢ່າງບໍ່ແມ່ນຂະໜາດກໍ່ສ້າງຈິງ.'),
- 'studio':('ສຳຫຼວດ 3D','ລາກເພື່ອໝຸນ; ໃຊ້ 2 ນິ້ວເພື່ອຂະຫຍາຍ.','ໃຊ້ປຸ່ມສີຂຽວເລືອກ 3D, ໂຄງຮ່າງ ຫຼື 2D. ກົດຂະໜາດ ຫຼື ເສັ້ນແດງເບິ່ງແຕ່ລະສ່ວນ.','ປ່ຽນສີ, SHERA ແລະແສງໄດ້ໃນແຖບດຽວ; ຮູບ 3D ເປັນພາບຈຳລອງ.'),
+ 'studio':('ສຳຫຼວດ 3D','ລາກເພື່ອໝຸນ; ໃຊ້ 2 ນິ້ວເພື່ອຂະຫຍາຍ.','ໃຊ້ປຸ່ມສີຂຽວເລືອກ 3D, ໂຄງຮ່າງ ຫຼື 2D. ກົດຂະໜາດ ຫຼື ເສັ້ນແດງເບິ່ງແຕ່ລະສ່ວນ.','ປ່ຽນສີ, SHERA, ແສງ ຫຼືເປີດ/ປິດຕົວລະຄອນໄດ້; ແຕະຕົວລະຄອນ 3D ເພື່ອເປີດຄູ່ມື.'),
  'boq':('ກວດ BOQ','ກວດປະເພດວັດສະດຸ, ຂະໜາດ, ຈຳນວນ ແລະໜ່ວຍ.','ຢືນຢັນລາຄາແຕ່ລະລາຍການ ແລະສະກຸນເງິນ LAK / THB.','ລາຄາ 0 ອາດໝາຍເຖິງຍັງບໍ່ມີລາຄາ. ຢ່ານຳຍອດບໍ່ຄົບໄປສະເໜີລູກຄ້າ.'),
  'quote':('ໃບສະເໜີລາຄາ PDF','ປ້ອນຊື່ບໍລິສັດ, ລູກຄ້າ ແລະເລກທີເອກະສານ.','ກວດຈຳນວນ, ລາຄາ, ສ່ວນຫຼຸດ ແລະຄ່າຂົນສົ່ງກ່ອນຢືນຢັນ.','ກວດຕົວຢ່າງ PDF A4 ກ່ອນບັນທຶກ ຫຼື ສົ່ງ.'),
  'project':('ຈັດການໂຄງການ','ຕັ້ງຊື່ໂຄງການ ແລ້ວກົດບັນທຶກ.','ກົດ JSON ເພື່ອສຳຮອງໂຄງການໄວ້ກ່ອນອັບເດດ.','ເປີດໂຄງການເກົ່າເພື່ອກວດຄືນ; ບໍ່ຄວນລຶບແອັບຖ້າຍັງບໍ່ໄດ້ສຳຮອງ.'),
@@ -33,13 +35,12 @@ for id,k in [('paneConfig','config'),('paneStudio','studio'),('paneBOQ','boq'),(
 # Replace the existing brand container with a clickable 44px home help affordance.
 old='''<div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-900 ring-1 ring-teal-400/50 flex items-center justify-center shadow shrink-0">'''
 start=s.index(old); end=s.index('</div>',start)
-brand=s[start+len(old):end].strip()
-s=s[:start]+f'<button id="srGuideHome" class="sr-guide-home no-print" type="button" data-sr-guide="auto" aria-label="ຜູ້ຊ່ວຍ SMART ROOF" aria-haspopup="dialog">{avatar}<span class="sr-guide-badge">?</span></button>'+s[end+6:]
+s=s[:start]+f'<button id="srGuideHome" class="sr-guide-home no-print" type="button" data-sr-guide="auto" aria-label="ຜູ້ຊ່ວຍ SMART ROOF" aria-haspopup="dialog">{brand}<span class="sr-guide-badge">?</span></button>'+s[end+6:]
 patch('<div id="projectDrawer" class="hidden bg-slate-800/95 border-t border-slate-700 px-3 sm:px-6 py-3">','<div id="projectDrawer" class="hidden bg-slate-800/95 border-t border-slate-700 px-3 sm:px-6 py-3">'+trigger('project'))
 css='''<style id="sr-guide-style">
 .sr-guide-avatar{display:block;width:34px;height:34px;flex:0 0 34px;object-fit:cover;border-radius:12px;border:1px solid #c4e2e8;background:#e8f5fa}
 .sr-guide-home{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:3px;border:0;border-radius:14px;background:#263a51;cursor:pointer}
-.sr-guide-home .sr-guide-avatar{width:36px;height:36px}
+.sr-guide-home .sr-guide-avatar{width:36px;height:36px}.sr-guide-home .sr-brand-mark{object-fit:contain;border:0;background:none;border-radius:9px}
 .sr-guide-badge{position:absolute;right:0;bottom:0;border-radius:50%;width:16px;height:16px;display:grid;place-items:center;background:#f3cc65;color:#102337;font-size:11px;font-weight:900;border:1px solid #102337}
 .sr-guide-chip{box-sizing:border-box;display:flex;align-items:center;gap:9px;width:100%;min-height:46px;max-width:100%;margin:0 0 6px;padding:5px 10px;border:1px solid #bfdbe2;border-radius:12px;background:linear-gradient(115deg,#e9f5f7,#f8fcfd);color:#183b55;text-align:left;cursor:pointer}
 .sr-guide-chip>span:nth-child(2){min-width:0;flex:1;line-height:1.35}.sr-guide-chip b{display:block;letter-spacing:.08em;font-size:9px;font-weight:800;color:#0c6473}.sr-guide-chip span span{display:block;font-size:12px;font-weight:700;overflow-wrap:anywhere}.sr-guide-arrow{color:#0c6473;font-size:22px}

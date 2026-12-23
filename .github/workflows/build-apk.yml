@@ -21,6 +21,8 @@ on:
       - 'design/install-roof-parts.py'
       - 'design/install-roof-toolbar.py'
       - 'design/install-roof-guide.py'
+      - 'design/install-roof-npc.py'
+      - 'design/roof-guide-npc.js'
       - 'design/roof-guide-portrait/**'
       - 'design/install-roof-icon.py'
       - 'design/roof-parts*.js'
@@ -50,6 +52,8 @@ on:
       - 'design/install-roof-parts.py'
       - 'design/install-roof-toolbar.py'
       - 'design/install-roof-guide.py'
+      - 'design/install-roof-npc.py'
+      - 'design/roof-guide-npc.js'
       - 'design/roof-guide-portrait/**'
       - 'design/install-roof-icon.py'
       - 'design/roof-parts*.js'
@@ -888,6 +892,8 @@ jobs:
                     return {shape:state.shape,area:m.slopedArea,faces:houseGroup.children.filter(x=>x.name.startsWith('photo-roof-face-')).length,expected:m.photoGeometry?.faces.length??0,buttons:document.querySelectorAll('[data-qshape="'+shape+'"]').length,meshes,finite,bounds:!box.isEmpty()&&[...box.min.toArray(),...box.max.toArray()].every(Number.isFinite),draw:renderer.info.render.calls,triangles:renderer.info.render.triangles,context:!renderer.getContext().isContextLost()};
                   },shape);
                   assert.equal(result.shape,shape);
+                  assert(await page.evaluate(()=>{const n=roofGuideNpc,b=new THREE.Box3().setFromObject(n),h=new THREE.Box3().setFromObject(houseGroup);return n.visible&&n.parent===scene&&b.min.z>h.max.z+.2&&b.max.y-b.min.y>=1.6&&b.max.y-b.min.y<=1.9&&!houseGroup.getObjectByName('roof-guide-npc');}));
+
                   const toolsFit=await page.evaluate(()=>{
                     document.getElementById('roofStyleTools').open=true;
                     const stage=document.getElementById('roofCanvasStage').getBoundingClientRect(),dock=document.getElementById('roofToolDock').getBoundingClientRect(),bar=document.getElementById('roofToolsToggles').getBoundingClientRect(),canvas=document.getElementById('threeCanvasContainer').getBoundingClientRect();
@@ -916,9 +922,9 @@ jobs:
                   assert.equal(landscape.round,shape==='photo_nordic_gable');
                   assert(result.area>0&&result.faces===result.expected&&result.buttons===1&&result.meshes>0&&result.finite&&result.bounds&&result.draw>0&&result.triangles>0&&result.context,JSON.stringify(result));
                   await page.locator('#roofViewSelect').selectOption('wireframe');
-                  assert(await page.evaluate(()=>state.viewMode==='wireframe'));
+                  assert(await page.evaluate(()=>state.viewMode==='wireframe'&&!roofGuideNpc.visible&&document.getElementById('roofNpcToggle').hidden));
                   await page.locator('#roofViewSelect').selectOption('plan2d');
-                  assert(await page.evaluate(()=>document.getElementById('plan2DCanvas').width>0&&state.viewMode==='plan2d'&&document.getElementById('roofViewSelect').getBoundingClientRect().height>=44));
+                  assert(await page.evaluate(()=>document.getElementById('plan2DCanvas').width>0&&state.viewMode==='plan2d'&&!roofGuideNpc.visible&&document.getElementById('roofViewSelect').getBoundingClientRect().height>=44));
                   await page.locator('#roofViewSelect').selectOption('realistic');
                   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
                   checked++;console.log('PASS 3D '+shape+' '+width+'px '+JSON.stringify(result));
@@ -1095,6 +1101,7 @@ jobs:
             adb shell am instrument -w -r la.smartroof.app.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
             grep 'PASS ANDROID_3D_ALL_14' /tmp/native-print-result.txt
             grep 'PASS ANDROID_ROOF_GUIDE' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_FULL_BODY_NPC' /tmp/native-print-result.txt
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"

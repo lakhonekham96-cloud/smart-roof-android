@@ -18,9 +18,10 @@ SHAPES=[
  ('#f3c94a','M44,73 L48,71 L54,77 L60,71 L64,73 L60,77 L54,80 L48,77 Z')
 ]
 INK=[
- ('#ffffff','M25,49 L54,27 L83,49 L78,57 L54,39 L30,57 Z'),
- ('#ffffff','M37,82 Q38,72 47,70 H61 Q70,72 71,82 Z'),
- ('#ffffff','M46,58 Q46,51 54,51 Q62,51 62,58 V64 Q61,69 54,69 Q47,69 46,64 Z')
+ ('#ffffff','M23,48 L53,26 L83,48 L78,55 L53,38 L28,55 Z'),
+ ('#ffffff','M31,62 L38,58 V74 H52 V81 H31 Z'),
+ ('#ffffff','M23,83 H52 V86 H23 Z'),
+ ('#ffffff','M71,54 A16,16 0 1,1 70.999,86 A16,16 0 1,1 71,54 Z')
 ]
 def svg_paths(shapes):
  return ''.join(f'<path fill="{c}" d="{d}"/>' for c,d in shapes)
