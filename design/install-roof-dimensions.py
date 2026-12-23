@@ -17,7 +17,7 @@ patch('<button type="button" id="btnBackTo3D"','''<button id="roofDimToggle2D" t
  <button type="button" id="btnBackTo3D"''')
 patch('<!-- Geometry Measurement Footer Strip -->','''<section id="roofDimPanel" hidden aria-label="ຂະໜາດເຮືອນແລະຫຼັງຄາ" style="padding:10px 12px;background:#f0f7fa;border-top:1px solid #b4cad4;color:#15283a;font-size:12px">
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:9px">
-     <div><strong style="color:#075985">ເຮືອນ (ກວ້າງ × ຍາວ)</strong><div id="roofDimHouse" style="font-size:15px;font-weight:800"></div></div>
+     <div><strong style="color:#075985">ຕົວເຮືອນ (ກວ້າງ × ຍາວ)</strong><div id="roofDimHouse" style="font-size:15px;font-weight:800"></div></div>
      <div><strong id="roofDimRoofLabel" style="color:#92400e">ຫຼັງຄາແນວຮາບ</strong><div id="roofDimRoof" style="font-size:15px;font-weight:800"></div></div>
    </div>
    <p id="roofDimFacts" style="margin:6px 0 0;font-weight:600;overflow-wrap:anywhere"></p>
@@ -51,7 +51,7 @@ function syncRoofDimensions(m){
   elevation=Math.min(...pts.map(p=>p[1]));
  }
  const roofX=x1-x0, roofZ=z1-z0, swap=m.W<m.L;
- document.getElementById('roofDimHouse').textContent=roofDimsM(m.W)+' × '+roofDimsM(m.L)+' ມ.';
+ document.getElementById('roofDimHouse').textContent=[swap?m.houseZ:m.houseX,swap?m.houseX:m.houseZ].map(roofDimsM).join(' × ')+' ມ.';
  document.getElementById('roofDimRoof').textContent=[swap?roofZ:roofX,swap?roofX:roofZ].map(roofDimsM).join(' × ')+' ມ.';
  document.getElementById('roofDimRoofLabel').textContent=m.photoGeometry?'ຫຼັງຄາລວມມຸກ (ແນວຮາບ)':'ຫຼັງຄາຫຼັກ (ແນວຮາບ)';
  document.getElementById('roofDimFacts').textContent='ຊາຍຄາ '+roofDimsM(m.E)+' ມ. • ພື້ນທີ່ລາດ '+roofDimsM(m.slopedArea)+' ມ² • '+(m.photoGeometry?'ຄ່າຈາກແບບຈຳລອງ':'ຂະໜາດຫຼັກບໍ່ລວມສ່ວນຍື່ນພິເສດ');

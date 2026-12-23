@@ -61,6 +61,10 @@ public final class PdfSmokeRunner extends Instrumentation {
         SystemClock.sleep(150);
       }
       if(modelsPassed!=14)throw new AssertionError("Incomplete Android 3D model coverage");
+      String dimensions=eval(web,"(()=>{document.querySelector('[data-qshape=gable]').click();Object.assign(state,{width:7,length:10,eave:.7});updateAllUI();const m=calculateRoofMetrics(),btn=document.getElementById('roofDimToggle');btn.click();const shown=btn.getAttribute('aria-pressed')==='true'&&!document.getElementById('roofDimPanel').hidden;const house=document.getElementById('roofDimHouse').textContent;const roof=document.getElementById('roofDimRoof').textContent;btn.click();return shown&&house.startsWith('5.60 × 8.60')&&roof.startsWith('7.00 × 10.00')&&document.getElementById('roofDimPanel').hidden&&m.slopedArea===calculateRoofMetrics().slopedArea;})()");
+      if(!"true".equals(dimensions))throw new AssertionError("Native dimension toggle or inclusive sizing mismatch");
+      Bundle dimResult=new Bundle();dimResult.putString("stream","\nPASS ANDROID_DIMENSIONS inclusive spans, toggle and unchanged roof area\n");sendStatus(0,dimResult);
+
       Bundle roofResult=new Bundle();roofResult.putString("stream","\nPASS ANDROID_3D_ALL_14 (Android API 35 emulator WebView geometry and actual draw calls; not physical-device visual certification)\n");sendStatus(0,roofResult);
       String result=eval(web,"(()=>{for(const [k,v] of Object.entries({slopedArea:100,ridgeLength:10,hipLength:8,valleyLength:4,vergeLength:12,eaveLength:24,flashingLength:2}))document.getElementById('ab-'+k).value=v;document.getElementById('ab-calc').click();document.getElementById('ab-apply').click();document.getElementById('salesKind').value='boq';document.getElementById('salesMake').click();if(document.getElementById('salesPreview').hidden)document.getElementById('salesMake').click();return window.salesDocumentHtml.includes('Measured geometry')&&window.salesDocumentHtml.includes('PRELIMINARY');})()");
       if(!"true".equals(result))throw new AssertionError("Native WebView BOQ preview missing");

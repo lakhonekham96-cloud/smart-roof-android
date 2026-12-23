@@ -32,18 +32,24 @@ const dimStart=html.indexOf('let roofDimsOn=false;'),dimStop=html.indexOf('funct
 assert(dimStart>=0&&dimStop>dimStart);
 Object.assign(sandbox,{document:{getElementById:id=>elements[id]},webglAvailable:true});
 vm.runInContext(html.slice(dimStart,dimStop)+'\nglobalThis.toggleDims=toggleRoofDimensions;globalThis.drawDims=syncRoofDimensions;',sandbox);
-for(const [shape,width,length,roof] of [
- ['gable',7,10,'8.40 × 11.40 ມ.'],
- ['photo_nordic_gable',7,10,'10.40 × 11.40 ມ.'],
- ['photo_shed_canopy',10,7,'11.40 × 10.40 ມ.']
+// The Android workflow interprets inputs as roof spans inclusive of overhang.
+const inclusive=html.slice(from,end).includes('const totalX = Math.max(W,L);');
+for(const f of [
+ {shape:'gable',w:7,l:10,e:.7,inclusive:['5.60 × 8.60','7.00 × 10.00'],base:['7.00 × 10.00','8.40 × 11.40']},
+ {shape:'photo_nordic_gable',w:7,l:10,e:.7,inclusive:['5.60 × 8.60','9.00 × 10.00'],base:['7.00 × 10.00','10.40 × 11.40']},
+ {shape:'photo_shed_canopy',w:10,l:7,e:.7,inclusive:['8.60 × 5.60','10.00 × 9.00'],base:['10.00 × 7.00','11.40 × 10.40']},
+ {shape:'gable',w:7,l:10,e:0,inclusive:['7.00 × 10.00','7.00 × 10.00'],base:['7.00 × 10.00','7.00 × 10.00']},
+ {shape:'gable',w:2,l:5,e:1.2,inclusive:['1.00 × 4.00','2.00 × 5.00'],base:['2.00 × 5.00','4.40 × 7.40']}
 ]){
- const m=sandbox.calculate({...base,shape,width,length,viewMode:'realistic'}),before=JSON.stringify(m);
+ const fixture={...base,shape:f.shape,width:f.w,length:f.l,eave:f.e};
+ const m=sandbox.calculate({...fixture,viewMode:'realistic'}),before=JSON.stringify(m);
+ const [house,roof]=inclusive?f.inclusive:f.base;
  sandbox.toggleDims();
- assert.equal(elements.roofDimHouse.textContent,width.toFixed(2)+' × '+length.toFixed(2)+' ມ.');
- assert.equal(elements.roofDimRoof.textContent,roof);
+ assert.equal(elements.roofDimHouse.textContent,house+' ມ.');
+ assert.equal(elements.roofDimRoof.textContent,roof+' ມ.');
  assert.equal(elements.roofDimToggle['aria-pressed'],'true');
  assert(!elements.roofDimPanel.hidden&&!elements.roofDimOverlay.hidden);
- sandbox.calculate({...base,shape,width,length,viewMode:'plan2d'});
+ sandbox.calculate({...fixture,viewMode:'plan2d'});
  sandbox.drawDims(m);
  assert(!elements.roofDimPanel.hidden&&elements.roofDimOverlay.hidden);
  assert.equal(JSON.stringify(m),before);
