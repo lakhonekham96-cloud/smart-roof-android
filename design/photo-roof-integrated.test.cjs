@@ -59,3 +59,5 @@ for(const f of [
 console.log('PASS dimension toggles, axis order, portrait sizing, photo porch and unchanged metrics.');
 
 require("./quote-pdf.test.cjs")(html);
+
+require("./roof-parts.test.cjs");
