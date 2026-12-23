@@ -5,7 +5,7 @@ const roofCladdingV1={
   grey:{base:[130,131,124], label:'grey'}
 };
 const roofCladdingKey='smartroof.view.cladding.v1';
-const validRoofCladding=v=>Object.prototype.hasOwnProperty.call(roofCladdingV1,v)?v:'original';
+const validRoofCladding=v=>v==='matched'?'matched':Object.prototype.hasOwnProperty.call(roofCladdingV1,v)?v:'original';
 let roofCladdingChoice='original';
 try{roofCladdingChoice=validRoofCladding(localStorage.getItem(roofCladdingKey));}catch{}
 function setRoofCladding(value){
@@ -14,8 +14,8 @@ function setRoofCladding(value){
   try{localStorage.setItem(roofCladdingKey,roofCladdingChoice);}catch{}
   updateAllUI();
 }
-function roofCladdingMaps(){
-  const style=roofCladdingV1[roofCladdingChoice],w=512,h=256,board=32;
+function roofCladdingMaps(override=null){
+  const style=override?{base:override}:roofCladdingV1[roofCladdingChoice],w=512,h=256,board=32;
   const canvases=Array.from({length:2},()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;});
   const contexts=canvases.map(c=>c.getContext('2d'));
   const [albedo,relief]=contexts.map(ctx=>ctx.createImageData(w,h));
@@ -48,7 +48,7 @@ function roofCladdingMaps(){
   map.encoding=THREE.sRGBEncoding;
   return {map,bumpMap,bumpScale:.010,roughness:.76,color:0xffffff};
 }
-function applyRoofCladdingUV(root,material){
+function applyRoofCladdingUV(root,material,vertical=false){
   root.updateMatrixWorld(true);
   const p=new THREE.Vector3(),n=new THREE.Vector3(),matrix=new THREE.Matrix3();
   root.traverse(o=>{
@@ -60,16 +60,17 @@ function applyRoofCladdingUV(root,material){
     for(let i=0;i<pos.count;i++){
       p.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
       n.fromBufferAttribute(normal,i).applyMatrix3(matrix);
-      data[2*i]=(Math.abs(n.z)>=Math.abs(n.x)?p.x:-p.z)/2.4;
-      data[2*i+1]=p.y/1.2;
+      const u=Math.abs(n.z)>=Math.abs(n.x)?p.x:-p.z;
+      data[2*i]=vertical?p.y/2.4:u/2.4;
+      data[2*i+1]=vertical?u/.96:p.y/1.2;
     }
     o.geometry.setAttribute('uv',new THREE.BufferAttribute(data,2));
     o.userData.roofCladding=roofCladdingChoice;
   });
 }
-function roofCladdingTrim(){
+function roofCladdingTrim(override=null){
   const palettes={teak:[104,63,34],walnut:[76,49,37],grey:[79,83,82]};
-  const rgb=palettes[roofCladdingChoice],w=256,h=64;
+  const rgb=override||palettes[roofCladdingChoice],w=256,h=64;
   const c=document.createElement('canvas');c.width=w;c.height=h;
   const ctx=c.getContext('2d'),pixels=ctx.createImageData(w,h),a=pixels.data;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -98,4 +99,51 @@ function applyRoofTrimUV(root,material){
     g.setAttribute('uv',new THREE.BufferAttribute(data,2));
     o.userData.roofCladdingTrim=true;
   });
+}
+
+/* House-specific visual accents on the existing wall surfaces, never changes to takeoff geometry. */
+const roofSheraMatched=Object.freeze({
+  gable:              {name:'ຈົ່ວ · ໄມ້ຊ່ວງເທິງ',       wall:'#eae3d8',grain:[148,106,71],trim:[103,73,52],zones:[.39,.05,.47,.36,1]},
+  hip:                {name:'ປັ້ນຫຍາ · ໄມ້ຂອບຂ້າງ',       wall:'#e7e0d4',grain:[131,91,63], trim:[88,65,48], zones:[.45,.38,.50,.45,0]},
+  manila:             {name:'ມະນິລາ · ໄມ້ບໍລິເວນຈົ່ວ',     wall:'#eddfcf',grain:[151,102,63],trim:[106,75,50],zones:[.39,.10,.42,.43,1]},
+  lean:               {name:'ເພີງໝາແຫງນ · ໄມ້ເທົາອົມຟ້າ', wall:'#8ca1af',grain:[53,83,99],  trim:[204,208,209],zones:[.37,.28,.50,.37,0]},
+  modern_gable:       {name:'ໂມເດີນ · ໄມ້ຕັ້ງເນັ້ນໜ້າບ້ານ',wall:'#eae8e1',grain:[162,115,75],trim:[112,80,50],zones:[.48,-.40,-.15,.36,0],vertical:true},
+  gold_manila:        {name:'ມະນິລາຂອບທອງ · ໄມ້ນ້ຳຕານ',   wall:'#e9dac3',grain:[106,70,48], trim:[95,62,43], zones:[.45,.18,.43,.34,1]},
+  split_shed:         {name:'ເພີງຕ່າງລະດັບ · ໄມ້ເທົາເຂັ້ມ',  wall:'#c7d1d5',grain:[65,87,96],  trim:[210,215,213],zones:[.39,-.50,-.23,.43,0]},
+  u_hip:              {name:'ແບບຕົວ U · ໄມ້ເນັ້ນສອງປີກ',   wall:'#eee5db',grain:[136,97,67], trim:[93,65,48], zones:[.51,.26,.48,.45,2],vertical:true},
+  l_hip_porch:        {name:'ແບບຕົວ L · ໄມ້ເນັ້ນປີກໜ້າ',    wall:'#e9dfce',grain:[153,108,71],trim:[97,66,48], zones:[-.12,-.47,-.30,.40,2],vertical:true},
+  thai_porch_hip:      {name:'ປັ້ນຫຍາມີມຸກ · ໄມ້ກັບສີຄຣີມ', wall:'#ece4d7',grain:[140,89,53], trim:[101,67,47],zones:[.51,-.47,-.21,.41,0]},
+  modern_2shed:       {name:'ສອງເພີງໂມເດີນ · ຟ້າເທົາ–ຂາວ',   wall:'#9aadb7',grain:[46,78,90],  trim:[204,213,217],zones:[.35,.25,.48,.48,0]},
+  photo_double_gable: {name:'ຈົ່ວຄູ່ · ຄຣີມ–ໄມ້ອົບອຸ່ນ',      wall:'#e5d4ca',grain:[151,94,65], trim:[113,66,43],zones:[.42,.20,.41,.40,1],photo:0},
+  photo_nordic_gable: {name:'Nordic · ຝາຂາວ ແລະລະແນງໄມ້ຕັ້ງ',wall:'#f1eee7',grain:[161,116,78],trim:[123,88,53],zones:[.60,-.33,-.22,.41,2],vertical:true,photo:1},
+  photo_shed_canopy:  {name:'ເພີງໂມເດີນ · ຟ້າເທົາ–ຟ້າເຂັ້ມ–ຂາວ',wall:'#8ca1af',grain:[45,86,103],trim:[228,228,221],zones:[.46,.49,.49,.45,0],photo:2}
+});
+function setMatchedRoofWall(material,profile,m){
+  const box=m.photoGeometry?.blocks?.[0];
+  const span=Math.max(.5,m.houseX||m.totalX),minZ=-m.totalZ*.5,maxZ=m.totalZ*.5, f=profile.zones;
+  const base=new THREE.Color(profile.wall).convertSRGBToLinear();
+  const mode=profile.photo===2?3:profile.photo===1?4:f[4];
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{
+      sheraWallPaint:{value:base},
+      sheraWallLimits:{value:new THREE.Vector4(span*f[0],span*f[1],span*f[2],minZ+(maxZ-minZ)*f[3])},
+      sheraWallY:{value:new THREE.Vector4(profile.photo===2?box.h-.016:2.80,2.62,.40,maxZ-.075)},
+      sheraWallMode:{value:mode}
+    });
+    shader.vertexShader='varying vec3 sheraSurface;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsheraSurface=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    shader.fragmentShader='varying vec3 sheraSurface; uniform vec3 sheraWallPaint; uniform vec4 sheraWallLimits; uniform vec4 sheraWallY; uniform int sheraWallMode;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      float highZone=step(sheraWallY.x,sheraSurface.y);
+      float frontZone=step(sheraWallLimits.w,sheraSurface.z);
+      float strip=step(sheraWallLimits.y,sheraSurface.x)*(1.0-step(sheraWallLimits.z,sheraSurface.x));
+      float wallClad= max(highZone*step(sheraWallLimits.x,sheraSurface.x),frontZone*strip*step(sheraWallY.z,sheraSurface.y)*(1.0-step(sheraWallY.y,sheraSurface.y)));
+      if(sheraWallMode==1) wallClad=highZone;
+      if(sheraWallMode==2) wallClad=frontZone*strip*step(sheraWallY.z,sheraSurface.y)*(1.0-step(sheraWallY.y,sheraSurface.y));
+      if(sheraWallMode==3) wallClad=highZone;
+      if(sheraWallMode==4) wallClad=strip*step(sheraWallY.w,sheraSurface.z)*step(0.36,sheraSurface.y)*(1.0-step(2.55,sheraSurface.y));
+      diffuseColor.rgb=mix(sheraWallPaint,diffuseColor.rgb,wallClad);
+    `)
+    .replace('#include <normal_fragment_maps>','vec3 sheraUnbumped=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(sheraUnbumped,normal,wallClad));');
+  };
+  material.customProgramCacheKey=()=>'smartroof-shera-matched-v1';
+  material.userData.sheraMatch=profile.name;
 }
