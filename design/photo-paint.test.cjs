@@ -38,3 +38,17 @@ const cleanPrompt=C.onlineEditPrompt(defaultCodePalette,'clean',false,'remove on
 assert.equal(C.chooseOnlineProvider('auto',null),'gemini');assert.equal(C.chooseOnlineProvider('auto','gemini'),'chatgpt');assert.equal(C.chooseOnlineProvider('auto','chatgpt'),'gemini');assert.equal(C.chooseOnlineProvider('gemini','gemini'),'gemini');assert.equal(C.chooseOnlineProvider('chatgpt','chatgpt'),'chatgpt');assert.throws(()=>C.chooseOnlineProvider('evil','gemini'));
 assert.equal(C.onlineProviders.chatgpt.url,'https://chatgpt.com/');assert.equal(C.onlineProviders.gemini.path,'/paint-online-gemini');
 console.log('PASS DUAL_AI_PROMPT_TEMPLATE exact three codes, user template, clean separate, fixed providers, auto alternation');
+const allowed=new Uint8Array(w*h),lock=new Uint8Array(w*h),ap=new Uint8Array(w*h),trim=new Uint8Array(w*h),overpaint=new Uint8Array(w*h);
+for(let y=10;y<30;y++)for(let x=10;x<50;x++)allowed[y*w+x]=1;
+for(let y=13;y<25;y++)for(let x=27;x<=33;x++)lock[y*w+x]=1;
+for(let y=10;y<13;y++)for(let x=15;x<25;x++)ap[y*w+x]=1;
+for(let x=12;x<40;x++)trim[9*w+x]=1;
+C.brush(overpaint,w,h,30,15,30,0,8,1);overpaint.set(labels);C.brush(overpaint,w,h,30,18,30,0,9,1);overpaint[9*w+12]=3;overpaint[9*w+13]=2;overpaint[14*w+29]=3;trim[14*w+29]=1;
+const safe=C.constrainLabels(overpaint,allowed,ap,lock,trim),safePaint=C.paintPixels(orig,safe,q.palette.map(x=>x.hex),w,h);
+let safeChanged=0;
+for(let i=0;i<safe.length;i++){const permit=(allowed[i]||trim[i]&&overpaint[i]===3)&&!ap[i]&&!lock[i];if(!permit){assert.equal(safe[i],0);assert.deepEqual(safePaint.data.slice(i*4,i*4+4),orig.slice(i*4,i*4+4));}else if(safePaint.data.slice(i*4,i*4+3).some((v,k)=>v!==orig[i*4+k]))safeChanged++;}
+assert(safeChanged>200);assert.equal(safe[9*w+12],3);assert.equal(safe[9*w+13],0);assert.equal(safe[14*w+29],0);
+assert.equal(C.constrainLabels(overpaint,null,null,null,null).some(Boolean),false);
+assert.throws(()=>C.constrainLabels(overpaint,new Uint8Array(3)));
+assert(C.maskIntersects(overpaint,lock,ap));assert(!C.maskIntersects(trim,null,null));
+console.log('PASS PROTECTED_PAINT_FINAL_LOCK all unapproved, aperture and locked RGBA pixels exact; role-3 trim only, no unbounded paint');

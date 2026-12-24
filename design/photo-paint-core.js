@@ -20,6 +20,15 @@ function paintPixels(src,labels,colors,w=0,h=0){
    for(let z=0;z<3;z++)out[j+z]=encode(clamp(lin[src[j+z]]*(1-alpha)+target[k][z]*shade*alpha,0,1));}
  return {data:out,counts};
 }
+// Final paint permission guard. The renderer never trusts raw brush/AI labels.
+function constrainLabels(labels,allowed,openings,locked,trim){
+ const n=labels.length;
+ for(const m of [allowed,openings,locked,trim])if(m&&m.length!==n)throw Error('Invalid protection mask');
+ const out=new Uint8Array(n);
+ for(let i=0;i<n;i++){const v=labels[i];if(v<1||v>3||locked?.[i]||openings?.[i])continue;if(allowed?.[i]||(v===3&&trim?.[i]))out[i]=v;}
+ return out;
+}
+function maskIntersects(a,b,c){if(!a)return false;for(const m of [b,c])if(m&&m.length!==a.length)throw Error('Invalid protection mask');for(let i=0;i<a.length;i++)if(a[i]&&(b?.[i]||c?.[i]))return true;return false;}
 function analysis(d,w,h){
  const n=w*h,L=new Float32Array(n),U=new Float32Array(n),V=new Float32Array(n),edge=new Uint8Array(n);
  for(let p=0;p<n;p++){const j=p*4,r=d[j],g=d[j+1],b=d[j+2],sum=Math.max(40,r+g+b);L[p]=.213*r+.715*g+.072*b;U[p]=255*(r-g)/sum;V[p]=255*(b-g)/sum;}
@@ -173,5 +182,5 @@ function parsePrompt(text,colors){
  const palette=segments.map((line,i)=>{const upper=line.toUpperCase(),byCode=colors.find(x=>new RegExp('(?:^|[^A-Z0-9])'+x.code.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&')+'(?:$|[^A-Z0-9])','i').test(upper)),byName=colors.filter(x=>x.name.length>=4&&upper.includes(x.name.toUpperCase())).sort((a,b)=>b.name.length-a.name.length)[0];if(byCode&&byName&&byCode.code!==byName.code){warnings.push(byCode.code+' ≠ '+byName.name+'; ໃຊ້ '+byName.code+' ຕາມຊື່');return byName;}if(byCode||byName)return byCode||byName;const h=line.match(/#[0-9a-f]{6}\b/i);if(h)return {code:'CUSTOM',name:'Custom digital',hex:h[0].toUpperCase(),note:'Not manufacturer-verified'};if(/pure white|AG1000|ສີຂາວ/i.test(line)){warnings.push('AG1000 ຍັງບໍ່ຢືນຢັນ; ໃຊ້ສີຂາວດິຈິຕອນຕົວຢ່າງ');return defaultPalette[2];}throw Error('ບໍ່ພົບສີ '+(i===0?'60%':i===1?'30%':'10%'));});
  return {palette,warnings};
 }
-const api={defaultPalette,paintPixels,autoLabels,protectedApertures,fillConnected,scaleLabels,refineLabels,refineEdges,brush,cleanRect,onlinePrompt,onlineEditPrompt,onlineProviders,chooseOnlineProvider,resolvePaintCodes,userPaintCode,laoPaintTemplate,onlineAspectOK,measuredPaint,collectToa,parsePrompt};root.SmartRoofPhotoPaintCore=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+const api={defaultPalette,paintPixels,constrainLabels,maskIntersects,autoLabels,protectedApertures,fillConnected,scaleLabels,refineLabels,refineEdges,brush,cleanRect,onlinePrompt,onlineEditPrompt,onlineProviders,chooseOnlineProvider,resolvePaintCodes,userPaintCode,laoPaintTemplate,onlineAspectOK,measuredPaint,collectToa,parsePrompt};root.SmartRoofPhotoPaintCore=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

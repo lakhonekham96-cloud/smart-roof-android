@@ -62,3 +62,5 @@
 #ppStudio #ppCodeHint{font-size:10px;margin:4px 0;color:#486a73}
 /* Native narrow screens: prevent adjoining studio select controls widening the page. */
 @media(max-width:480px){#selectCpacSpacing,#ppItem,#roofCladdingSelect{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}}
+
+#ppStudio .pp-zone-controls{grid-template-columns:repeat(3,minmax(0,1fr))}#ppStudio .pp-zone-controls button{background:#fff;color:#075f57;border-color:#b7d4cf;font-size:11px}#ppStudio #ppProtect{color:#1b4690;border-color:#a8bdea}
