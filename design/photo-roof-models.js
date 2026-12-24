@@ -14,7 +14,10 @@ const area=(p)=>{let n=0;for(let i=1;i<p.length-1;i++){const u=p[i].map((x,j)=>x
 // clipping subtracts covered planes, so BOQ never double-counts roof overlap.
 function compoundHip(w,d,pitch,porch,eave){
  const t=Math.tan(pitch*Math.PI/180),y=3.34,x0=-w/2,x1=w/2,z0=-d/2,z1=d/2;
- const split=x0+w*.66,port=x0+w*.16,join=z1-Math.min(d*.58,w*.25),end=z1+porch;
+ // Extend both front hips back into the main roof, keeping their existing
+ // front corners, eaves and width division. The rear slope aligns with the
+ // main rear slope; the upper envelope trims the concealed extensions.
+ const split=x0+w*.66,port=x0+w*.16,join=z0,end=z1+porch;
  const rects=[[x0,x1,z0,z1,'main'],[port,split,join,end,'porch'],[split,x1,join,end,'rightWing']];
  const eps=1e-8,xyArea=p=>Math.abs(p.reduce((n,a,i)=>{const b=p[(i+1)%p.length];return n+a[0]*b[1]-b[0]*a[1]},0))/2;
  const evalP=(f,v)=>f[0]*v[0]+f[1]*v[1]+f[2],diff=(a,b)=>a.map((v,i)=>v-b[i]);

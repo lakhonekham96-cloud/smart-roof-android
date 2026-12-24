@@ -3,7 +3,7 @@
 // call or copy the production polygon clipping, face or edge routines.
 const assert=require('node:assert/strict');require('./photo-roof-models.js');
 function oracle(w,d,pitch,porch){
- const q=Math.tan(pitch*Math.PI/180),e=3.34,a=-w/2,b=w/2,c=-d/2,f=d/2,port=a+w*.16,split=a+w*.66,join=f-Math.min(d*.58,w*.25),end=f+porch;
+ const q=Math.tan(pitch*Math.PI/180),e=3.34,a=-w/2,b=w/2,c=-d/2,f=d/2,port=a+w*.16,split=a+w*.66,join=c,end=f+porch;
  const R=[[a,b,c,f],[port,split,join,end],[split,b,join,end]],P=[],L=[];
  for(const [x0,x1,z0,z1] of R){P.push([q,0,e-q*x0],[-q,0,e+q*x1],[0,q,e-q*z0],[0,-q,e+q*z1]);for(const x of [x0,x1])L.push([1,0,-x]);for(const z of [z0,z1])L.push([0,1,-z]);}
  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const n=P[i].map((v,k)=>v-P[j][k]),D=Math.hypot(n[0],n[1]);if(D<1e-10)continue;let u=n.map(v=>v/D);if(u[0]<-1e-10||(Math.abs(u[0])<1e-10&&u[1]<0))u=u.map(v=>-v);L.push(u);}
