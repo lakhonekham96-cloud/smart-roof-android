@@ -12,6 +12,9 @@ on:
       - 'design/photo-roof-primary.js'
       - 'design/roof-landscape.js'
       - 'design/install-roof-landscape.py'
+      - 'design/install-five-reference-houses.py'
+      - 'design/roof-ref*.js'
+      - 'design/roof-five-reference.test.cjs'
       - 'design/install-photo-roofs.py'
       - 'design/photo-roof-models.test.cjs'
       - 'design/photo-roof-integrated.test.cjs'
@@ -89,6 +92,9 @@ on:
       - 'design/photo-roof-primary.js'
       - 'design/roof-landscape.js'
       - 'design/install-roof-landscape.py'
+      - 'design/install-five-reference-houses.py'
+      - 'design/roof-ref*.js'
+      - 'design/roof-five-reference.test.cjs'
       - 'design/install-photo-roofs.py'
       - 'design/photo-roof-models.test.cjs'
       - 'design/photo-roof-integrated.test.cjs'
@@ -923,6 +929,8 @@ jobs:
           node design/photo-roof-models.test.cjs
           python design/install-photo-roofs.py project/app/src/main/assets/index.html
           python design/install-roof-landscape.py project/app/src/main/assets/index.html
+          python design/install-five-reference-houses.py project/app/src/main/assets/index.html
+          node design/roof-five-reference.test.cjs
           node design/all-house-architecture.test.cjs
           node design/compound-hip.test.cjs
           node design/compound-hip-independent.test.cjs
@@ -990,7 +998,7 @@ jobs:
                 for(const shape of (width===390?allShapes:newShapeKeys)){
                   const result=await page.evaluate(shape=>{
                     if(!webglAvailable||!renderer||!houseGroup)throw Error('WebGL unavailable');
-                    document.querySelector('[data-qshape="'+shape+'"]').click();const m=calculateRoofMetrics();
+                    selectRoofShape(shape);const m=calculateRoofMetrics();
                     renderer.render(scene,camera);
                     let meshes=0,finite=true;
                     houseGroup.traverse(o=>{if(o.isMesh&&o.geometry?.attributes?.position){meshes++;const arr=o.geometry.attributes.position.array;for(let i=0;i<arr.length;i++){if(!Number.isFinite(arr[i])){finite=false;break;}}}});
@@ -1066,8 +1074,24 @@ jobs:
               assert(await page.evaluate(()=>(()=>{const $=id=>document.getElementById(id),root=$('roofSheraCalc'),snap=()=>JSON.stringify([state,calculateRoofMetrics().slopedArea,getBOQItems(calculateRoofMetrics())]),before=snap();if(!root||root.dataset.initialized!=='true')return false;const set=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));};root.open=true;const wall=root.querySelector('[data-rsc-wall="0"]');set(wall.querySelector('[data-key="width"]'),'4');set(wall.querySelector('[data-key="a"]'),'2');$('rscCalculate').click();const full=$('rscResult').textContent.includes('8.00 m²')&&$('rscResult').textContent.includes('15 ແຜ່ນ');wall.querySelector('[data-open-add]').click();const o=root.querySelector('[data-rsc-opening="0"]');for(const [k,v] of Object.entries({x:1,y:.5,width:1,height:1}))set(o.querySelector('[data-key="'+k+'"]'),v);$('rscCalculate').click();const opening=$('rscResult').textContent.includes('7.00 m²')&&$('roofSheraBoqCard')&&$('rscBoqSummary').textContent.includes('15');const separate=before===snap();root.open=false;const prev=paintQuote.slice(),roofBefore=JSON.stringify(getBOQItems(calculateRoofMetrics()).filter(x=>!x.key.startsWith('paint_')));paintQuote=[{id:paintProducts[0][0],qty:2,thb:450,lak:270000,liters:18}];updateAllUI();const paint=$('boqCategoryTotal-paint').textContent.includes(state.currency==='LAK'?'540,000':'900')&&document.querySelectorAll('[data-boq-item="paint"]').length===1&&roofBefore===JSON.stringify(getBOQItems(calculateRoofMetrics()).filter(x=>!x.key.startsWith('paint_')))&&document.querySelectorAll('[data-boq-section]').length===2;paintQuote=prev;updateAllUI();return full&&opening&&separate&&paint&&before===snap();})()),'BOQ three independent categories');
               console.log('PASS offline BOQ 3 categories');
               assert.equal(checked,36);console.log('PASS all 16 roof types at 390px + new types at five widths; browser, not physical Android');
-              const audit=await page.evaluate(()=>{const saved=proSnapshot(),keys=[...document.querySelectorAll('[data-qshape]')].map(x=>x.dataset.qshape);let geometry=0,quantity=0;for(const [width,length,eave] of [[7,8,.7],[8.5,11,.55],[10,10,.5],[4,5,.3]])for(const shape of keys){Object.assign(state,{width,length,eave,tileSystem:'cpac',cpacSpacing:33,wastagePct:6});document.querySelector('[data-qshape="'+shape+'"]').click();const m=calculateRoofMetrics(),r=roofPartsResult(m);if(!r||Math.abs(r.slope-m.slopedArea)>1e-5||Math.abs(r.plan-m.planArea)>1e-5)throw Error('Area '+shape+' '+width+'×'+length);geometry++;for(const [tileSystem,twinSize,profile] of [['cpac',120,'generic'],['twinwave',120,'generic'],['twinwave',150,'generic'],['twinwave',120,'scgHybrid'],['twinwave',150,'scgHybrid']]){Object.assign(state,{tileSystem,twinSize,twinAccessoryProfile:profile});const q=calculateRoofMetrics(),w=tileSystem==='cpac'?.30:.45,l=tileSystem==='cpac'?.33:twinSize/100-.2,rect=['gable','modern_gable','lean'].includes(shape),sides=shape==='lean'?1:2,run=q.totalZ/(shape==='lean'?1:2)/Math.cos(q.thetaDeg*Math.PI/180),base=rect?sides*Math.ceil(q.totalX/w)*Math.ceil(run/l):Math.ceil(q.slopedArea/(w*l)),qty=Math.ceil(base*1.06),key=tileSystem==='cpac'?'cpacMain':twinSize===120?'twinMain120':'twinMain150';if(q.baseMainTiles!==base||q.totalMainTiles!==qty||getBOQItems(q).find(x=>x.key===key)?.qty!==qty)throw Error('Quantity '+shape);if(profile==='scgHybrid'&&(q.twinCapRates.hip!==3.15||q.twinCapRates.verge!==2||q.twinCapRates.ridge!==2.2))throw Error('SCG profile');quantity++;}}state.tileSystem='twinwave';state.twinAccessoryProfile='scgHybrid';updateAllUI();const savedProfile=proSnapshot();state.twinAccessoryProfile='generic';proRestore(savedProfile);const persisted=state.twinAccessoryProfile==='scgHybrid'&&document.getElementById('twinAccessoryProfile').value==='scgHybrid';proRestore(saved);return {geometry,quantity,persisted};});
-              assert.deepEqual(audit,{geometry:64,quantity:320,persisted:true});console.log('PASS area/BOQ audit 64 geometries, 320 quantities, manufacturer profile restore');
+              const savedRefs=await page.evaluate(()=>proSnapshot());let refs=0;
+              for(const width of [320,390,700]){
+                await page.setViewportSize({width,height:800});
+                for(let n=17;n<=21;n++){
+                  const shape='photo_ref'+n;
+                  const result=await page.evaluate(shape=>{const family=roofShapeFamily(shape);document.querySelector('[data-qshape="'+family+'"]').click();const m=calculateRoofMetrics(),g=m.photoGeometry,r=roofPartsResult(m);renderer.render(scene,camera);const snap=()=>JSON.stringify(getBOQItems(calculateRoofMetrics())),before=snap(),sel=document.getElementById('roofViewSelect'),choose=v=>{sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}));};let finite=true;houseGroup.traverse(o=>{if(o.isMesh&&o.geometry?.attributes?.position&&!o.geometry.attributes.position.array.every(Number.isFinite))finite=false;});const render=houseGroup.children.filter(x=>x.name.startsWith('photo-roof-face-')).length===g.faces.length&&renderer.info.render.calls>0&&finite&&!renderer.getContext().isContextLost();
+                    const valid=state.shape===shape&&m.photoId>=5&&document.querySelectorAll('[data-qshape]').length===16&&document.getElementById('roofReferenceSelect').value===shape&&Math.abs(r.plan-m.planArea)<1e-6&&Math.abs(r.slope-m.slopedArea)<1e-6&&document.getElementById('videoHouseInteriorToggle').hidden&&roofModelEdges(m).length>0;
+                    const block=g.blocks,wallX=Math.max(...block.map(b=>b.x1))-Math.min(...block.map(b=>b.x0)),wallZ=Math.max(...block.map(b=>b.z1))-Math.min(...block.map(b=>b.z0));toggleRoofDimensions();const dims=Math.abs(roofDimsModel[0].n-wallX)<1e-6&&Math.abs(roofDimsModel[1].n-wallZ)<1e-6;toggleRoofDimensions();
+                    choose('hologram');renderer.render(scene,camera);const holo=roofHoloOriginals.size>0&&roofHoloOutline.geometry.attributes.position.count>0;choose('plan2d');const plan=state.viewMode==='plan2d';choose('realistic');const prior=roofCladdingChoice;setRoofCladding('matched');renderer.render(scene,camera);const shera=houseGroup.children.filter(o=>o.name.startsWith('photo-roof-face-')).length===g.faces.length;setRoofCladding(prior);const version=document.getElementById('roofReferenceSelect');version.value=family;version.dispatchEvent(new Event('change',{bubbles:true}));const retained=state.shape===family;version.value=shape;version.dispatchEvent(new Event('change',{bubbles:true}));
+                    return {render,valid,dims,holo,plan,shera,retained,unchanged:before===snap(),fits:document.documentElement.scrollWidth<=innerWidth+2};},shape);
+                  assert(Object.values(result).every(Boolean),JSON.stringify({shape,width,result}));refs++;
+                }
+              }
+              await page.evaluate(saved=>proRestore(saved),savedRefs); await page.setViewportSize({width:700,height:800});
+              assert.equal(refs,15);console.log('PASS FIVE_REFERENCE_BROWSER 15 viewports/model checks: 3D, exact section area, matched cladding, dimensions, hologram/2D, unchanged BOQ');
+
+              const audit=await page.evaluate(()=>{const saved=proSnapshot(),keys=Object.keys(shapeNamesLao);let geometry=0,quantity=0;for(const [width,length,eave] of [[7,8,.7],[8.5,11,.55],[10,10,.5],[4,5,.3]])for(const shape of keys){Object.assign(state,{width,length,eave,tileSystem:'cpac',cpacSpacing:33,wastagePct:6});document.querySelector('[data-qshape="'+shape+'"]').click();const m=calculateRoofMetrics(),r=roofPartsResult(m);if(!r||Math.abs(r.slope-m.slopedArea)>1e-5||Math.abs(r.plan-m.planArea)>1e-5)throw Error('Area '+shape+' '+width+'×'+length);geometry++;for(const [tileSystem,twinSize,profile] of [['cpac',120,'generic'],['twinwave',120,'generic'],['twinwave',150,'generic'],['twinwave',120,'scgHybrid'],['twinwave',150,'scgHybrid']]){Object.assign(state,{tileSystem,twinSize,twinAccessoryProfile:profile});const q=calculateRoofMetrics(),w=tileSystem==='cpac'?.30:.45,l=tileSystem==='cpac'?.33:twinSize/100-.2,rect=['gable','modern_gable','lean'].includes(shape),sides=shape==='lean'?1:2,run=q.totalZ/(shape==='lean'?1:2)/Math.cos(q.thetaDeg*Math.PI/180),base=rect?sides*Math.ceil(q.totalX/w)*Math.ceil(run/l):Math.ceil(q.slopedArea/(w*l)),qty=Math.ceil(base*1.06),key=tileSystem==='cpac'?'cpacMain':twinSize===120?'twinMain120':'twinMain150';if(q.baseMainTiles!==base||q.totalMainTiles!==qty||getBOQItems(q).find(x=>x.key===key)?.qty!==qty)throw Error('Quantity '+shape);if(profile==='scgHybrid'&&(q.twinCapRates.hip!==3.15||q.twinCapRates.verge!==2||q.twinCapRates.ridge!==2.2))throw Error('SCG profile');quantity++;}}state.tileSystem='twinwave';state.twinAccessoryProfile='scgHybrid';updateAllUI();const savedProfile=proSnapshot();state.twinAccessoryProfile='generic';proRestore(savedProfile);const persisted=state.twinAccessoryProfile==='scgHybrid'&&document.getElementById('twinAccessoryProfile').value==='scgHybrid';proRestore(saved);return {geometry,quantity,persisted};});
+              assert.deepEqual(audit,{geometry:84,quantity:420,persisted:true});console.log('PASS area/BOQ audit 84 geometries, 420 quantities, manufacturer profile restore');
 
               await page.setViewportSize({width:1100,height:800});
               const metrics=await page.evaluate(()=>{
@@ -1225,7 +1249,7 @@ jobs:
           test -c /dev/kvm
           sudo chmod 666 /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
-      - name: Android emulator 16-model 3D and native PDF smoke test
+      - name: Android emulator 21-model 3D and native PDF smoke test
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -1243,6 +1267,7 @@ jobs:
             adb shell am force-stop la.smartroof.app
             adb shell am instrument -w -r la.smartroof.app.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
             grep 'PASS ANDROID_3D_ALL_16' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_FIVE_REFERENCE_HOUSES' /tmp/native-print-result.txt
             grep 'PASS ANDROID_ROOF_GUIDE' /tmp/native-print-result.txt
             grep 'PASS ANDROID_FULL_BODY_NPC' /tmp/native-print-result.txt
             grep 'PASS ANDROID_HOLOGRAM_ALL_16' /tmp/native-print-result.txt
