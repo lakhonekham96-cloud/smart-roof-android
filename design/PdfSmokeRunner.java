@@ -32,17 +32,17 @@ public final class PdfSmokeRunner extends Instrumentation {
       Intent i=new Intent(Intent.ACTION_MAIN).setClassName(getTargetContext().getPackageName(),"la.smartroof.app.MainActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
       Activity a=startActivitySync(i); WebView web=(WebView)field(a,"web");
       int icon=a.getApplicationInfo().icon;
-      if(!"smart_roof_launcher_2027".equals(a.getResources().getResourceEntryName(icon)))
-        throw new AssertionError("AndroidManifest is not using the SMART ROOF 2027 launcher icon");
+      if(!"smart_roof_signal".equals(a.getResources().getResourceEntryName(icon)))
+        throw new AssertionError("AndroidManifest is not using the SMART ROOF Roof Signal launcher icon");
       android.graphics.drawable.Drawable drawable=a.getDrawable(icon);
       if(!(drawable instanceof android.graphics.drawable.AdaptiveIconDrawable))
         throw new AssertionError("Adaptive launcher icon not loaded on Android 35");
       if(android.os.Build.VERSION.SDK_INT>=33 &&
          ((android.graphics.drawable.AdaptiveIconDrawable)drawable).getMonochrome()==null)
         throw new AssertionError("Missing Android themed icon layer");
-      int portraitId=a.getResources().getIdentifier("smart_roof_launcher_2027_foreground","drawable",a.getPackageName());
-      if(portraitId==0||!(a.getDrawable(portraitId) instanceof android.graphics.drawable.BitmapDrawable))
-        throw new AssertionError("Missing original portrait launcher foreground");
+      int portraitId=a.getResources().getIdentifier("smart_roof_signal_foreground","drawable",a.getPackageName());
+      if(portraitId==0||!(a.getDrawable(portraitId) instanceof android.graphics.drawable.VectorDrawable))
+        throw new AssertionError("Missing selected Roof Signal vector foreground");
       Bundle iconResult=new Bundle();
       iconResult.putString("stream","\nPASS ANDROID_LAUNCHER_ICON_2027 adaptive and themed layers\n");sendStatus(0,iconResult);
       boolean ready=false;
