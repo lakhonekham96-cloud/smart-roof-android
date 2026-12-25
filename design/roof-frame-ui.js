@@ -9,24 +9,23 @@ const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionD
 const note='ສະບັບຮ່າງ: ແນວຮູບຈຳລອງ 3D ບໍ່ແມ່ນແບບຕັດເຫຼັກ ຫຼື ແບບວິສະວະກຳ. ກວດວັດໜ້າງານ, ນ້ຳໜັກຮັບແຮງ, ຈຸດຮອງຮັບ, ການຕໍ່ ແລະເບີເຫຼັກກັບວິສະວະກອນ. ບໍ່ລວມຄານ, ໂຄງຖັກ, ຄ້ຳຍັນ, ເສດຕັດ, ນັອດ/ການເຊື່ອມ, ແຮງງານ.';
 let snap=null,q=null,priorShape=null,theta=.58,phi=.8,zoom=1,selected=null,demo=false,exampleFields=new Set(),hit=[],skin=true,pts=new Map(),lastDist=0,moving=false;
 const c=$('canvas'),ctx=c.getContext('2d'),spacing=k=>$(k).value.trim()===''?0:Number($(k).value);
-const norm=x=>String(x).normalize('NFC').replace(/[\u200B\uFEFF]/g,'').toLowerCase().replace(/[×*]/g,'x').replace(/\s*x\s*/g,'x');
 const option=p=>'<option value="'+esc(p.key)+'">'+esc(p.kind+' '+p.size+' × '+p.t+' mm · '+p.kg+' kg/m · '+(p.standard||'PAP 2025/26 quick'))+'</option>';
-const legacy=new Set(F.oldKeys),first=F.cat.filter(p=>legacy.has(p.key));
+const legacy=new Set(F.oldKeys),preferred=F.cat.filter(p=>p.kind===F.mainReference.kind&&p.size===F.mainReference.size),first=[...preferred,...F.cat.filter(p=>legacy.has(p.key)&&!preferred.some(v=>v.key===p.key))];
 const categoryOptions='<option value="">— ເລືອກສະເປັກ —</option>';
 $('rows').innerHTML=F.categories.map(k=>'<article id="rf-row-'+k+'"><h4 style="color:'+colors[k]+'">'+names[k]+'</h4><b id="rf-length-'+k+'">—</b><small id="rf-runs-'+k+'"></small><label>ເບີເຫຼັກ<select id="rf-profile-'+k+'">'+categoryOptions+first.map(option).join('')+'</select></label><small id="rf-source-'+k+'"></small><label>LAK/kg<input id="rf-price-'+k+'" type="number" min="0" step="1" placeholder="ລໍລາຄາ"></label><p id="rf-value-'+k+'"></p></article>').join('');
 let listAll=false;
-function refreshCatalog(){const terms=norm($('catalog-search').value.trim()).split(/\s+/).filter(Boolean),matches=terms.length?F.cat.filter(p=>{const rev=p.size.split('×').reverse().join('×'),hay=norm([p.kind,p.size,rev,p.t+' mm',p.kg+' kg/m',p.grade,p.standard].join(' '));return terms.every(t=>/^\d+(?:\.\d+)?x\d+(?:\.\d+)?$/.test(t)?[norm(p.size),norm(rev)].includes(t):/^\d+(?:\.\d+)?$/.test(t)?Number(t)===p.t:hay.includes(t))}):listAll?F.cat:first;
+function refreshCatalog(){const query=$('catalog-search').value.trim(),matches=query?F.cat.filter(p=>F.catalogMatches(p,query)):listAll?F.cat:first;
  for(const k of F.categories){const select=$('profile-'+k),key=select.value,chosen=F.cat.find(p=>p.key===key),keep=chosen&&!matches.some(p=>p.key===key)?[chosen]:[];select.innerHTML=categoryOptions+keep.map(option).join('')+matches.map(option).join('');select.value=key;}
  $('catalog-count').textContent=matches.length+' / '+F.cat.length+' ສະເປັກ';
  $('show-all').setAttribute('aria-pressed',String(listAll));
 }
-$('catalog-search').oninput=refreshCatalog;$('show-all').onclick=()=>{listAll=!listAll;$('catalog-search').value='';refreshCatalog()};
+$('catalog-search').oninput=refreshCatalog;$('quick-main').onclick=()=>{listAll=false;$('catalog-search').value='50x100';refreshCatalog();};$('show-all').onclick=()=>{listAll=!listAll;$('catalog-search').value='';refreshCatalog()};
 $('total-specs').textContent=F.cat.length;
 $('catalog-review').innerHTML=F.catalogReview.map(p=>'<li>'+esc(p.kind+' '+p.size+' × '+p.t+' mm · '+p.standard)+' · <a href="'+esc(p.source)+'" target="_blank" rel="noopener">PAP p.'+p.printedPage+'</a></li>').join('');
 refreshCatalog();
 $('sources').innerHTML=Object.entries(F.catalogSources).map(([k,u])=>'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+k+' · PAP</a>').join(' · ');
 $('caution').textContent=note;
-function reset(){listAll=false;$('catalog-search').value='';for(let k of F.categories){$('profile-'+k).value='';$('price-'+k).value=''}$('ps').value=$('rs').value='';$('customer').value='';demo=false;exampleFields.clear();selected=null;refreshCatalog();}
+function reset(){listAll=false;$('catalog-search').value='';$('stock-m').value=String(F.mainReference.stockM);$('stock-result').textContent='—';for(let k of F.categories){$('profile-'+k).value='';$('price-'+k).value=''}$('ps').value=$('rs').value='';$('customer').value='';demo=false;exampleFields.clear();selected=null;refreshCatalog();}
 function exampleLabel(){return [...exampleFields].map(k=>k==='ps'?'ແປ':'ຈັນທັນ').join(' / ')}
 function clearPrint(){window.roofFrameDocumentHtml='';$('preview').hidden=true;$('pdf').hidden=true;}
 function sync(m){
@@ -40,7 +39,7 @@ function sync(m){
   compute();
  }catch(e){snap=null;failure(e)}
 }
-function failure(e){q=null;clearPrint();$('status').textContent=e.message;$('summary').textContent='—';$('edges').replaceChildren();$('rows').querySelectorAll('article').forEach(r=>r.hidden=true);ctx.clearRect(0,0,c.width,c.height);$('make').disabled=true}
+function failure(e){q=null;clearPrint();$('status').textContent=e.message;$('summary').textContent='—';$('stock-result').textContent='—';$('edges').replaceChildren();$('rows').querySelectorAll('article').forEach(r=>r.hidden=true);ctx.clearRect(0,0,c.width,c.height);$('make').disabled=true}
 function compute(){if(!snap)return;try{
  q=F.calc(snap,spacing('ps'),spacing('rs'));
  $('status').textContent=q.model+' | '+q.dimensions.slice(0,2).join(' × ')+' m | '+fmt(q.area)+' m² · '+(demo?'ຄ່າທົດສອບ: '+exampleLabel():'ປະເມີນຕາມຮູບຈຳລອງ')+(q.gross-q.area>.01?' · ມີຜິວຊ້ອນ; ແນວຂອບຕ້ອງກວດຮອຍຕໍ່':'');
@@ -48,11 +47,13 @@ function compute(){if(!snap)return;try{
  $('make').disabled=false;reprice();draw();renderEdges();
  }catch(e){failure(e)}
 }
-function record(k){const len=q.quantities[k],profile=F.cat.find(x=>x.key===$('profile-'+k).value),enabled=k==='purlin'?spacing('ps')>0:k==='rafter'?spacing('rs')>0:len>1e-7,raw=$('price-'+k).value.trim(),price=raw!==''&&Number.isFinite(+raw)&&+raw>=0?+raw:null,kg=enabled&&profile?len*profile.kg:null,amount=kg!==null&&price!==null?kg*price:null;return{k,len,profile,enabled,price,kg,amount,runs:q.lines[k].length}}
+function record(k){const len=q.quantities[k],profile=F.cat.find(x=>x.key===$('profile-'+k).value),enabled=k==='purlin'?spacing('ps')>0:k==='rafter'?spacing('rs')>0:len>1e-7,raw=$('price-'+k).value.trim(),price=raw!==''&&Number.isFinite(+raw)&&+raw>=0?+raw:null,kg=enabled&&profile?len*profile.kg:null,amount=kg!==null&&price!==null?kg*price:null;return{k,len,profile,enabled,price,kg,amount,runs:q.lines[k].length,lineLengths:q.lines[k].map(x=>x.length)}}
 function reprice(){clearPrint();if(!q)return;let kg=0,cost=0,missing=0,noPrice=0;
  for(const k of F.categories){const r=record(k),show=r.enabled||k==='rafter'||k==='purlin';$('row-'+k).hidden=!show;$('length-'+k).textContent=r.enabled?fmt(r.len)+' m':'— ຍັງບໍ່ກຳນົດ';$('runs-'+k).textContent=r.enabled?r.runs+' ແນວ':'';$('source-'+k).innerHTML=r.profile?'<a href="'+esc(r.profile.source)+'" target="_blank" rel="noopener">'+esc(r.profile.grade+(r.profile.printedPage?' · PAP p.'+r.profile.printedPage:''))+'</a>':'';$('value-'+k).textContent=r.enabled?(r.profile?fmt(r.kg)+' kg · '+(r.amount===null?'ລໍລາຄາ':fmt(Math.round(r.amount),0)+' LAK'):'ລໍເລືອກສະເປັກ'):'ບໍ່ໄດ້ຄິດໄລ່';
   kg+=r.kg??0;cost+=r.amount??0;if(r.enabled&&r.len>0&&r.kg===null)missing++;if(r.enabled&&r.len>0&&r.amount===null)noPrice++;
  }
+ const st=F.stockSummary(F.categories.map(record),$('stock-m').value.trim()===''?NaN:Number($('stock-m').value));
+ $('stock-result').innerHTML=!st.valid?'ກວດຄວາມຍາວເຫຼັກຄືນ':(st.groups.length?st.groups.map(g=>'<div style="border-top:1px solid #dbe7ec;padding:6px 0"><strong>'+esc(g.profile.kind+' '+g.profile.size+' × '+g.profile.t+' mm · '+(g.profile.standard||'PAP 2025/26'))+'</strong><br>'+fmt(g.length)+' m · '+fmt(g.equivalent)+' ເສັ້ນທຽບ · <b>'+g.minimum+' ເສັ້ນຂັ້ນຕ່ຳ</b>'+(g.overlong?' · '+g.overlong+' ແນວຍາວກວ່າ '+fmt(st.stockM,1)+' m, ຕ້ອງກວດແຜນຮອຍຕໍ່':'')+'</div>').join(''):'ລໍເລືອກສະເປັກ')+(st.missing?' <small>ຍັງຂາດສະເປັກ '+st.missing+' ລາຍການ.</small>':'');
  $('summary').textContent='ຍອດສະເພາະທີ່ປ້ອນ: '+fmt(kg)+' kg | '+fmt(Math.round(cost),0)+' LAK · ຂາດສະເປັກ '+missing+' · ຂາດລາຄາ '+noPrice;
 }
 function renderEdges(){if(!q)return;$('edges').innerHTML=q.edges.map(e=>'<button type="button" data-edge="'+esc(e.id)+'" aria-pressed="'+(selected===e.id)+'">'+esc(e.id)+' · '+fmt(e.length)+' m</button>').join('');}
@@ -81,7 +82,7 @@ $('iso').onclick=()=>{theta=.58;phi=.8;zoom=1;draw()};
 for(const k of ['ps','rs'])$(k).oninput=()=>{exampleFields.delete(k);demo=exampleFields.size>0;compute()};
 $('demo').onclick=()=>{demo=true;exampleFields=new Set(['ps','rs']);$('ps').value='.33';$('rs').value='.60';compute()};
 $('clear').onclick=()=>{reset();compute()};
-$('rows').oninput=reprice;$('customer').oninput=clearPrint;
+$('rows').oninput=reprice;$('stock-m').oninput=reprice;$('customer').oninput=clearPrint;
 function documentHtml(){if(!q)return '';draw();const rows=F.categories.map(record).filter(r=>r.enabled||['purlin','rafter'].includes(r.k)),kg=rows.reduce((s,r)=>s+(r.kg??0),0),cost=rows.reduce((s,r)=>s+(r.amount??0),0),missing=rows.filter(r=>r.enabled&&r.len>0&&r.amount===null).length;
  const css='@font-face{font-family:Lao;src:url(data:font/ttf;base64,__FONT__)}@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font:11px/1.45 Lao,Arial,sans-serif;color:#173649;margin:14px}h1{margin:0;font-size:20px}h2{font-size:13px}header{border-bottom:3px solid #087c71;padding-bottom:8px}.hero{display:grid;grid-template-columns:56% 44%;gap:8px;margin:8px 0}.hero img{width:100%;max-height:175px;object-fit:contain}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #c4d2db;padding:5px 3px;text-align:left}th{background:#edf4f6}.warn{background:#fff4e5;padding:8px;color:#7a3218;border:1px solid #e8bd87}.tot{padding:8px;background:#dff3ef;font-weight:bold}small{color:#405a66}';
  return '<!doctype html><html lang="lo"><head><meta charset="utf-8"><style>'+css+'</style></head><body><header><b>SMART ROOF · FRAME LIVE</b><h1>ໃບປະເມີນໂຄງຫຼັງຄາ · DRAFT</h1></header><div class="hero"><img src="'+c.toDataURL('image/png')+'"><div><b>'+esc(q.model)+'</b><p>'+esc(q.dimensions.slice(0,2).join(' × '))+' m · '+fmt(q.area)+' m²</p><p>ລູກຄ້າ: '+esc($('customer').value||'—')+'</p><p>ແປ '+(spacing('ps')||'—')+' m · ຈັນທັນ '+(spacing('rs')||'—')+' m</p><b>'+ (demo?'SCHEMATIC DEMO · '+esc(exampleLabel()):'PRELIMINARY ESTIMATE')+'</b></div></div><table><thead><tr><th>ລາຍການ</th><th>m</th><th>ສະເປັກ mm</th><th>kg</th><th>LAK/kg</th><th>LAK</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+names[r.k]+'</td><td>'+(r.enabled?fmt(r.len):'—')+'</td><td>'+esc(r.profile?r.profile.kind+' '+r.profile.size+'×'+r.profile.t+' · '+(r.profile.standard||'PAP 2025/26')+(r.profile.printedPage?' p.'+r.profile.printedPage:''):'—')+'</td><td>'+fmt(r.kg)+'</td><td>'+fmt(r.price,0)+'</td><td>'+fmt(r.amount===null?null:Math.round(r.amount),0)+'</td></tr>').join('')+'</tbody></table><p class="tot">ຍອດສະເພາະທີ່ປ້ອນ '+fmt(kg)+' kg · '+fmt(Math.round(cost),0)+' LAK | ຂາດ '+missing+' ລາຍການ</p><p class="warn">'+note+' ແນວຂອບອາດລວມສ່ວນທີ່ຊ້ອນ; ກວດຮອຍຕໍ່. ຄ່າສະເປັກຕາມແຄັດຕາລ໊ອກ, ກວດສິນຄ້າຈິງ.</p><small>PAP manufacturer catalog: SHS/RHS 2025/2026, C 2026; nominal kg/m, actual product grade and mass must be checked. '+Object.entries(F.catalogSources).map(([k,u])=>'<a href="'+esc(u)+'">'+k+'</a>').join(' · ')+'</small></body></html>';

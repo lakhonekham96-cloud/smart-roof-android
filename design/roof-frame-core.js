@@ -75,5 +75,35 @@ function calc(s,ps=0,rs=0){
  const edges=seen.map((e,i)=>({...e,id:e.id||String(i+1)}));
  return {faces:s.faces,edges,lines,quantities,area:s.area,plan:s.plan,gross:s.gross,model:s.model,dimensions:s.dimensions,groups:groups.length};
 }
-globalThis.SmartRoofFrame=Object.freeze({calc,cat,categories,catalogSources,oldKeys,catalogReview});
+// User-defined reference only. Width and depth are not an engineering selection.
+const mainReference=Object.freeze({kind:'RHS',size:'100×50',display:'50 × 100',stockM:6});
+const searchNorm=x=>String(x??'').normalize('NFC').replace(/[\u200B\uFEFF]/g,'').toLowerCase().replace(/[×*]/g,'x').replace(/\s*x\s*/g,'x');
+function catalogMatches(p,query){
+ let q=searchNorm(query).trim();
+ const mass=[];q=q.replace(/(\d+(?:\.\d+)?)\s*kg\s*\/\s*m\b/g,(_,n)=>(mass.push(+n),' '));
+ if(mass.some(n=>Math.abs(p.kg-n)>1e-8))return false;
+ const terms=q.split(/\s+/).filter(Boolean),size=searchNorm(p.size),axes=size.split('x').map(Number),reversed=p.kind==='C'?[]:axes.slice().reverse();
+ const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+ const dimsMatch=d=>same(d,axes)||same(d,reversed);
+ const hay=searchNorm([p.kind,p.size,p.kind==='C'?'':reversed.join('x'),p.t+' mm',p.kg+' kg/m',p.grade,p.standard].join(' '));
+ return terms.every(t=>{
+  if(/^\d+(?:\.\d+)?(?:x\d+(?:\.\d+)?){1,3}$/.test(t)){
+   const d=t.split('x').map(Number);
+   return dimsMatch(d)||(d.length===axes.length+1&&dimsMatch(d.slice(0,-1))&&d.at(-1)===p.t);
+  }
+  if(/^\d+(?:\.\d+)?$/.test(t))return Number(t)===p.t;
+  return hay.includes(t);
+ });
+}
+function stockSummary(rows,stockM=mainReference.stockM){
+ if(!Number.isFinite(stockM)||stockM<=0||stockM>100)return {valid:false,groups:[],missing:0};
+ const groups=new Map();let missing=0;
+ for(const r of rows){if(!r.enabled||!Number.isFinite(r.len)||r.len<=1e-7)continue;
+  if(!r.profile){missing++;continue;}
+  let g=groups.get(r.profile.key);if(!g){g={profile:r.profile,length:0,overlong:0};groups.set(r.profile.key,g);}
+  g.length+=r.len;g.overlong+=(r.lineLengths??[]).filter(l=>l>stockM+1e-7).length;
+ }
+ return {valid:true,stockM,missing,groups:[...groups.values()].map(g=>({...g,equivalent:g.length/stockM,minimum:Math.ceil(g.length/stockM-1e-9)}))};
+}
+globalThis.SmartRoofFrame=Object.freeze({calc,cat,categories,catalogSources,oldKeys,catalogReview,mainReference,catalogMatches,stockSummary});
 if(typeof module!=='undefined')module.exports=globalThis.SmartRoofFrame;
