@@ -1,0 +1,43 @@
+<style>
+#roofToolsToggles .rt-measure .rt-cat-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#roofToolsToggles .rt-measure button{width:100%}
+#rf-panel{background:#fff;border:1px solid #b9cfd8;border-radius:12px;padding:10px;margin:8px;color:#173649;max-width:100%;overflow-wrap:anywhere}
+#rf-panel summary{font-weight:800;color:#0f766e;cursor:pointer;padding:8px;font-size:15px}
+#rf-panel button,#rf-panel input,#rf-panel select,#rf-pdf{border:1px solid #b9ccd5;padding:7px;border-radius:8px;background:#fff;color:#173649;max-width:100%;min-height:44px}
+#rf-panel button,#rf-pdf{cursor:pointer;font-weight:700;font-size:12px}
+#rf-panel button[aria-pressed="true"]{background:#d6efed;border-color:#087c71}
+#rf-panel label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+#rf-panel input,#rf-panel select{width:100%;min-width:0;font-size:12px}
+#rf-panel .rf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px}
+#rf-panel .rf-toolbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#rf-panel #rf-canvas{width:100%;height:320px;display:block;touch-action:none;border-radius:12px;background:#e8f1f4}
+#rf-panel #rf-rows article{padding:9px;border:1px solid #c8d9e0;border-radius:10px;min-width:0}
+#rf-panel #rf-rows h4{font-size:13px;font-weight:800;margin:0}
+#rf-panel #rf-rows small{display:block;color:#486675}
+#rf-panel #rf-rows p{font-weight:700;margin-top:5px;font-size:12px}
+#rf-panel #rf-summary{padding:9px;background:#e2f4ee;border-radius:8px;font-weight:700}
+#rf-panel #rf-caution{padding:8px;color:#79351a;background:#fff1df;border-radius:8px;font-size:12px}
+#rf-panel #rf-edges{max-height:190px;overflow:auto}
+#rf-preview{width:100%;height:560px;border:1px solid #c8d9e0}
+#rf-panel [hidden]{display:none!important}
+@media(max-width:480px){#rf-panel #rf-canvas{height:290px}#rf-panel .rf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#rf-panel #rf-rows{grid-template-columns:1fr}}
+@media print{#rf-panel{display:none!important}}
+</style>
+<details id="rf-panel" class="no-print">
+<summary>ໂຄງຫຼັງຄາ 3D · FRAME LIVE</summary>
+<p id="rf-status" role="status" style="font-weight:700;font-size:13px"></p>
+<canvas id="rf-canvas" aria-label="ແບບຈຳລອງໂຄງຫຼັງຄາ 3D"></canvas>
+<div class="rf-toolbar"><button type="button" id="rf-iso">3D</button><button type="button" id="rf-top">2D</button><button type="button" id="rf-skin" aria-pressed="true">ຜິວຫຼັງຄາ</button></div>
+<p id="rf-picked" style="font-size:12px">ແຕະແນວເພື່ອເບິ່ງຂະໜາດ · ໝູນ · ຊູມ</p>
+<div id="rf-edges" class="rf-toolbar"></div>
+<div class="rf-grid"><label>ໄລຍະແປ (m)<input type="number" id="rf-ps" min=".15" max="5" step=".01" placeholder="ບໍ່ໄດ້ກຳນົດ"></label><label>ໄລຍະຈັນທັນ (m)<input type="number" id="rf-rs" min=".15" max="5" step=".01" placeholder="ບໍ່ໄດ້ກຳນົດ"></label></div>
+<p style="font-size:12px">ໃສ່ໄລຍະຕາມແບບອະນຸມັດ; ແນວຈຳລອງຕາມຜິວຫຼັງຄາ. ບໍ່ກຳນົດເບີເຫຼັກອັດຕະໂນມັດ.</p>
+<div class="rf-toolbar"><button type="button" id="rf-demo">ທົດສອບແນວເສັ້ນ</button><button type="button" id="rf-clear">ລ້າງຄ່າ</button></div>
+<h3 style="font-weight:800">BOQ ໂຄງເຫຼັກ · ແຍກຈາກ BOQ ຫຼັງຄາ</h3>
+<div id="rf-rows" class="rf-grid"></div><div id="rf-summary">—</div>
+<p id="rf-caution"></p>
+<p style="font-size:12px">43 ສະເປັກອ້າງອີງ · ນ້ຳໜັກ kg/m ຕາມແຄັດຕາລ໊ອກ · ບໍ່ຢືນຢັນສະຕັອກລາວ: <span id="rf-sources"></span></p>
+<label>ລູກຄ້າ<input id="rf-customer" maxlength="120" placeholder="ບໍ່ບັງຄັບ"></label>
+<div class="rf-toolbar"><button type="button" id="rf-make" disabled>ສ້າງໃບປະເມີນ</button><a id="rf-pdf" href="/sales-print?kind=frame&amp;wide=0" hidden>PDF ຮ່າງ</a></div>
+<iframe id="rf-preview" title="ໃບປະເມີນໂຄງຫຼັງຄາ" hidden sandbox="allow-same-origin allow-modals"></iframe>
+</details>

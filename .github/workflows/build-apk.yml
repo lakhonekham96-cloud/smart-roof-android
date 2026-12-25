@@ -15,6 +15,8 @@ on:
       - 'design/install-five-reference-houses.py'
       - 'design/install-center-reference.py'
       - 'design/install-white-nordic.py'
+      - 'design/install-roof-frame.py'
+      - 'design/roof-frame*'
       - 'design/roof-white-nordic.test.cjs'
       - 'design/roof-center-reference.test.cjs'
       - 'design/roof-ref*.js'
@@ -99,6 +101,8 @@ on:
       - 'design/install-five-reference-houses.py'
       - 'design/install-center-reference.py'
       - 'design/install-white-nordic.py'
+      - 'design/install-roof-frame.py'
+      - 'design/roof-frame*'
       - 'design/roof-white-nordic.test.cjs'
       - 'design/roof-center-reference.test.cjs'
       - 'design/roof-ref*.js'
@@ -236,7 +240,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 71').replace("versionName '6.6'","versionName '7.1'")
+          s=p.read_text().replace('versionCode 66','versionCode 72').replace("versionName '6.6'","versionName '7.2'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -520,11 +524,11 @@ jobs:
            void salesPrint(Uri uri){
              if(!HOST.concat("/index.html").equals(web.getUrl()))return;
              String kind=uri.getQueryParameter("kind");
-             if(!Arrays.asList("boq","quote","invoice").contains(kind))return;
+             if(!Arrays.asList("boq","quote","invoice","frame").contains(kind))return;
              if(salesLoading||(salesJob!=null&&!salesJob.isCompleted()&&!salesJob.isCancelled()&&!salesJob.isFailed()))return;
              salesLoading=true;
              final boolean wide="1".equals(uri.getQueryParameter("wide"));
-             web.evaluateJavascript("window.salesDocumentHtml||''",value->{
+             web.evaluateJavascript("frame".equals(kind)?"window.roofFrameDocumentHtml||''":"window.salesDocumentHtml||''",value->{
                try{
                  String html=new JSONArray("["+value+"]").getString(0);
                  if(!html.startsWith("<!doctype html>")||html.length()>1500000)throw new IOException();
@@ -943,6 +947,8 @@ jobs:
           node design/roof-center-reference.test.cjs
           python design/install-white-nordic.py project/app/src/main/assets/index.html
           node design/roof-white-nordic.test.cjs
+          node design/roof-frame.test.cjs
+          python design/install-roof-frame.py project/app/src/main/assets/index.html
           node design/all-house-architecture.test.cjs
           node design/compound-hip.test.cjs
           node design/compound-hip-independent.test.cjs
@@ -1214,8 +1220,8 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           p=Path('project/app/build.gradle');s=p.read_text()
-          assert "versionName '7.1'" in s
-          p.write_text(s.replace("versionName '7.1'","versionName '7.1'; testInstrumentationRunner 'la.smartroof.app.PdfSmokeRunner'"))
+          assert "versionName '7.2'" in s
+          p.write_text(s.replace("versionName '7.2'","versionName '7.2'; testInstrumentationRunner 'la.smartroof.app.PdfSmokeRunner'"))
           PY
       - run: gradle -p project assembleDebug assembleDebugAndroidTest lintDebug testDebugUnitTest
       - name: Verify text-only BOQ and offline release assets
@@ -1252,7 +1258,7 @@ jobs:
           APK=project/app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionName='7.1'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionName='7.2'"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
           echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
           cat /tmp/roof-permissions.txt >> "$GITHUB_STEP_SUMMARY"
