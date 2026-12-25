@@ -4,7 +4,7 @@ const s={faces:[[A,B,C],[A,C,D]],edges:[edge(A,B,'A','eave'),edge(B,C,'B','verge
 const q=F.calc(s,1,2); a.equal(q.quantities.eave,6);a.equal(q.quantities.verge,10);a.equal(q.quantities.highEdge,6);
 a.ok(Math.abs(q.quantities.purlin-24)<1e-7);a.ok(Math.abs(q.quantities.rafter-10)<1e-7);
 a.equal(F.calc(s).quantities.purlin,0);a.equal(F.calc(s).quantities.rafter,0);
-a.equal(F.cat.length,43);a.equal(F.cat.find(p=>p.key==='SHS-50×50-2').kg,2.93);
+a.equal(F.cat.length,858);a.equal(F.oldKeys.length,43);a.equal(F.catalogReview.length,12);a.equal(new Set(F.cat.map(p=>p.key)).size,858);a.equal(F.cat.filter(p=>p.standard).length,815);a.equal(F.cat.find(p=>p.key==='SHS-50×50-2-JIS G3466').kg,2.93);a.ok(F.catalogReview.every(r=>!F.cat.some(p=>p.standard===r.standard&&p.kind===r.kind&&p.size===r.size&&p.t===r.t)));a.equal(F.cat.find(p=>p.key==='SHS-50×50-2').kg,2.93);
 a.throws(()=>F.calc(s,.01,1));a.throws(()=>F.calc(s,Infinity,1));a.throws(()=>F.calc({...s,faces:[]}));
 const u=F.calc({...s,edges:s.edges.map(e=>({...e,labels:['main']}))});a.equal(u.quantities.boundary,22);
 const d=F.calc({...s,edges:[...s.edges,s.edges[0]]});a.equal(d.quantities.eave,6);

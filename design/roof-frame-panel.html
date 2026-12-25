@@ -34,10 +34,10 @@
 <p style="font-size:12px">ໃສ່ໄລຍະຕາມແບບອະນຸມັດ; ແນວຈຳລອງຕາມຜິວຫຼັງຄາ. ບໍ່ກຳນົດເບີເຫຼັກອັດຕະໂນມັດ.</p>
 <div class="rf-toolbar"><button type="button" id="rf-demo">ທົດສອບແນວເສັ້ນ</button><button type="button" id="rf-clear">ລ້າງຄ່າ</button></div>
 <h3 style="font-weight:800">BOQ ໂຄງເຫຼັກ · ແຍກຈາກ BOQ ຫຼັງຄາ</h3>
-<div id="rf-rows" class="rf-grid"></div><div id="rf-summary">—</div>
+<label>ຄົ້ນຫາເຫຼັກກ່ອງ (Offline)<input type="search" id="rf-catalog-search" placeholder="50x100 · 2.3 · SHS · RHS" autocomplete="off"></label><div class="rf-toolbar"><button type="button" id="rf-show-all" aria-pressed="false">ສະແດງທຸກຂະໜາດ</button><small id="rf-catalog-count" role="status"></small></div><div id="rf-rows" class="rf-grid"></div><div id="rf-summary">—</div>
 <p id="rf-caution"></p>
-<p style="font-size:12px">43 ສະເປັກອ້າງອີງ · ນ້ຳໜັກ kg/m ຕາມແຄັດຕາລ໊ອກ · ບໍ່ຢືນຢັນສະຕັອກລາວ: <span id="rf-sources"></span></p>
-<label>ລູກຄ້າ<input id="rf-customer" maxlength="120" placeholder="ບໍ່ບັງຄັບ"></label>
+<p style="font-size:12px"><span id="rf-total-specs"></span> ສະເປັກອ້າງອີງ · ນ້ຳໜັກ kg/m ຕາມແຄັດຕາລ໊ອກ · ບໍ່ຢືນຢັນສະຕັອກລາວ: <span id="rf-sources"></span></p>
+<details><summary>12 ສະເປັກລໍກວດກັບຜູ້ຜະລິດ</summary><p style="font-size:12px">ຄ່ານ້ຳໜັກ ແລະພື້ນທີ່ໜ້າຕັດໃນເອກະສານບໍ່ສອດຄ່ອງ; ບໍ່ນຳໄປຄິດໄລ່ໃຫ້ລູກຄ້າ.</p><ul id="rf-catalog-review" style="font-size:12px"></ul></details><label>ລູກຄ້າ<input id="rf-customer" maxlength="120" placeholder="ບໍ່ບັງຄັບ"></label>
 <div class="rf-toolbar"><button type="button" id="rf-make" disabled>ສ້າງໃບປະເມີນ</button><a id="rf-pdf" href="/sales-print?kind=frame&amp;wide=0" hidden>PDF ຮ່າງ</a></div>
 <iframe id="rf-preview" title="ໃບປະເມີນໂຄງຫຼັງຄາ" hidden sandbox="allow-same-origin allow-modals"></iframe>
 </details>
