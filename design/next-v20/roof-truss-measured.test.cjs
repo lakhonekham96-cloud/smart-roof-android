@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),T=require('./roof-truss-measured.js');
+const S=require('../roof-frame-stock-visual.js');
+const t=T.build({span:6,rise:2,depth:12,frames:3,panels:2,pattern:'inward'});
+assert(t.ok);const [b,p,w]=t.rows;
+assert.equal(b.count,3);assert.equal(b.total,18);
+assert.equal(p.count,9);assert.equal(p.total,12);
+assert.equal(w.count,6);assert(Math.abs(w.total-6*Math.hypot(1.5,2))<1e-8);
+assert.equal(t.guides.length,12);assert(t.members.every(m=>m.length>0&&m.role!=='top'));
+const profile={key:'qa',kg:5.57},est=T.estimate(t,{bottom:profile,post:profile,web:profile},6,S.cut);
+assert.equal(est.missing,0);assert.equal(est.purchase.length,1);assert(Math.abs(est.netKg-(b.total+p.total+w.total)*5.57)<1e-8);
+const u=T.build({span:8,rise:2,depth:12,frames:3,panels:2,pattern:'outward'});
+assert.equal(T.estimate(u,{bottom:profile,post:profile,web:profile},6,S.cut).wholeKg,null);
+assert.equal(T.estimate(t,{bottom:profile},6,S.cut).netKg,null);
+for(const x of [0,NaN,Infinity,-1])assert(!T.build({span:x,rise:2,depth:12,frames:3,panels:2,pattern:'inward'}).ok);
+assert(!T.build({span:6,rise:2,depth:12,frames:1,panels:1,pattern:'bad'}).ok);
+const v=T.build({span:6,rise:2,depth:12,frames:1,panels:1,pattern:'vertical'});assert.equal(v.rows[2].count,0);assert.equal(v.rows[1].total,2);
+console.log('PASS measured template geometry, exact lengths, no top chord overlap, grouped stock, overlength unresolved, missing profiles and invalid entries');
