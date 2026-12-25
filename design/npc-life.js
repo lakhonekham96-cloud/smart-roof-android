@@ -1,24 +1,16 @@
 (function(){
 'use strict';
-const $=id=>document.getElementById(id);
 const S={active:false,night:false,door:false,window:false,walking:false,home:null,bounds:null,joints:[],glow:[],lights:null,start:0,base:null};
-const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ready=()=>!!(window.THREE&&typeof webglAvailable!=='undefined'&&webglAvailable&&houseGroup&&roofGuideNpc&&state.viewMode==='realistic'&&!videoHouseInterior&&roofGuideNpcEnabled);
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const motion=()=>!reducedMotion.matches;
+const ready=()=>!!(window.THREE&&typeof webglAvailable!=='undefined'&&webglAvailable&&houseGroup&&roofGuideNpc&&state.viewMode==='realistic'&&!videoHouseInterior&&roofGuideNpcEnabled&&state.activeMobileTab==='studio'&&!roofDimsOn&&!roofEdgeOn&&!document.hidden);
 function visible(o){for(let x=o;x;x=x.parent)if(!x.visible)return false;return true;}
-function status(t){$('npcLifeStatus').textContent=t;}
-function controls(){
- const ok=ready();$('npcLifePanel').hidden=!ok;
- $('npcLifeStart').disabled=!ok;
- for(const id of ['npcLifeWalk','npcLifeDoor','npcLifeWindow','npcLifeNight','npcLifeStop'])$(id).disabled=!S.active;
- $('npcLifeDoor').disabled=!S.active||!S.joints.some(j=>j.type==='door');
- $('npcLifeWindow').disabled=!S.active||!S.joints.some(j=>j.type==='window');
- for(const [id,v] of [['npcLifeWalk',S.walking],['npcLifeDoor',S.door],['npcLifeWindow',S.window],['npcLifeNight',S.night]])$(id).setAttribute('aria-pressed',String(v));
-}
 function walkPose(t){
  if(!S.base)return;
- for(const x of S.base){x.o.position.copy(x.pos);if(S.walking&&motion()){const lift=Math.max(0,Math.sin(t*8+x.phase));x.o.position.y+=lift*.033;x.o.position.z+=Math.sin(t*8+x.phase)*x.weight;}}
+ for(const x of S.base){x.o.position.copy(x.pos);if(S.walking){const lift=Math.max(0,Math.sin(t*8+x.phase));x.o.position.y+=lift*.033;x.o.position.z+=Math.sin(t*8+x.phase)*x.weight;}}
 }
 function restore(){
+ if(!S.active)return;
  if(S.home&&roofGuideNpc){roofGuideNpc.position.copy(S.home.pos);roofGuideNpc.rotation.copy(S.home.rot);}
  S.walking=false;walkPose(0);
  for(const j of S.joints){j.o.position.copy(j.pos);j.o.quaternion.copy(j.rot);}
@@ -26,11 +18,11 @@ function restore(){
  if(S.lights&&scene){scene.remove(S.lights);S.lights.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  if(S.night)restoreLighting();
  Object.assign(S,{active:false,night:false,door:false,window:false,walking:false,home:null,bounds:null,joints:[],glow:[],lights:null,base:null});
- controls();status('ໂໝດສາທິດພາຍນອກ · ບໍ່ແມ່ນຜັງເຮືອນຈິງ');
+
 }
-function start(){
+function start(now){
  if(!ready())return;restore();
- S.active=true;S.home={pos:roofGuideNpc.position.clone(),rot:roofGuideNpc.rotation.clone()};
+ S.active=true;S.start=now;S.walking=true;S.home={pos:roofGuideNpc.position.clone(),rot:roofGuideNpc.rotation.clone()};
  const b=new THREE.Box3().setFromObject(houseGroup);
  if(![b.min.x,b.max.x,b.max.z].every(Number.isFinite)){restore();return;}
  S.bounds=b;S.lightOriginal={fog:scene.fog,background:scene.background,hc:hemiLight.color.clone(),gc:hemiLight.groundColor.clone(),hi:hemiLight.intensity,sc:sunLight.color.clone(),si:sunLight.intensity,ri:rimLight.intensity};
@@ -54,11 +46,11 @@ function start(){
   const hinge=new THREE.Vector3(q.min.x,0,0).multiply(o.scale).applyQuaternion(rot).add(pos);
   S.joints.push({o,type,pos,rot,hinge,sliding,slide:(q.max.x-q.min.x)*.55,value:0});
  }
- controls();status('ສາທິດພາຍນອກ: ຍ່າງ, ແສງຄ່ຳ, ບານຈຳລອງສະເພາະແບບທີ່ຮອງຮັບ');
+
 }
 function restoreLighting(){const b=S.lightOriginal;if(!b)return;scene.fog=b.fog;scene.background=b.background;hemiLight.color.copy(b.hc);hemiLight.groundColor.copy(b.gc);hemiLight.intensity=b.hi;sunLight.color.copy(b.sc);sunLight.intensity=b.si;rimLight.intensity=b.ri;}
-function night(){
- if(!S.active)return;S.night=!S.night;
+function night(on){
+ if(!S.active||S.night===on)return;S.night=on;
  if(S.night){
   hemiLight.color.setHex(0x9cb5ee);hemiLight.groundColor.setHex(0x334155);hemiLight.intensity=.30;
   sunLight.color.setHex(0xb4c7ff);sunLight.intensity=.14;rimLight.intensity=.16;
@@ -69,14 +61,8 @@ function night(){
   scene.add(S.lights);
   for(const j of S.glow){j.clone.emissive.setHex(0xffba70);j.clone.emissiveIntensity=.7;j.o.material=j.clone;}
  }else{restoreLighting();if(S.lights)scene.remove(S.lights);S.lights=null;for(const j of S.glow)j.o.material=j.original;}
- controls();
+
 }
-function toggleLeaf(type){
- if(!S.active)return;S[type]=!S[type];
- if(!motion())animateLeaves(true);
- controls();status('ສາທິດບານເທົ່ານັ້ນ · ບໍ່ແມ່ນທາງເຂົ້າຈິງ');
-}
-function walk(){if(!S.active)return;S.walking=!S.walking;S.start=performance.now();if(!S.walking){roofGuideNpc.position.copy(S.home.pos);roofGuideNpc.rotation.copy(S.home.rot);walkPose(0);}controls();}
 function animateLeaves(snap=false){
  for(const j of S.joints){
   const target=S[j.type]?1:0;j.value=snap?target:j.value+(target-j.value)*.18;
@@ -86,17 +72,24 @@ function animateLeaves(snap=false){
   j.o.quaternion.copy(rot.clone().multiply(j.rot));j.o.position.copy(j.pos.clone().sub(j.hinge).applyQuaternion(rot).add(j.hinge));
  }
 }
-function tick(){
- if(!S.active)return;if(!ready()){restore();return;}
- animateLeaves(!motion());
- if(S.walking){const t=(performance.now()-S.start)/1000,b=S.bounds,span=Math.min(4,Math.max(1,(b.max.x-b.min.x)*.4)),center=S.home.pos.x;
-  const x=motion()?center+span*.5*Math.sin(t*.65):center;
-  roofGuideNpc.position.set(x,S.home.pos.y,b.max.z+1.20);
-  roofGuideNpc.rotation.y=motion()?(Math.cos(t*.65)>=0?Math.PI/2:-Math.PI/2):S.home.rot.y;walkPose(t);
- }
+// Automatic exterior-only presentation. No extra controls; the existing NPC toggle
+// remains an escape hatch. Restore before every geometry/light rebuild, and pause
+// whenever the studio is hidden, an interior/technical view is shown, or motion is reduced.
+function tick(now=performance.now()){
+ if(!ready()){restore();return;}
+ if(!motion()){restore();return;}
+ if(!S.active)start(now);
+ if(!S.active)return;
+ const t=Math.max(0,(now-S.start)/1000),phase=t%60,b=S.bounds;
+ // 48 seconds of normal daylight; 12 seconds of dusk. Only one safe sample per leaf.
+ S.door=phase>=12&&phase<19&&S.joints.some(j=>j.type==='door');
+ S.window=phase>=27&&phase<34&&S.joints.some(j=>j.type==='window');
+ night(phase>=48);
+ animateLeaves();
+ const span=Math.min(4,Math.max(1,(b.max.x-b.min.x)*.4)),center=S.home.pos.x;
+ roofGuideNpc.position.set(center+span*.5*Math.sin(t*.65),S.home.pos.y,b.max.z+1.20);
+ roofGuideNpc.rotation.y=Math.cos(t*.65)>=0?Math.PI/2:-Math.PI/2;walkPose(t);
 }
-function init(){const $p=$('npcLifePanel');if(!$p)return;
- $('npcLifeStart').onclick=start;$('npcLifeWalk').onclick=walk;$('npcLifeDoor').onclick=()=>toggleLeaf('door');$('npcLifeWindow').onclick=()=>toggleLeaf('window');$('npcLifeNight').onclick=night;$('npcLifeStop').onclick=restore;controls();}
-window.SmartRoofNpcLife={sync:()=>{if(S.active)restore();else controls();},beforeDispose:restore,tick,testState:()=>({active:S.active,walking:S.walking,night:S.night,doors:S.joints.filter(j=>j.type==='door').length,windows:S.joints.filter(j=>j.type==='window').length,glow:S.glow.length,bounds:S.bounds?{maxZ:S.bounds.max.z}:null})};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)restore();});
+window.SmartRoofNpcLife={sync:restore,beforeDispose:restore,tick,testState:()=>({active:S.active,walking:S.walking,night:S.night,door:S.door,window:S.window,start:S.start,doors:S.joints.filter(j=>j.type==='door').length,windows:S.joints.filter(j=>j.type==='window').length,glow:S.glow.length,bounds:S.bounds?{maxZ:S.bounds.max.z}:null})};
 })();

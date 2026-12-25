@@ -256,7 +256,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 77').replace("versionName '6.6'","versionName '7.7'")
+          s=p.read_text().replace('versionCode 66','versionCode 78').replace("versionName '6.6'","versionName '7.8'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -1244,8 +1244,8 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           p=Path('project/app/build.gradle');s=p.read_text()
-          assert "versionName '7.7'" in s
-          p.write_text(s.replace("versionName '7.7'","versionName '7.7'; testInstrumentationRunner 'la.smartroof.app.PdfSmokeRunner'"))
+          assert "versionName '7.8'" in s
+          p.write_text(s.replace("versionName '7.8'","versionName '7.8'; testInstrumentationRunner 'la.smartroof.app.PdfSmokeRunner'"))
           PY
       - run: gradle -p project assembleDebug assembleDebugAndroidTest lintDebug testDebugUnitTest
       - name: Verify text-only BOQ and offline release assets
@@ -1282,7 +1282,7 @@ jobs:
           APK=project/app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionName='7.7'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionName='7.8'"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
           echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
           cat /tmp/roof-permissions.txt >> "$GITHUB_STEP_SUMMARY"
@@ -1312,6 +1312,7 @@ jobs:
             grep 'PASS ANDROID_SEVEN_REFERENCE_HOUSES' /tmp/native-print-result.txt
             grep 'PASS ANDROID_ROOF_GUIDE' /tmp/native-print-result.txt
             grep 'PASS ANDROID_FULL_BODY_NPC' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_NPC_AUTO_ALL_23' /tmp/native-print-result.txt
             grep 'PASS ANDROID_HOLOGRAM_ALL_16' /tmp/native-print-result.txt
             grep 'PASS ANDROID_EDGE_EDIT_ALL_16' /tmp/native-print-result.txt
             grep 'PASS ANDROID_VIDEO_HOUSE_INTERIOR' /tmp/native-print-result.txt
