@@ -16,7 +16,7 @@ once("function getBOQItems(m) {", """function srSalesBill(items,c=state.currency
 function srSalesLineAmount(item,c=state.currency){return Number(item.qty)>0?srSalesBill([item],c).subtotal:0;}
 function srSalesUnitPrice(item,c=state.currency){return srSalesBill([{...item,qty:1}],c).subtotal;}
 function getBOQItems(m) {""")
-once("  function srQuoteCategoryRows(lines,c,render){", "  window.SmartRoofSalesNumbers=quoteTotals;\n  function srQuoteCategoryRows(lines,c,render){")
+once("  function srQuoteCategoryRows(lines,c,render){", "  if(typeof window!=='undefined')window.SmartRoofSalesNumbers=quoteTotals;\n  function srQuoteCategoryRows(lines,c,render){")
 once("""      let subTiles = 0;
       let subAcc = 0;
       items.forEach((item) => {
