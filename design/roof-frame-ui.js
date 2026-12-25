@@ -7,13 +7,14 @@ const colors={ridge:'#b45309',hip:'#9e2d2d',valley:'#7c3aed',eave:'#176d8b',verg
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
 const note='ສະບັບຮ່າງ: ແນວຮູບຈຳລອງ 3D ບໍ່ແມ່ນແບບຕັດເຫຼັກ ຫຼື ແບບວິສະວະກຳ. ກວດວັດໜ້າງານ, ນ້ຳໜັກຮັບແຮງ, ຈຸດຮອງຮັບ, ການຕໍ່ ແລະເບີເຫຼັກກັບວິສະວະກອນ. ບໍ່ລວມຄານ, ໂຄງຖັກ, ຄ້ຳຍັນ, ເສດຕັດ, ນັອດ/ການເຊື່ອມ, ແຮງງານ.';
-let snap=null,q=null,priorShape=null,theta=.58,phi=.8,zoom=1,selected=null,demo=false,hit=[],skin=true,pts=new Map(),lastDist=0,moving=false;
+let snap=null,q=null,priorShape=null,theta=.58,phi=.8,zoom=1,selected=null,demo=false,exampleFields=new Set(),hit=[],skin=true,pts=new Map(),lastDist=0,moving=false;
 const c=$('canvas'),ctx=c.getContext('2d'),spacing=k=>$(k).value.trim()===''?0:Number($(k).value);
 const option='<option value="">— ເລືອກສະເປັກ —</option>'+F.cat.map(p=>'<option value="'+esc(p.key)+'">'+esc(p.kind+' '+p.size+' × '+p.t+' mm · '+p.kg+' kg/m')+'</option>').join('');
 $('rows').innerHTML=F.categories.map(k=>'<article id="rf-row-'+k+'"><h4 style="color:'+colors[k]+'">'+names[k]+'</h4><b id="rf-length-'+k+'">—</b><small id="rf-runs-'+k+'"></small><label>ເບີເຫຼັກ<select id="rf-profile-'+k+'">'+option+'</select></label><label>LAK/kg<input id="rf-price-'+k+'" type="number" min="0" step="1" placeholder="ລໍລາຄາ"></label><p id="rf-value-'+k+'"></p></article>').join('');
 $('sources').innerHTML=Object.entries(F.catalogSources).map(([k,u])=>'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+k+' · PAP</a>').join(' · ');
 $('caution').textContent=note;
-function reset(){for(let k of F.categories){$('profile-'+k).value='';$('price-'+k).value=''}$('ps').value=$('rs').value='';$('customer').value='';demo=false;selected=null;}
+function reset(){for(let k of F.categories){$('profile-'+k).value='';$('price-'+k).value=''}$('ps').value=$('rs').value='';$('customer').value='';demo=false;exampleFields.clear();selected=null;}
+function exampleLabel(){return [...exampleFields].map(k=>k==='ps'?'ແປ':'ຈັນທັນ').join(' / ')}
 function clearPrint(){window.roofFrameDocumentHtml='';$('preview').hidden=true;$('pdf').hidden=true;}
 function sync(m){
  if(!$('panel').open)return;
@@ -29,7 +30,7 @@ function sync(m){
 function failure(e){q=null;clearPrint();$('status').textContent=e.message;$('summary').textContent='—';$('edges').replaceChildren();$('rows').querySelectorAll('article').forEach(r=>r.hidden=true);ctx.clearRect(0,0,c.width,c.height);$('make').disabled=true}
 function compute(){if(!snap)return;try{
  q=F.calc(snap,spacing('ps'),spacing('rs'));
- $('status').textContent=q.model+' | '+q.dimensions.slice(0,2).join(' × ')+' m | '+fmt(q.area)+' m² · '+(demo?'ຄ່າທົດສອບ':'ປະເມີນຕາມຮູບຈຳລອງ')+(q.gross-q.area>.01?' · ມີຜິວຊ້ອນ; ແນວຂອບຕ້ອງກວດຮອຍຕໍ່':'');
+ $('status').textContent=q.model+' | '+q.dimensions.slice(0,2).join(' × ')+' m | '+fmt(q.area)+' m² · '+(demo?'ຄ່າທົດສອບ: '+exampleLabel():'ປະເມີນຕາມຮູບຈຳລອງ')+(q.gross-q.area>.01?' · ມີຜິວຊ້ອນ; ແນວຂອບຕ້ອງກວດຮອຍຕໍ່':'');
  if(selected&&!q.edges.some(e=>e.id===selected))selected=null;
  $('make').disabled=false;reprice();draw();renderEdges();
  }catch(e){failure(e)}
@@ -64,13 +65,13 @@ $('edges').onclick=e=>{const b=e.target.closest('[data-edge]');if(b)select(b.dat
 $('skin').onclick=()=>{skin=!skin;$('skin').setAttribute('aria-pressed',String(skin));draw()};
 $('top').onclick=()=>{phi=Math.PI/2;theta=0;zoom=1;draw()};
 $('iso').onclick=()=>{theta=.58;phi=.8;zoom=1;draw()};
-for(const k of ['ps','rs'])$(k).oninput=()=>{demo=false;compute()};
-$('demo').onclick=()=>{demo=true;$('ps').value='.33';$('rs').value='.60';compute()};
+for(const k of ['ps','rs'])$(k).oninput=()=>{exampleFields.delete(k);demo=exampleFields.size>0;compute()};
+$('demo').onclick=()=>{demo=true;exampleFields=new Set(['ps','rs']);$('ps').value='.33';$('rs').value='.60';compute()};
 $('clear').onclick=()=>{reset();compute()};
 $('rows').oninput=reprice;$('customer').oninput=clearPrint;
 function documentHtml(){if(!q)return '';draw();const rows=F.categories.map(record).filter(r=>r.enabled||['purlin','rafter'].includes(r.k)),kg=rows.reduce((s,r)=>s+(r.kg??0),0),cost=rows.reduce((s,r)=>s+(r.amount??0),0),missing=rows.filter(r=>r.enabled&&r.len>0&&r.amount===null).length;
  const css='@font-face{font-family:Lao;src:url(data:font/ttf;base64,__FONT__)}@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font:11px/1.45 Lao,Arial,sans-serif;color:#173649;margin:14px}h1{margin:0;font-size:20px}h2{font-size:13px}header{border-bottom:3px solid #087c71;padding-bottom:8px}.hero{display:grid;grid-template-columns:56% 44%;gap:8px;margin:8px 0}.hero img{width:100%;max-height:175px;object-fit:contain}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #c4d2db;padding:5px 3px;text-align:left}th{background:#edf4f6}.warn{background:#fff4e5;padding:8px;color:#7a3218;border:1px solid #e8bd87}.tot{padding:8px;background:#dff3ef;font-weight:bold}small{color:#405a66}';
- return '<!doctype html><html lang="lo"><head><meta charset="utf-8"><style>'+css+'</style></head><body><header><b>SMART ROOF · FRAME LIVE</b><h1>ໃບປະເມີນໂຄງຫຼັງຄາ · DRAFT</h1></header><div class="hero"><img src="'+c.toDataURL('image/png')+'"><div><b>'+esc(q.model)+'</b><p>'+esc(q.dimensions.slice(0,2).join(' × '))+' m · '+fmt(q.area)+' m²</p><p>ລູກຄ້າ: '+esc($('customer').value||'—')+'</p><p>ແປ '+(spacing('ps')||'—')+' m · ຈັນທັນ '+(spacing('rs')||'—')+' m</p><b>'+ (demo?'SCHEMATIC DEMO':'PRELIMINARY ESTIMATE')+'</b></div></div><table><thead><tr><th>ລາຍການ</th><th>m</th><th>ສະເປັກ mm</th><th>kg</th><th>LAK/kg</th><th>LAK</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+names[r.k]+'</td><td>'+(r.enabled?fmt(r.len):'—')+'</td><td>'+esc(r.profile?r.profile.kind+' '+r.profile.size+'×'+r.profile.t:'—')+'</td><td>'+fmt(r.kg)+'</td><td>'+fmt(r.price,0)+'</td><td>'+fmt(r.amount===null?null:Math.round(r.amount),0)+'</td></tr>').join('')+'</tbody></table><p class="tot">ຍອດສະເພາະທີ່ປ້ອນ '+fmt(kg)+' kg · '+fmt(Math.round(cost),0)+' LAK | ຂາດ '+missing+' ລາຍການ</p><p class="warn">'+note+' ແນວຂອບອາດລວມສ່ວນທີ່ຊ້ອນ; ກວດຮອຍຕໍ່. ຄ່າສະເປັກຕາມແຄັດຕາລ໊ອກ, ກວດສິນຄ້າຈິງ.</p><small>PAP manufacturer catalog: SHS/RHS 2025, C 2026; nominal kg/m. '+Object.entries(F.catalogSources).map(([k,u])=>'<a href="'+esc(u)+'">'+k+'</a>').join(' · ')+'</small></body></html>';
+ return '<!doctype html><html lang="lo"><head><meta charset="utf-8"><style>'+css+'</style></head><body><header><b>SMART ROOF · FRAME LIVE</b><h1>ໃບປະເມີນໂຄງຫຼັງຄາ · DRAFT</h1></header><div class="hero"><img src="'+c.toDataURL('image/png')+'"><div><b>'+esc(q.model)+'</b><p>'+esc(q.dimensions.slice(0,2).join(' × '))+' m · '+fmt(q.area)+' m²</p><p>ລູກຄ້າ: '+esc($('customer').value||'—')+'</p><p>ແປ '+(spacing('ps')||'—')+' m · ຈັນທັນ '+(spacing('rs')||'—')+' m</p><b>'+ (demo?'SCHEMATIC DEMO · '+esc(exampleLabel()):'PRELIMINARY ESTIMATE')+'</b></div></div><table><thead><tr><th>ລາຍການ</th><th>m</th><th>ສະເປັກ mm</th><th>kg</th><th>LAK/kg</th><th>LAK</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+names[r.k]+'</td><td>'+(r.enabled?fmt(r.len):'—')+'</td><td>'+esc(r.profile?r.profile.kind+' '+r.profile.size+'×'+r.profile.t:'—')+'</td><td>'+fmt(r.kg)+'</td><td>'+fmt(r.price,0)+'</td><td>'+fmt(r.amount===null?null:Math.round(r.amount),0)+'</td></tr>').join('')+'</tbody></table><p class="tot">ຍອດສະເພາະທີ່ປ້ອນ '+fmt(kg)+' kg · '+fmt(Math.round(cost),0)+' LAK | ຂາດ '+missing+' ລາຍການ</p><p class="warn">'+note+' ແນວຂອບອາດລວມສ່ວນທີ່ຊ້ອນ; ກວດຮອຍຕໍ່. ຄ່າສະເປັກຕາມແຄັດຕາລ໊ອກ, ກວດສິນຄ້າຈິງ.</p><small>PAP manufacturer catalog: SHS/RHS 2025, C 2026; nominal kg/m. '+Object.entries(F.catalogSources).map(([k,u])=>'<a href="'+esc(u)+'">'+k+'</a>').join(' · ')+'</small></body></html>';
 }
 $('make').onclick=()=>{if(!q)return;window.roofFrameDocumentHtml=documentHtml();$('preview').srcdoc=window.roofFrameDocumentHtml;$('preview').hidden=false;$('pdf').hidden=false};
 $('pdf').onclick=e=>{if(!window.roofFrameDocumentHtml){e.preventDefault();return}if(location.hostname!=='smartroof.local'){e.preventDefault();$('preview').contentWindow.print()}};
