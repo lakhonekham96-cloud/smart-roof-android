@@ -18,6 +18,11 @@ on:
       - 'design/install-roof-frame.py'
       - 'design/install-roof-tool-refresh.py'
       - 'design/install-roof-diagram-clarity.py'
+      - 'design/install-sales-guard.py'
+      - 'design/install-sales-money.py'
+      - 'design/install-frame-draft.py'
+      - 'design/install-npc-life.py'
+      - 'design/npc-life.js'
       - 'design/roof-tool-refresh.*'
       - 'design/roof-frame*'
       - 'design/roof-white-nordic.test.cjs'
@@ -107,6 +112,11 @@ on:
       - 'design/install-roof-frame.py'
       - 'design/install-roof-tool-refresh.py'
       - 'design/install-roof-diagram-clarity.py'
+      - 'design/install-sales-guard.py'
+      - 'design/install-sales-money.py'
+      - 'design/install-frame-draft.py'
+      - 'design/install-npc-life.py'
+      - 'design/npc-life.js'
       - 'design/roof-tool-refresh.*'
       - 'design/roof-frame*'
       - 'design/roof-white-nordic.test.cjs'
@@ -246,7 +256,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 76').replace("versionName '6.6'","versionName '7.6'")
+          s=p.read_text().replace('versionCode 66','versionCode 77').replace("versionName '6.6'","versionName '7.7'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -958,6 +968,11 @@ jobs:
           node --check design/roof-tool-refresh.js
           python design/install-roof-tool-refresh.py project/app/src/main/assets/index.html
           python design/install-roof-diagram-clarity.py project/app/src/main/assets/index.html
+          python design/install-sales-guard.py project/app/src/main/assets/index.html
+          python design/install-sales-money.py project/app/src/main/assets/index.html
+          python design/install-frame-draft.py project/app/src/main/assets/index.html
+          node --check design/npc-life.js
+          python design/install-npc-life.py project/app/src/main/assets/index.html
           node design/all-house-architecture.test.cjs
           node design/compound-hip.test.cjs
           node design/compound-hip-independent.test.cjs
@@ -1229,8 +1244,8 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           p=Path('project/app/build.gradle');s=p.read_text()
-          assert "versionName '7.6'" in s
-          p.write_text(s.replace("versionName '7.6'","versionName '7.6'; testInstrumentationRunner 'la.smartroof.app.PdfSmokeRunner'"))
+          assert "versionName '7.7'" in s
+          p.write_text(s.replace("versionName '7.7'","versionName '7.7'; testInstrumentationRunner 'la.smartroof.app.PdfSmokeRunner'"))
           PY
       - run: gradle -p project assembleDebug assembleDebugAndroidTest lintDebug testDebugUnitTest
       - name: Verify text-only BOQ and offline release assets
@@ -1267,7 +1282,7 @@ jobs:
           APK=project/app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionName='7.6'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionName='7.7'"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
           echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
           cat /tmp/roof-permissions.txt >> "$GITHUB_STEP_SUMMARY"
