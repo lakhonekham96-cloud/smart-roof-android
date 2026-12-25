@@ -268,7 +268,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 80').replace("versionName '6.6'","versionName '8.0'")
+          s=p.read_text().replace('versionCode 66','versionCode 81').replace("versionName '6.6'","versionName '2.0'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -1261,8 +1261,8 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           p=Path('project/app/build.gradle');s=p.read_text()
-          assert "versionName '8.0'" in s
-          p.write_text(s.replace("versionName '8.0'","versionName '8.0'; testInstrumentationRunner 'la.smartroof.app.PdfSmokeRunner'"))
+          assert "versionName '2.0'" in s
+          p.write_text(s.replace("versionName '2.0'","versionName '2.0'; testInstrumentationRunner 'la.smartroof.app.PdfSmokeRunner'"))
           PY
       - run: gradle -p project assembleDebug assembleDebugAndroidTest lintDebug testDebugUnitTest
       - name: Verify text-only BOQ and offline release assets
@@ -1299,7 +1299,7 @@ jobs:
           APK=project/app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionName='8.0'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionCode='81' versionName='2.0'"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
           echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
           cat /tmp/roof-permissions.txt >> "$GITHUB_STEP_SUMMARY"
