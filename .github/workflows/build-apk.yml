@@ -268,7 +268,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 82').replace("versionName '6.6'","versionName '2.0'")
+          s=p.read_text().replace('versionCode 66','versionCode 83').replace("versionName '6.6'","versionName '2.0'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -1017,6 +1017,12 @@ jobs:
           python "$D/install-npc-teacher.py" "$H"
           python "$D/install-npc-guide-qa.py" "$H"
           python "$D/install-frame-purchase-summary.py" "$H"
+          node "$D/steel-preview-totals.test.cjs"
+          python "$D/install-steel-visible.py" "$H"
+          python "$D/install-truss-auto.py" "$H"
+          python "$D/install-steel-all.py" "$H"
+          python "$D/install-steel-compact.py" "$H"
+          python "$D/install-steel-callouts.py" "$H"
       - name: Bundle offline MobileSAM and ONNX Runtime
         timeout-minutes: 8
         run: bash design/bundle-photo-paint-model.sh project/app/src/main/assets "$RUNNER_TEMP/paint-ml"
@@ -1247,6 +1253,25 @@ jobs:
               const pdfText=require('node:child_process').execFileSync('pdftotext',[path.join(process.env.RUNNER_TEMP,'roof-boq.pdf'),'-'],{encoding:'utf8'}).replace(/\s+/g,' ');
               for(const label of ['QA Company','QA Customer','Measured geometry','PRELIMINARY','PRICE MISSING','TOTAL INCOMPLETE','THB','12.50'])assert(pdfText.includes(label),'PDF content missing '+label);
               console.log('PASS priced replacement, unique rows, price edits, restore, actual browser PDF text (not native Android print)');
+              await page.setViewportSize({width:390,height:900});
+              const annotations=await page.evaluate(()=>{
+                const $=id=>document.getElementById(id),saved=proSnapshot(),panel=$('rf-panel');
+                try{
+                  panel.open=true;Object.assign(state,{shape:'gable',width:10.5,length:12,pitch:30,eave:.25});updateAllUI();SmartRoofFrameUI.sync(calculateRoofMetrics());$('rf-demo').click();
+                  const before=JSON.stringify(getBOQItems(calculateRoofMetrics()));
+                  const gap=() => Number($('rf-truss-callout').querySelector('[data-truss-gap]')?.dataset.trussGap);
+                  const rows=$('rf-board-rows').children.length===10&&$('rf-board-truss').children.length===3;
+                  const live=$('rf-callout-legend').querySelectorAll('[data-callout-role]').length===3&&$('rf-truss-callout').querySelectorAll('[data-truss-callout-role]').length===3&&Math.abs(gap()-2.875)<1e-7;
+                  const unchanged=before===JSON.stringify(getBOQItems(calculateRoofMetrics()));
+                  state.length=15;updateAllUI();SmartRoofFrameUI.sync(calculateRoofMetrics());
+                  const updated=Math.abs(gap()-2.9)<1e-7;
+                  state.shape='hip';updateAllUI();SmartRoofFrameUI.sync(calculateRoofMetrics());$('rf-demo').click();
+                  const guarded=$('rf-truss-callout').hidden&&$('rf-board-truss').children.length===3&&$('rf-callout-legend').children.length>=3;
+                  return {rows,live,unchanged,updated,guarded};
+                }finally{proRestore(saved);panel.open=false;}
+              });
+              assert(Object.values(annotations).every(Boolean),JSON.stringify(annotations));
+              console.log('PASS live 13 steel roles, geometry-linked callouts, truss spacing update and unsupported roof guard; roof BOQ unchanged');
               assert.deepEqual(errors,[]);
               assert.deepEqual(external,[]);
               console.log('PASS: local offline browser, BOQ, draft restore, company profile, six sales previews, manual accessory BOQ and primary studio retained. Not Android native print or device certification.');
@@ -1314,7 +1339,7 @@ jobs:
           APK=project/app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionCode='82' versionName='2.0'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionCode='83' versionName='2.0'"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
           echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
           cat /tmp/roof-permissions.txt >> "$GITHUB_STEP_SUMMARY"
