@@ -143,13 +143,13 @@ public final class PdfSmokeRunner extends Instrumentation {
       Bundle simplePaintResult=new Bundle();simplePaintResult.putString("stream","\nPASS ANDROID_SIMPLE_PAINT untouched original, two primary tools, advanced collapsed, unbounded auto refused\n");sendStatus(0,simplePaintResult);
       String dualAI=eval(web,"(()=>{const c=SmartRoofPhotoPaintCore,p=window.SmartRoofPhotoPaint,q=p.getState(),codes=[1,2,3].map(i=>document.getElementById('ppCode'+i).value),prompt=c.onlineEditPrompt(q.palette,'paint',false,'',q.w,q.h),clean=c.onlineEditPrompt(q.palette,'clean',false,'',q.w,q.h);return codes.join(',')==='N6412,N6410,AG1000'&&prompt.includes('N6412')&&prompt.includes('#B5BBB7')&&prompt.includes('AG1000')&&prompt.includes('64:48')&&clean.includes('Do not paint')&&c.chooseOnlineProvider('auto','gemini')==='chatgpt'&&c.chooseOnlineProvider('auto','chatgpt')==='gemini'&&c.onlineProviders.chatgpt.path==='/paint-online-chatgpt'&&c.onlineProviders.gemini.path==='/paint-online-gemini';})()");
       if(!"true".equals(dualAI))throw new AssertionError("Dual AI template or provider routing");
-      android.content.Context aiShareContext=getTargetContext();android.content.pm.ProviderInfo shareInfo=aiShareContext.getPackageManager().resolveContentProvider("la.smartroof.app.pilot.paintshare",0);
-      if(shareInfo==null||shareInfo.exported||!shareInfo.grantUriPermissions)throw new AssertionError("Restricted AI image provider");
+      android.content.Context aiShareContext=getTargetContext();String shareAuthority=aiShareContext.getPackageName()+".paintshare";android.content.pm.ProviderInfo shareInfo=aiShareContext.getPackageManager().resolveContentProvider(shareAuthority,0);
+      if(shareInfo==null||!aiShareContext.getPackageName().equals(shareInfo.packageName)||!shareAuthority.equals(shareInfo.authority)||shareInfo.exported||!shareInfo.grantUriPermissions)throw new AssertionError("Restricted AI image provider");
       java.io.File shareDir=new java.io.File(aiShareContext.getCacheDir(),"paint-share");if(!shareDir.exists()&&!shareDir.mkdirs())throw new AssertionError("Share cache");
       java.io.File testShare=new java.io.File(shareDir,java.util.UUID.randomUUID().toString()+".png");
       byte[] pngFixture=new byte[]{(byte)137,80,78,71,13,10,26,10};
       try(java.io.FileOutputStream out=new java.io.FileOutputStream(testShare)){out.write(pngFixture);}
-      Uri testUri=Uri.parse("content://la.smartroof.app.pilot.paintshare/paint/"+testShare.getName());
+      Uri testUri=Uri.parse("content://"+shareAuthority+"/paint/"+testShare.getName());
       try(java.io.InputStream in=aiShareContext.getContentResolver().openInputStream(testUri)){if(in==null||in.read()!=137)throw new AssertionError("Local image provider did not read");}
       boolean blockedWrite=false;try(android.os.ParcelFileDescriptor out=aiShareContext.getContentResolver().openFileDescriptor(testUri,"w")){ }catch(java.io.FileNotFoundException e){blockedWrite=true;}
       testShare.delete();if(!blockedWrite)throw new AssertionError("AI cache not read-only");
