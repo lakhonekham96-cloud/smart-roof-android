@@ -1,7 +1,8 @@
-name: SMART ROOF APK
+name: SMART ROOF TEST APK
 on:
   workflow_dispatch:
   push:
+    branches: [feature/v20-pilot-glb-cut]
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - .github/workflows/build-apk.yml
@@ -101,7 +102,7 @@ on:
       - 'design/quote-pdf.test.cjs'
       - 'design/quote-font/**'
   pull_request:
-    branches: [main, 'dev/integration']
+    branches: [feature/v20-pilot-glb-cut]
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - .github/workflows/build-apk.yml
@@ -269,7 +270,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 84').replace("versionName '6.6'","versionName '2.0'")
+          s=p.read_text().replace('versionCode 66','versionCode 85').replace("versionName '6.6'","versionName '2.0'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -1030,6 +1031,14 @@ jobs:
           node "$D/test-truss-manual-preserve.cjs" "$H"
           node "$D/test-sales-price-review.cjs" "$H"
           node --check "$D/maintenance-128-browser.cjs"
+          python "$D/install-glb.py" "$H"
+          python "$D/install-steel-cut-pilot.py" "$H"
+          node "$D/steel-cut.test.cjs"
+          node "$D/test-steel-cut-integrated.cjs" "$H"
+          node --check "$D/glb-browser.cjs"
+          node --check "$D/test-steel-cut-browser.cjs"
+          python "$D/install-glb-native.py" "$P/java/la/smartroof/app/MainActivity.java"
+          python "$D/install-pilot-identity.py" project/app
       - name: Retrieve previous V2.0 127 for compatibility checks
         uses: actions/download-artifact@v4
         continue-on-error: true
@@ -1038,14 +1047,6 @@ jobs:
           run-id: 51867879176
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/sr127-apk
-      - name: Retrieve previous V2.0 126 for signer comparison
-        uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: SMART-ROOF-APK
-          run-id: 51835725627
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/sr126-apk
       - name: Verify previous APK digests and prepare old local assets
         run: |
           set -eu
@@ -1053,7 +1054,7 @@ jobs:
           import os,hashlib,zipfile
           from pathlib import Path
           tmp=Path(os.environ['RUNNER_TEMP'])
-          for build,digest in [(127,'c824b3f01cdd37b198a0d6b5081475efeecd65481f776536460e3385a34f75b3'),(126,'ac22f792d9448288450c56fdf7b42ed8d7225d174c522301c0600d11bf0159c1')]:
+          for build,digest in [(127,'c824b3f01cdd37b198a0d6b5081475efeecd65481f776536460e3385a34f75b3')]:
             files=list((tmp/f'sr{build}-apk').rglob('app-debug.apk'))
             if len(files)!=1:
               print(f'Previous #{build} unavailable; comparison not assessed')
@@ -1318,6 +1319,8 @@ jobs:
               assert(Object.values(annotations).every(Boolean),JSON.stringify(annotations));
               console.log('PASS live 13 steel roles, geometry-linked callouts, truss spacing update and unsupported roof guard; roof BOQ unchanged');
               await require(path.resolve('design/next-v20/maintenance-128-browser.cjs'))(page,browser,origin);
+              await require(path.resolve('design/next-v20/test-steel-cut-browser.cjs'))(page);
+              await require(path.resolve('design/next-v20/glb-browser.cjs'))(page);
               assert.deepEqual(errors,[]);
               assert.deepEqual(external,[]);
               console.log('PASS: local offline browser, BOQ, draft restore, company profile, six sales previews, manual accessory BOQ and primary studio retained. Not Android native print or device certification.');
@@ -1379,33 +1382,16 @@ jobs:
       - name: Verify APK signature
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs project/app/build/outputs/apk/debug/app-debug.apk
-      - name: APK signing certificate continuity preflight
-        run: |
-          set -eu
-          SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          cert() { "$SIGN" verify --print-certs "$1" | awk '/Signer #1 certificate SHA-256 digest:/{print $NF}'; }
-          current=$(cert project/app/build/outputs/apk/debug/app-debug.apk)
-          test -n "$current"
-          echo "CURRENT_SIGNER_SHA256 $current" | tee -a "$GITHUB_STEP_SUMMARY"
-          for build in 126 127; do
-            if [ ! -f "$RUNNER_TEMP/sr$build-verified.txt" ]; then
-              echo "SIGNER_PREFLIGHT $build UNKNOWN (artifact unavailable)" | tee -a "$GITHUB_STEP_SUMMARY"
-              continue
-            fi
-            old=$(cert "$(cat "$RUNNER_TEMP/sr$build-verified.txt")")
-            test -n "$old"
-            result=DIFFERENT
-            if [ "$current" = "$old" ]; then result=MATCH; touch "$RUNNER_TEMP/sr$build-match"; fi
-            echo "SIGNER_PREFLIGHT $build $result old=$old new=$current" | tee -a "$GITHUB_STEP_SUMMARY"
-          done
-          echo "Certificate comparison is not a physical-phone migration test. Do not uninstall a working app to update without a verified backup." >> "$GITHUB_STEP_SUMMARY"
       - name: APK permission inventory and SHA-256
         run: |
           set -eu
           APK=project/app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "versionCode='84' versionName='2.0'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/sr-pilot-badging.txt
+          grep -F "package: name='la.smartroof.app.pilot' versionCode='85' versionName='2.0'" /tmp/sr-pilot-badging.txt
+          grep -F "application-label:'SMART ROOF TEST'" /tmp/sr-pilot-badging.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -F "la.smartroof.app.pilot.paintshare"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
           echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
           cat /tmp/roof-permissions.txt >> "$GITHUB_STEP_SUMMARY"
@@ -1428,14 +1414,20 @@ jobs:
             adb shell settings put global animator_duration_scale 1.0
             adb shell settings put global window_animation_scale 1.0
             adb shell settings put global transition_animation_scale 1.0
-            if [ -f "$RUNNER_TEMP/sr127-match" ]; then adb install -r "$(cat "$RUNNER_TEMP/sr127-verified.txt")" && adb shell am start -W -n la.smartroof.app/.MainActivity && adb shell am force-stop la.smartroof.app && echo "MATCHED SIGNER: previous APK installed before upgrade on disposable emulator"; else echo "IN_PLACE_UPGRADE_NOT_ASSESSED: old signer different or unknown; fresh emulator only"; fi
-            adb install -r project/app/build/outputs/apk/debug/app-debug.apk
+            test -f "$RUNNER_TEMP/sr127-verified.txt"
+            adb install -r "$(cat "$RUNNER_TEMP/sr127-verified.txt")"
             adb shell am start -W -n la.smartroof.app/.MainActivity
-            sleep 10
-            adb shell pidof la.smartroof.app
-            adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am force-stop la.smartroof.app
-            adb shell am instrument -w -r la.smartroof.app.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
+            adb install -r project/app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm list packages | grep -Fx "package:la.smartroof.app"
+            adb shell pm list packages | grep -Fx "package:la.smartroof.app.pilot"
+            echo "PASS ANDROID_SIDE_BY_SIDE original #127 and separate pilot package coexist"
+            adb shell am start -W -n la.smartroof.app.pilot/la.smartroof.app.MainActivity
+            sleep 10
+            adb shell pidof la.smartroof.app.pilot
+            adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am force-stop la.smartroof.app.pilot
+            adb shell am instrument -w -r la.smartroof.app.pilot.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
             grep 'PASS ANDROID_3D_ALL_16' /tmp/native-print-result.txt
             grep 'PASS ANDROID_SEVEN_REFERENCE_HOUSES' /tmp/native-print-result.txt
             grep 'PASS ANDROID_ROOF_GUIDE' /tmp/native-print-result.txt
@@ -1444,6 +1436,8 @@ jobs:
             grep 'PASS ANDROID_FRAME_STOCK_VISUAL' /tmp/native-print-result.txt
             grep 'PASS ANDROID_FRAME_SUMMARY_BOARD' /tmp/native-print-result.txt
             grep 'PASS ANDROID_TRUSS_MANUAL_PRESERVE' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_GLB_BINARY' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_STEEL_CUT' /tmp/native-print-result.txt
             grep 'PASS ANDROID_HOLOGRAM_ALL_16' /tmp/native-print-result.txt
             grep 'PASS ANDROID_EDGE_EDIT_ALL_16' /tmp/native-print-result.txt
             grep 'PASS ANDROID_VIDEO_HOUSE_INTERIOR' /tmp/native-print-result.txt
@@ -1463,7 +1457,7 @@ jobs:
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SMART-ROOF-APK
+          name: SMART-ROOF-TEST-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 

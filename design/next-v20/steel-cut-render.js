@@ -1,0 +1,19 @@
+/* Offline view shared between app and fictional demo. */
+(function(root){
+'use strict';
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const m=x=>(x/1000).toFixed(3)+' m';
+const palette=['#256a85','#117a70','#8e6225','#76558f','#b44e52','#426c4f'];
+const kpi=(v,label)=>'<div class="sc-kpi"><strong>'+esc(v)+'</strong><span>'+label+'</span></div>';
+const reason={demo:'ຍັງໃຊ້ຄ່າຕົວຢ່າງ; ບໍ່ແມ່ນຂະໜາດວັດຈິງ.',unsupported:'ຍັງບໍ່ມີຮູບແບບ/ໄລຍະແປ-ຈັນທັນຄົບ ຫຼືແນວຂອບຊ້ອນ.',unconfirmed:'ກວດຂະໜາດໜ້າງານ ແລະຢືນຢັນສະເປັກກ່ອນສ້າງແຜນ.',missingProfile:'ຂາດສະເປັກເຫຼັກ.',missingGrade:'ໃສ່ເກຣດຈິງຈາກສະຫຼາກ/ເອກະສານ.',empty:'ຍັງບໍ່ມີລາຍການຕັດ.',lengths:'ຄວາມຍາວແນວບໍ່ຄົບ ຫຼືຍອດບໍ່ກົງ.',settings:'ກວດຄວາມຍາວເຫຼັກ, ຮອຍຕັດ ແລະເສດປາຍ.',limit:'ເກີນ 3,000 ຊິ້ນ; ແບ່ງງານກ່ອນ.',overlong:'ມີຊິ້ນຍາວເກີນເຫຼັກເຕັມ (ລວມຮອຍຕັດ); ບໍ່ຕໍ່ເຫຼັກອັດຕະໂນມັດ.'};
+function render(plan,names={}){
+ const label=k=>esc(names[k]||k);
+ if(!plan.ok)return '<div class="sc-warning"><strong>ຍັງອອກແຜນຕັດບໍ່ໄດ້</strong><p>'+esc(reason[plan.reason]||'ກວດຄືນ')+'</p>'+(plan.role?'<small>'+label(plan.role)+'</small>':'')+(plan.overlong?'<ul>'+plan.overlong.slice(0,12).map(p=>'<li>'+esc(p.id)+' · '+m(p.mm)+' &gt; '+m(p.maxMm)+'</li>').join('')+(plan.overlong.length>12?'<li>+'+(plan.overlong.length-12)+' ຊິ້ນ</li>':'')+'</ul>':'')+'</div>';
+ const {stockMm,kerfMm,trimMm,reuseMm}=plan.settings;
+ const roles=[...new Set(plan.groups.flatMap(g=>g.pieces.map(p=>p.role)))].sort();
+ const color=k=>palette[roles.indexOf(k)%palette.length];
+ const segment=(mm,c,kind,txt='')=>mm>0?'<span class="sc-segment '+kind+'" style="flex:'+mm+' 0 0;background:'+c+';" title="'+esc(txt)+'"></span>':'';
+ return '<div class="sc-summary">'+kpi(plan.count+' ເສັ້ນ','ແຜນຮ່າງຕັດເຕັມ')+kpi((plan.utilization*100).toFixed(1)+'%','ອັດຕາໃຊ້ເຫຼັກ')+kpi(m(plan.reusableMm),'ເສດອາດໃຊ້ຕໍ່')+kpi(m(plan.lossMm+plan.scrapMm),'ເສດສູນເສຍ')+'</div><p class="sc-small">ເຫຼັກເຕັມ '+m(plan.stockTotalMm)+' · ຊິ້ນຕັດ '+m(plan.cutMm)+' · ຮອຍຕັດ/ປາຍ '+m(plan.lossMm)+' · ເສດສັ້ນ '+m(plan.scrapMm)+'</p><p class="sc-small">ຮອຍຕັດ '+kerfMm+' mm/ຊິ້ນ · ເຜື່ອປາຍ '+trimMm+' mm/ດ້ານ · ເສດ ≥ '+reuseMm+' mm ອາດໃຊ້ຕໍ່ (ຕ້ອງກວດຈິງ)</p><div class="sc-legend">'+roles.map(k=>'<span><i style="background:'+color(k)+'"></i>'+label(k)+'</span>').join('')+'<span><i style="background:#d5a329"></i>ຮອຍຕັດ/ປາຍ</span><span><i style="background:#c2e7c9"></i>ເສດອາດໃຊ້ຕໍ່</span><span><i style="background:#6b7280"></i>ເສດສັ້ນ</span></div>'+plan.groups.map((g,i)=>'<details class="sc-group" '+(i===0?'open':'')+'><summary><strong>'+esc(g.profile.kind+' '+g.profile.size+' × '+g.profile.t+' mm · '+g.grade)+'</strong><span>'+g.bars.length+' ເສັ້ນ · ≥ '+g.minimum+' ຂັ້ນຕ່ຳ</span></summary><p class="sc-small">'+g.pieces.length+' ຊິ້ນ · ເຫຼືອອາດໃຊ້ຕໍ່ '+m(g.reusableMm)+' · ສູນເສຍ '+m(g.lossMm+g.scrapMm)+'</p>'+g.bars.map(b=>'<article class="sc-bar"><header><b>ເສັ້ນ '+String(b.number).padStart(2,'0')+'</b><small>'+m(stockMm)+' · ເຫຼືອ '+m(b.remainingMm)+'</small></header><div class="sc-track" aria-hidden="true">'+segment(trimMm,'#d5a329','trim')+b.pieces.map(p=>segment(p.mm,color(p.role),'piece',p.id+' '+p.mm+' mm')+segment(kerfMm,'#d5a329','kerf')).join('')+segment(b.remainingMm,b.reusable?'#c2e7c9':'#6b7280','remain')+segment(trimMm,'#d5a329','trim')+'</div><div class="sc-cuts">'+b.pieces.map(p=>'<span style="border-color:'+color(p.role)+'"><b>'+m(p.mm)+'</b> '+label(p.role)+' #'+p.id.split('-').pop()+'</span>').join('')+'</div><p class="sc-small">'+(b.reusable?'ເສດອາດໃຊ້ຕໍ່':'ເສດສັ້ນ')+' '+m(b.remainingMm)+' · ຮອຍຕັດ/ປາຍ '+b.lossMm+' mm</p></article>').join('')+'</details>').join('');
+}
+root.SmartRoofSteelCutRender=Object.freeze({render});if(typeof module!=='undefined')module.exports=root.SmartRoofSteelCutRender;
+})(globalThis);
