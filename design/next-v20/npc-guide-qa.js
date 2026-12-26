@@ -46,7 +46,30 @@ function search(q,topic,m){
  // Safety phrases always route to limitations, even if steel/profile terms also appear.
  const safety=items.find(x=>x.id==='safety');if(safety.terms.some(t=>s.includes(norm(t))))return reply('safety',m);
  const exact=items.find(x=>norm(x.q)===s);if(exact)return reply(exact.id,m);
- const hits=items.map(x=>({x,score:Math.max(0,...x.terms.filter(t=>s.includes(norm(t))).map(t=>norm(t).length))})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+ // Material-specific guard before generic count/area terms. Never infer product geometry
+ // from roof metrics or substitute the 200 x 4000 reference for other explicit dimensions.
+ const explicitShera=/(shera|ເຊີຣ່າ|ເຊີລ່າ|ໄມ້)/iu.test(s);
+ const explicitRoof=/(ກະເບື້ອງ|roof tile|tile count|tiles|ຫຼັງຄາ|ຫລັງຄາ|roof area)/iu.test(s);
+ const explicitPaint=/(ສີທາ|ທາສີ|ສີຮອງ|paint|primer|ລະຫັດສີ|toa)/iu.test(s);
+ const explicitSteel=/(ເຫຼັກ|ເຫລັກ|steel|ໂຄງຖັກ|truss)/iu.test(s);
+ const countOrArea=/(ຈັກແຜ່ນ|ຈັກເສັ້ນ|ຈຳນວນ|ປະລິມານ|ປົກຄຸມ|ເນື້ອທີ່|ພື້ນທີ່|ກີ່ຕາແມັດ|ຈັກຕາແມັດ|how many|quantity|count|coverage|area|m²)/iu.test(s);
+ const domains=[explicitShera,explicitRoof,explicitPaint,explicitSteel].filter(Boolean).length;
+ if(domains>1&&countOrArea)return {ok:true,id:'material-clarify',question:String(q),answer:'ກະລຸນາເລືອກວັດສະດຸໝວດດຽວກ່ອນ: ຫຼັງຄາ, ເຫຼັກ, ໄມ້ SHERA ຫຼື ສີ. ຍອດແຕ່ລະໝວດບໍ່ລວມກັນ.'};
+ const sheraDomain=explicitShera||(!domains&&mapTopic(topic)==='sheracalc');
+ const raw=String(q).normalize('NFKC').toLowerCase();
+ const dimPairs=[...raw.matchAll(/(?<![\d.,])([0-9]+(?:[.,][0-9]+)?)\s*(mm|cm|m|ມມ|ຊມ|ແມັດ)?\s*[×x*]\s*([0-9]+(?:[.,][0-9]+)?)\s*(mm|cm|m|ມມ|ຊມ|ແມັດ)?/giu)];
+ const dimensional=dimPairs.length>0;
+ const pair=dimPairs[0];
+ const vetted=dimPairs.length===1&&pair[1]==='200'&&pair[3]==='4000'&&(!pair[2]||pair[2]==='mm')&&pair[4]==='mm'&&!/[×x*]\s*\d+(?:[.,]\d+)?\s*(?:mm|cm|m)?\s*[×x*]\s*\d+/iu.test(raw);
+ if(sheraDomain){
+  if(dimensional&&!vetted)return {ok:true,id:'shera-dimensions',question:String(q),answer:'ຂະໜາດທີ່ປ້ອນບໍ່ກົງກັບຕົວຢ່າງໃນຄູ່ມື. ກະລຸນາຢືນຢັນຄວາມກວ້າງໜ້າໄມ້ × ຄວາມຍາວ (ບໍ່ແມ່ນຄວາມໜາ), ເລືອກຮຸ່ນແລະໄລຍະຊ້ອນຈາກແຄັດຕາລ໊ອກ. ຈຶ່ງຄິດເນື້ອທີ່ ຫຼືຈຳນວນແຜ່ນໄດ້.'};
+  if(vetted&&!/(ຈັກແຜ່ນ|how many|quantity|count|ຈຳນວນແຜ່ນ)/iu.test(s))return reply('shera-area',m);
+  if(/(ປະຕູ|ປ່ອງຢ້ຽມ|opening)/iu.test(s))return reply('shera-open',m);
+  if(/(ໄມ້ບົວ|ໄມ້ຕົບແຕ່ງ|trim)/iu.test(s)&&!countOrArea)return reply('trim',m);
+  if(explicitShera||countOrArea||dimensional)return {ok:true,id:'shera-quantity',question:String(q),answer:'ເປີດໝວດໄມ້ SHERA ເພື່ອເລືອກຮຸ່ນ, ຂະໜາດ, ເນື້ອທີ່ຝາ, ຊ່ອງເປີດ, ການຊ້ອນ ແລະແຜນຕັດ. ຈຳນວນແຜ່ນໃຊ້ຜົນຄຳນວນ SHERA ແຍກ; ບໍ່ໃຊ້ຍອດກະເບື້ອງຫຼັງຄາ.'};
+ }
+ const eligible=items.filter(x=>!(x.topic==='roofcalc'&&!explicitRoof&&(explicitSteel||explicitPaint||(['sheracalc','framecalc','paintcalc'].includes(mapTopic(topic))&&countOrArea))));
+ const hits=eligible.map(x=>({x,score:Math.max(0,...x.terms.filter(t=>s.includes(norm(t))).map(t=>norm(t).length))})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
  if(!hits.length)return{ok:false,reason:'unknown'};
  const top=hits.filter(h=>h.score===hits[0].score),same=top.filter(h=>h.x.topic===mapTopic(topic));
  if(top.length===1)return reply(top[0].x.id,m);
