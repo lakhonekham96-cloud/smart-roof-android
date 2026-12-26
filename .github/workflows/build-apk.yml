@@ -81,6 +81,7 @@ on:
       - 'design/install-offline-catalog.py'
       - 'design/photo-paint-core.js'
       - 'design/photo-paint-ui.js'
+      - 'design/paint-report-browser.test.cjs'
       - 'design/photo-paint.css'
       - 'design/photo-paint.html'
       - 'design/photo-paint.test.cjs'
@@ -181,6 +182,7 @@ on:
       - 'design/install-offline-catalog.py'
       - 'design/photo-paint-core.js'
       - 'design/photo-paint-ui.js'
+      - 'design/paint-report-browser.test.cjs'
       - 'design/photo-paint.css'
       - 'design/photo-paint.html'
       - 'design/photo-paint.test.cjs'
@@ -270,7 +272,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 86').replace("versionName '6.6'","versionName '2.0'")
+          s=p.read_text().replace('versionCode 66','versionCode 87').replace("versionName '6.6'","versionName '2.0'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -1091,6 +1093,8 @@ jobs:
           command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
           npm install --prefix "$QA" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.51.1
           node "$QA/node_modules/playwright/cli.js" install --with-deps chromium
+          python design/install-photo-paint.py --standalone "$QA/paint-studio.html"
+          node design/paint-report-browser.test.cjs "$QA/node_modules/playwright" "$QA/paint-studio.html"
           cat > "$QA/test.cjs" <<'JS'
           const {chromium}=require('playwright');
           const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
@@ -1400,7 +1404,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/sr-pilot-badging.txt
-          grep -F "package: name='la.smartroof.app.studio' versionCode='86' versionName='2.0'" /tmp/sr-pilot-badging.txt
+          grep -F "package: name='la.smartroof.app.studio' versionCode='87' versionName='2.0'" /tmp/sr-pilot-badging.txt
           grep -F "application-label:'SMART ROOF STUDIO TEST'" /tmp/sr-pilot-badging.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -F "la.smartroof.app.studio.paintshare"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
