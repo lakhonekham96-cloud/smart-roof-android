@@ -1,8 +1,8 @@
-name: SMART ROOF STUDIO TEST APK
+name: SMART ROOF PAINT TEST APK
 on:
   workflow_dispatch:
   push:
-    branches: [feature/v20-studio-blender-test]
+    branches: [feature/v20-paint-review-test]
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - .github/workflows/build-apk.yml
@@ -103,7 +103,7 @@ on:
       - 'design/quote-pdf.test.cjs'
       - 'design/quote-font/**'
   pull_request:
-    branches: [feature/v20-studio-blender-test]
+    branches: [feature/v20-paint-review-test]
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - .github/workflows/build-apk.yml
@@ -272,7 +272,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 87').replace("versionName '6.6'","versionName '2.0'")
+          s=p.read_text().replace('versionCode 66','versionCode 88').replace("versionName '6.6'","versionName '2.0'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -1003,6 +1003,8 @@ jobs:
           python design/install-photo-paint-native.py project/app/src/main/java/la/smartroof/app/MainActivity.java
           python design/install-photo-paint-model-native.py project/app/src/main/java/la/smartroof/app/MainActivity.java
           node design/photo-paint.test.cjs project/app/src/main/assets/index.html
+          node design/quality-gate.test.cjs
+          node design/integrity-test.cjs
           node design/photo-roof-integrated.test.cjs project/app/src/main/assets/index.html
           node design/roof-shera-calc.test.js
           node design/boq-categories.test.cjs project/app/src/main/assets/index.html
@@ -1059,6 +1061,13 @@ jobs:
           run-id: 51933314500
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/sr129-apk
+      - name: Retrieve previous V2.0 Studio 133 for coexistence checks
+        uses: actions/download-artifact@v4
+        with:
+          name: SMART-ROOF-STUDIO-TEST-APK
+          run-id: 51953243850
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/sr133-apk
       - name: Verify previous APK digests and prepare old local assets
         run: |
           set -eu
@@ -1066,7 +1075,7 @@ jobs:
           import os,hashlib,zipfile
           from pathlib import Path
           tmp=Path(os.environ['RUNNER_TEMP'])
-          for build,digest in [(127,'c824b3f01cdd37b198a0d6b5081475efeecd65481f776536460e3385a34f75b3'),(129,'7e5f9179bef362d883f8d3a4eb50dfe23887aae84c4d93bce54005a8c8e9a52f')]:
+          for build,digest in [(127,'c824b3f01cdd37b198a0d6b5081475efeecd65481f776536460e3385a34f75b3'),(129,'7e5f9179bef362d883f8d3a4eb50dfe23887aae84c4d93bce54005a8c8e9a52f'),(133,'fee1e1f11ed67d18f80eb768840625b09cce8c9bef9239bf4f335b3768f9e730')]:
             files=list((tmp/f'sr{build}-apk').rglob('app-debug.apk'))
             if len(files)!=1:
               print(f'Previous #{build} unavailable; comparison not assessed')
@@ -1386,6 +1395,7 @@ jobs:
             for f,digest in {'encoder.onnx':'580f5fb648ea1062c0aabc26217aed56921985f03f0cbbd852bba81d760cc749','decoder.onnx':'93915fc7c993ab9d59ab8c9ccd3bce37f7509c81ab4150a74abd4d2abbd8570d','lama.onnx':'7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2'}.items():
               assert hashlib.sha256(z.read('assets/paint-model/'+f)).hexdigest()==digest
             assert 'assets/paint-model/ort-wasm-simd-threaded.wasm' in names
+            assert 'id="ppOriginalCanvas"' in html and 'screenImportedGeometry' in html and 'id="ppAutoSwitch"' in html
 
             assert 'id="boq-quantity-lock"' in html
             assert 'id="boq-fluid-layout"' in html
@@ -1404,9 +1414,9 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/sr-pilot-badging.txt
-          grep -F "package: name='la.smartroof.app.studio' versionCode='87' versionName='2.0'" /tmp/sr-pilot-badging.txt
-          grep -F "application-label:'SMART ROOF STUDIO TEST'" /tmp/sr-pilot-badging.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -F "la.smartroof.app.studio.paintshare"
+          grep -F "package: name='la.smartroof.app.painttest' versionCode='88' versionName='2.0'" /tmp/sr-pilot-badging.txt
+          grep -F "application-label:'SMART ROOF PAINT TEST'" /tmp/sr-pilot-badging.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -F "la.smartroof.app.painttest.paintshare"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
           echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
           cat /tmp/roof-permissions.txt >> "$GITHUB_STEP_SUMMARY"
@@ -1437,17 +1447,22 @@ jobs:
             adb install -r "$(cat "$RUNNER_TEMP/sr129-verified.txt")"
             adb shell am start -W -n la.smartroof.app.pilot/la.smartroof.app.MainActivity
             adb shell am force-stop la.smartroof.app.pilot
+            test -f "$RUNNER_TEMP/sr133-verified.txt"
+            adb install -r "$(cat "$RUNNER_TEMP/sr133-verified.txt")"
+            adb shell am start -W -n la.smartroof.app.studio/la.smartroof.app.MainActivity
+            adb shell am force-stop la.smartroof.app.studio
             adb install -r project/app/build/outputs/apk/debug/app-debug.apk
             adb shell pm list packages | grep -Fx "package:la.smartroof.app"
-            adb shell pm list packages | grep -Fx "package:la.smartroof.app.studio"
+            adb shell pm list packages | grep -Fx "package:la.smartroof.app.painttest"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.pilot"
-            echo "PASS ANDROID_STUDIO_SIDE_BY_SIDE original #127, GLB TEST #129 and separate Studio package coexist"
-            adb shell am start -W -n la.smartroof.app.studio/la.smartroof.app.MainActivity
+            adb shell pm list packages | grep -Fx "package:la.smartroof.app.studio"
+            echo "PASS ANDROID_PAINT_TEST_SIDE_BY_SIDE original #127, GLB TEST #129, Studio #133 and Paint TEST coexist"
+            adb shell am start -W -n la.smartroof.app.painttest/la.smartroof.app.MainActivity
             sleep 10
-            adb shell pidof la.smartroof.app.studio
+            adb shell pidof la.smartroof.app.painttest
             adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am force-stop la.smartroof.app.studio
-            adb shell am instrument -w -r la.smartroof.app.studio.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
+            adb shell am force-stop la.smartroof.app.painttest
+            adb shell am instrument -w -r la.smartroof.app.painttest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
             grep 'PASS ANDROID_3D_ALL_16' /tmp/native-print-result.txt
             grep 'PASS ANDROID_SEVEN_REFERENCE_HOUSES' /tmp/native-print-result.txt
             grep 'PASS ANDROID_ROOF_GUIDE' /tmp/native-print-result.txt
@@ -1478,7 +1493,7 @@ jobs:
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SMART-ROOF-STUDIO-TEST-APK
+          name: SMART-ROOF-PAINT-TEST-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 

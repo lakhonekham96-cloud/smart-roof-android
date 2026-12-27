@@ -168,6 +168,51 @@ function laoPaintTemplate(palette){
  return 'ກະລຸນາທາສີພາຍນອກຂອງເຮືອນຄືນໃໝ່ໃນຮູບນີ້ໃຫ້ຄືກັບຮູບຈິງ ໃນຂະນະທີ່ຮັກສາສະຖາປັດຕະຍະກຳເຮືອນເດີມ, ຫຼັງຄາ, ປ່ອງຢ້ຽມ, ປະຕູ, ມຸມກ້ອງຖ່າຍຮູບ, ແລະ ສະພາບແວດລ້ອມອ້ອມຂ້າງໃຫ້ຄົງທີ່. ໃຊ້ສີທາຕາມກົດລະບຽບການອອກແບບ 60-30-10 ໂດຍໃຊ້ເອກະສານອ້າງອີງ TOA Color World:\n- ສີຫຼັກ (60%): ທາສີຝາຜະໜັງພາຍນອກຫຼັກດ້ວຍ TOA (ລະຫັດ '+a+').\n- ສີຮອງ (30%): ທາສີຝາຜະໜັງຕົກແຕ່ງ, ເສົາ, ແລະ ພື້ນຖານ/ສ່ວນລຸ່ມດ້ວຍ TOA (ລະຫັດ '+b+').\n- ສີເສີມ (10%): ທາສີກອບປ່ອງຢ້ຽມ, ຂອບປະຕູ, ແລະ ຝາ/ຂອບດ້ວຍ TOA (ລະຫັດ '+c+').\nຮັບປະກັນແສງສະຫວ່າງທຳມະຊາດຈາກແສງແດດ, ເງົາທີ່ສົມຈິງ, ແລະ ໂຄງສ້າງປູນຊີມັງທີ່ທາສີລຽບນຽນ ເພື່ອໃຫ້ມັນເບິ່ງຄືກັບເຮືອນທີ່ສຳເລັດຮູບແທ້ໆ.';
 }
 function onlinePrompt(palette,remove=false){if(!Array.isArray(palette)||palette.length!==3||palette.some(x=>!x||!/^#[0-9a-f]{6}$/i.test(x.hex)))throw Error('Select three valid colors');const sw=x=>x.requestedCode?'TOA product white reference '+x.requestedCode+' (digital approximation '+x.hex+', manufacturer HEX not verified)':(x.code==='CUSTOM'?'Custom digital color':('TOA '+String(x.code).slice(0,30)+' '+String(x.name||'').slice(0,80)))+' '+x.hex;return laoPaintTemplate(palette)+'\n\nCreate an edited photorealistic image of this exact house from the uploaded photograph. Preserve camera angle, roof geometry and sheets, original architecture, window and door count/positions/shapes, glass, patterned stone, surroundings, natural daylight and shadows. Main paint: '+sw(palette[0])+' on main plaster walls (60% design role). Secondary: '+sw(palette[1])+' on decorative cladding, plain column sections and base (30% design role). Accent: '+sw(palette[2])+' on window and door trim and wooden fascia/bargeboard (10% design role); paint fascia but do not alter roof sheets. No overspill, halos, old-color patches or architectural changes. '+(remove?'Remove only temporary objects blocking the house, approximating hidden scenery without changing the house. ':'Keep all objects as originally photographed. ')+'Output one edited photo only, no text, border, labels, or invented measurements. Digital swatches are references, not exact physical matches.';}
+// Screening only: edge agreement detects clearly mismatched imported photos.
+// It cannot prove architecture, segmentation accuracy, paint codes, or safety.
+// Keep it bounded for phone use, and keep manual comparison for every import.
+function screenImportedGeometry(original,result,w,h,{action='paint'}={}){
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||original?.length!==w*h*4||result?.length!==w*h*4)
+  throw Error('Invalid image dimensions for comparison');
+ let difference=0;
+ for(let i=0;i<original.length;i++)difference+=original[i]!==result[i];
+ if(!difference)return {state:'unchanged',edgeAgreement:null};
+ const scale=Math.min(1,400/Math.max(w,h)),sw=Math.max(1,Math.round(w*scale)),sh=Math.max(1,Math.round(h*scale));
+ if(Math.min(sw,sh)<48)return {state:'review',edgeAgreement:null};
+ const toEdges=data=>{
+  const raw=new Float32Array(sw*sh),smooth=new Float32Array(raw.length);
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+   const x0=Math.floor(x*w/sw),x1=Math.max(x0+1,Math.floor((x+1)*w/sw)),y0=Math.floor(y*h/sh),y1=Math.max(y0+1,Math.floor((y+1)*h/sh));
+   let sum=0;
+   for(let yy=y0;yy<y1;yy++)for(let xx=x0;xx<x1;xx++){let i=(yy*w+xx)*4;sum+=.299*data[i]+.587*data[i+1]+.114*data[i+2];}
+   raw[y*sw+x]=sum/((x1-x0)*(y1-y0));
+  }
+  for(let y=1;y<sh-1;y++)for(let x=1;x<sw-1;x++){const i=y*sw+x;smooth[i]=(4*raw[i]+raw[i-sw]+raw[i+sw]+raw[i-1]+raw[i+1])/8;}
+  const strengths=new Float32Array(sw*sh),all=[];
+  for(let y=2;y<sh-2;y++)for(let x=2;x<sw-2;x++){const i=y*sw+x,v=Math.hypot((smooth[i+1]-smooth[i-1])/2,(smooth[i+sw]-smooth[i-sw])/2);strengths[i]=v;all.push(v);}
+  all.sort((a,b)=>a-b);const threshold=Math.max(4,all[Math.floor(all.length*.86)]||0);
+  const mask=new Uint8Array(raw.length);let count=0;
+  for(let y=2;y<sh-2;y++)for(let x=2;x<sw-2;x++){let i=y*sw+x;if(strengths[i]>=threshold){mask[i]=1;count++;}}
+  return {mask,count};
+ };
+ const a=toEdges(original),b=toEdges(result);
+ if(Math.min(a.count,b.count)<Math.max(40,sw*sh*.003))return {state:'review',edgeAgreement:null};
+ const match=(from,to)=>{let n=0;for(let y=2;y<sh-2;y++)for(let x=2;x<sw-2;x++){
+  if(!from.mask[y*sw+x])continue;
+  let found=false;
+  for(let dy=-2;dy<=2&&!found;dy++)for(let dx=-2;dx<=2;dx++){
+   if(dx*dx+dy*dy>4)continue;const xx=x+dx,yy=y+dy;
+   if(xx>=0&&xx<sw&&yy>=0&&yy<sh&&to.mask[yy*sw+xx]){found=true;break;}
+  }
+  if(found)n++;
+ }return n/from.count;};
+ const recall=match(a,b),precision=match(b,a),edgeAgreement=2*recall*precision/(recall+precision||1);
+ // A large amount of edge change may be legitimate for cleanup; don't use
+ // the paint mismatch threshold for removal. An accepted import is a concept
+ // requiring human review, never a verified 90% automatic output.
+ const state=action==='paint'&&edgeAgreement<.55?'mismatch':'review';
+ return {state,edgeAgreement,recall,precision};
+}
 function onlineAspectOK(w,h,iw,ih){return [w,h,iw,ih].every(x=>Number.isFinite(x)&&x>0)&&Math.abs((iw/ih)/(w/h)-1)<=.035;}
 function measuredPaint(areas,coverage,coats,waste,pack,primerCoverage,primerCoats,primerPack){
  if(!Array.isArray(areas)||areas.length!==3||areas.some(x=>!Number.isFinite(x)||x<0)||areas.every(x=>!x)||![coverage,coats,waste,pack,primerCoverage,primerCoats,primerPack].every(Number.isFinite)||coverage<=0||coats<1||coats>5||!Number.isInteger(coats)||waste<0||waste>50||pack<=0||primerCoverage<=0||primerCoats<0||primerCoats>5||!Number.isInteger(primerCoats)||primerPack<=0)throw Error('Enter measured areas, valid coverage and pack sizes');
@@ -182,5 +227,34 @@ function parsePrompt(text,colors){
  const palette=segments.map((line,i)=>{const upper=line.toUpperCase(),byCode=colors.find(x=>new RegExp('(?:^|[^A-Z0-9])'+x.code.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&')+'(?:$|[^A-Z0-9])','i').test(upper)),byName=colors.filter(x=>x.name.length>=4&&upper.includes(x.name.toUpperCase())).sort((a,b)=>b.name.length-a.name.length)[0];if(byCode&&byName&&byCode.code!==byName.code){warnings.push(byCode.code+' ≠ '+byName.name+'; ໃຊ້ '+byName.code+' ຕາມຊື່');return byName;}if(byCode||byName)return byCode||byName;const h=line.match(/#[0-9a-f]{6}\b/i);if(h)return {code:'CUSTOM',name:'Custom digital',hex:h[0].toUpperCase(),note:'Not manufacturer-verified'};if(/pure white|AG1000|ສີຂາວ/i.test(line)){warnings.push('AG1000 ຍັງບໍ່ຢືນຢັນ; ໃຊ້ສີຂາວດິຈິຕອນຕົວຢ່າງ');return defaultPalette[2];}throw Error('ບໍ່ພົບສີ '+(i===0?'60%':i===1?'30%':'10%'));});
  return {palette,warnings};
 }
-const api={defaultPalette,paintPixels,constrainLabels,maskIntersects,autoLabels,protectedApertures,fillConnected,scaleLabels,refineLabels,refineEdges,brush,cleanRect,onlinePrompt,onlineEditPrompt,onlineProviders,chooseOnlineProvider,resolvePaintCodes,userPaintCode,laoPaintTemplate,onlineAspectOK,measuredPaint,collectToa,parsePrompt};root.SmartRoofPhotoPaintCore=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+// Release QA uses positive and negative reviewer-labelled probes, never model confidence.
+function qualityGate(report) {
+ const issues=[], validated=Array.isArray(report?.cases)?report.cases:[];
+ const rows=[];
+ for(const r of validated){
+   const counts=[r.hits,r.total,r.false,r.negative];
+   const valid=counts.every(Number.isInteger)&&r.total>0&&r.hits>=0&&r.hits<=r.total&&r.negative>0&&r.false>=0&&r.false<=r.negative;
+   if(!valid){issues.push(r.photo+' / '+r.role+': missing independent probe evidence');continue;}
+   const recall=r.hits/r.total, specificity=1-r.false/r.negative;
+   const pass=recall>=.9&&specificity>=.9&&(!(r.protected||['glass','roof','stone'].includes(r.role))||r.false===0);
+   rows.push({photo:r.photo,role:r.role,recall,specificity,pass});
+   if(!pass)issues.push(r.photo+' / '+r.role+': below gate');
+ }
+ // A score on a few point samples does not establish pixel-level or held-out quality.
+ const photos=new Set(validated.map(r=>r.photo));
+ if(photos.size<5||report?.heldOut!==true)issues.push('Independent held-out photos required');
+ for(const role of ['wall','accent','trim','glass','roof','stone','obstacle']){
+   for(const photo of photos)if(!validated.some(r=>r.photo===photo&&r.role===role))issues.push(photo+' / '+role+': missing');
+ }
+ if(report?.pixelMasksVerified!==true)issues.push('Pixel-area masks not verified');
+ if(report?.architectureUnchanged!==true)issues.push('Architecture preservation not verified');
+ if(report?.deviceVerified!==true)issues.push('Physical Android test pending');
+ return {passed:rows.length>0&&issues.length===0,rows,issues};
+}
+function autoModeRoute({verifiedOffline=false,connected=false,manual=false}={}){
+ if(manual||verifiedOffline)return 'offline';
+ return connected?'online-review':'offline-review';
+}
+const api={screenImportedGeometry,qualityGate,autoModeRoute,defaultPalette,paintPixels,constrainLabels,maskIntersects,autoLabels,protectedApertures,fillConnected,scaleLabels,refineLabels,refineEdges,brush,cleanRect,onlinePrompt,onlineEditPrompt,onlineProviders,chooseOnlineProvider,resolvePaintCodes,userPaintCode,laoPaintTemplate,onlineAspectOK,measuredPaint,collectToa,parsePrompt};root.SmartRoofPhotoPaintCore=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
+
