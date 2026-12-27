@@ -4,7 +4,7 @@ const data=files.flatMap(f=>JSON.parse(fs.readFileSync(path.join(__dirname,f))))
 global.SMART_ROOF_CATALOG_DATA=data;
 const old=JSON.parse(fs.readFileSync(path.join(__dirname,'toa-smart-paint-snapshot.json')));global.SMART_ROOF_TOA_SNAPSHOT=old;
 const api=require('./offline-catalog.js');
-assert.equal(api.data.length,4116);
+assert.equal(api.data.length,4124);
 assert.equal(api.data.filter(x=>api.hex(x.hex)).length,3762);
 assert.equal(old.length,3627);
 const toa=api.data.filter(x=>x.brand==='TOA'&&x.colorCode);

@@ -81,3 +81,7 @@
 #ppStudio .pp-compare{grid-template-columns:minmax(0,1fr);justify-items:end}
 #ppStudio .pp-compare #ppUndo{width:auto;min-width:112px}
 @media(min-width:700px){#ppStudio .pp-photo-pair.pp-has-result{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+
+#ppStudio .pp-exterior-status{display:block;font-size:10px;color:#426079;margin-top:3px;line-height:1.35}#ppStudio .pp-exterior-status[data-status=manufacturer-restricted]{color:#a32d20;font-weight:700}
+
+#ppStudio .pp-style-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}#ppStudio .pp-style-preset{min-width:0;overflow-wrap:anywhere;padding:5px;text-align:left;font-size:11px;background:white;color:#17364b;border:1px solid #b8c9cc}#ppStudio .pp-style-preset strong,#ppStudio .pp-style-preset small{display:block}#ppStudio .pp-style-swatches{display:flex;min-height:30px;gap:2px;margin:4px 0}#ppStudio .pp-style-swatches span{flex:1;border:1px solid #d7e2ea;border-radius:3px}#ppStudio .pp-toa-spec{background:#f4f8f8;border-radius:8px;padding:8px;overflow-wrap:anywhere;font-size:12px}#ppStudio .pp-toa-spec p{margin:5px 0}#ppStudio #ppToaRefs select{display:block;width:100%;min-width:0;margin-bottom:7px}
