@@ -1,0 +1,63 @@
+--- a/assets/index.html
++++ b/assets/index.html
+@@ -1388,6 +1388,15 @@
+    B(mid(b),pl/2,Z(b),W(b),pl,D(b),plinth,name+'-plinth');
+    B(mid(b),pl+ht/2,Z(b),W(b),ht,D(b),iv,name+'-wall');
+  }
++ // Continuous wall plinth cap and stepped band, original neutral colours.
++ // These details are decorative only, and supported on the ground-level wall blocks.
++ const wallOutline=[[M.x0,M.z0],[M.x1,M.z0],[R.x1,R.z1],[R.x0,R.z1],[R.x0,M.z1],[C.x1,M.z1],[C.x1,C.z1],[C.x0,C.z1],[C.x0,M.z1],[L.x1,M.z1],[L.x1,L.z1],[L.x0,L.z1]];
++ const plBand=Math.min(.065,g.meta.gap*.19);
++ for(const [i,y,H,spread,material] of [[0,pl+.018,.065,1,edge],[1,pl+.064,.030,.65,shade]]){
++   const sh=new T.Shape(),hole=new T.Path();
++   trace(sh,inset(wallOutline,-plBand*spread));trace(hole,inset(wallOutline,plBand*.75).reverse());sh.holes.push(hole);
++   const o=mesh(new T.ExtrudeGeometry(sh,{depth:H,bevelEnabled:false}),material,'classic24-wall-plinth-trim-'+i);o.rotation.x=Math.PI/2;o.position.y=y+H/2;
++ }
+  function shape(x,y,z,w,r,stem,material,tag,depth=.035){
+    if(w<.03||r<.02||stem<.02)return;
+    // Segmental arch extruded along Z. The custom shape is actual geometry, not painted pixels.
+@@ -1537,6 +1546,20 @@
+  const cradle=mesh(new T.TorusGeometry(Math.min(.17,P*.055),.016,8,24),black,'classic24-chandelier-ring');
+  cradle.rotation.x=Math.PI/2;cradle.position.set(0,cy-.27,cz);
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5,r=Math.min(.17,P*.055),x=r*Math.cos(a),z=cz+r*Math.sin(a);B(x,cy-.20,z,.043,.11,.043,black,'chandelier-arm');B(x,cy-.13,z,.037,.064,.037,light,'chandelier-candle');}
++ // Low symmetrical front planters, textured stone and foliage; no path obstruction.
++ const planterStone=mat('#c9c0ac',{roughness:.94}),soil=mat('#514c3a'),leafDark=mat('#3f603d'),leafLight=mat('#678653');
++ for(const [b,tag] of [[L,'garden-left'],[R,'garden-right']]){
++   const w=W(b),wide=Math.min(w*.54,1.6),depth=Math.min(.49,w*.17),z=b.z1+depth*.80;
++   if(wide>.38&&depth>.12){
++     B(mid(b),.15,z,wide,.30,depth,planterStone,tag+'-base');
++     B(mid(b),.305,z,wide+.04,.045,depth+.04,edge,tag+'-rim');
++     B(mid(b),.33,z,wide*.88,.025,depth*.75,soil,tag+'-soil');
++     for(let j=0;j<3;j++){
++       const x=mid(b)+wide*(j-1)*.30,r=Math.min(.18,depth*.38);
++       for(let k=0;k<5;k++){const a=k*2*Math.PI/5,o=mesh(new T.IcosahedronGeometry(r,1),k%2?leafDark:leafLight,'classic24-'+tag+'-leaves');o.position.set(x+Math.cos(a)*r*.6,.40+r*.75+(k%2)*.04,z+Math.sin(a)*r*.5);}
++     }
++   }
++ }
+  const sw=Math.min(P*.58,2.28),sd=Math.min(1.02,Math.max(.24,g.meta.centerProjection*.49));
+  for(let i=0;i<4;i++){const H=pl*(4-i)/4,z=platformEnd+sd*(i+.5)/4;B(0,H/2,z,sw+i*.04,H,sd/4+.012,concrete,'center-step');B(0,H+.012,platformEnd+sd*(i+1)/4,sw+i*.04,.024,.034,edge,'step-nosing');for(const q of [-1,1])B(q*sw*.30,H+.013,z,.065,.025,sd/4+.009,black,'step-black-inlay');}
+  for(const q of [-1,1]){
+@@ -3262,7 +3285,8 @@
+  const mat=(c,extra={})=>new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.78,side:T.DoubleSide,wireframe:wire,fog:false,...extra});
+  const shera=!wire&&roofCladdingChoice!=='original',grain=roofCladdingChoice==='matched'?[[112,110,105],[149,99,62],[178,137,99],[138,88,51],[180,118,62],[79,67,56],[209,178,136],[80,52,33]][m.photoId-5]:null;
+  const wall=mat(wallObj.hex),wood=mat(shera?'#ffffff':woodObj.base,shera?roofCladdingMaps(grain):{}),white=mat('#f2eee5'),dark=mat('#252a2c'),gray=mat('#83878b'),concrete=mat('#a8a5a1'),stone=mat('#5a5b5c',wire?{}:{map:videoHipFacadeTexture('stone'),roughness:.93}),trim=mat(look?.trim||(state.trimStyle==='dark'?'#374151':state.trimStyle==='gold'?'#bca272':'#f4eee4')),frame=mat(look?'#171d21':state.frameColor),glass=mat(m.photoId===10&&look?'#8eacaa':m.photoId===11&&look?'#697174':look?'#c2baa3':state.glassColor,{roughness:.2,metalness:.18,map:wire||m.photoId===10||m.photoId===11?null:videoHipFacadeTexture('glass'),emissive:new T.Color('#c2a66f').convertSRGBToLinear(),emissiveIntensity:.05});
+- const tex=wire?{}:createRoofTileTextures(colorObj),roof=mat(wire?colorObj.hex:look&&m.photoId!==11?'#767d86':'#ffffff',{map:tex.map||null,bumpMap:tex.bumpMap||null,bumpScale:.026,roughness:.75});
++ const tex=wire?{}:createRoofTileTextures(colorObj),roof=mat(wire?colorObj.hex:look&&m.photoId!==11?'#767d86':'#ffffff',{map:tex.map||null,bumpMap:tex.bumpMap||null,bumpScale:m.photoId===12?.030:.026,roughness:m.photoId===12?.69:.75});
++ if(m.photoId===12){for(const map of [tex.map,tex.bumpMap])if(map){map.anisotropy=Math.min(8,renderer?.capabilities?.getMaxAnisotropy()||4);map.needsUpdate=true;}}
+  function mesh(geo,material,name){const o=new T.Mesh(geo,material);o.name=name;o.castShadow=true;o.receiveShadow=true;houseGroup.add(o);return o;}
+  function box(x,y,z,w,h,d,material,name){if(![x,y,z,w,h,d].every(Number.isFinite)||Math.min(w,h,d)<=1e-5)return null;const o=mesh(new T.BoxGeometry(w,h,d),material,name);o.position.set(x,y,z);return o;}
+  function beam(a,b,material,name,width=.1){const u=new T.Vector3(...a),v=new T.Vector3(...b),delta=v.clone().sub(u);if(delta.length()<1e-6)return null;const o=mesh(new T.BoxGeometry(width,delta.length(),width),material,name);o.position.copy(u.add(v).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());return o;}
+@@ -3276,7 +3300,12 @@
+  if(m.photoId===12)for(const [i,f] of (g.steps||[]).entries())poly(f,wall,'ref-raised-step-wall-'+i);
+  const cap=mat(look&&m.photoId===11?'#f5f3ed':look?'#555e69':'#767a7e');
+  const classicValley=m.photoId===12?mat(look?'#4d5660':shadeHexColor(colorObj.hex,-12)):null;
+- for(const e of g.lines)beam(e.a,e.b,e.type==='valley'?(classicValley||(m.photoId===11?cap:dark)):e.type==='eave'||e.type==='verge'?(m.photoId===10?cap:trim):cap,'ref-'+e.type,m.photoId===11?(e.type==='ridge'?.145:e.type==='valley'?.065:.125):m.photoId===10?(e.type==='ridge'||e.type==='hip'?.17:.085):m.photoId===12&&e.type==='valley'?.065:e.type==='eave'||e.type==='verge'?.105:.085);
++ for(const e of g.lines){
++   if(m.photoId===12&&!wire&&(e.type==='ridge'||e.type==='hip')){
++     const a=new T.Vector3(...e.a),b=new T.Vector3(...e.b),d=b.clone().sub(a);
++     const radius=.065,o=mesh(new T.CylinderGeometry(radius,radius,d.length(),12,1,false),cap,'ref-'+e.type+'-round');o.position.copy(a.add(b).multiplyScalar(.5));o.position.y+=.018;o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
++   }else beam(e.a,e.b,e.type==='valley'?(classicValley||(m.photoId===11?cap:dark)):e.type==='eave'||e.type==='verge'?(m.photoId===10?cap:trim):cap,'ref-'+e.type,m.photoId===11?(e.type==='ridge'?.145:e.type==='valley'?.065:.125):m.photoId===10?(e.type==='ridge'||e.type==='hip'?.17:.085):m.photoId===12&&e.type==='valley'?.065:e.type==='eave'||e.type==='verge'?.105:.085);
++ }
+  if(!wire)addVisualRoofCapJunctions(g.lines,mesh,cap,m.photoId===11?.145:m.photoId===10?.17:.085);
+  const k={mat,mesh,box,beam,poly,pane,sidePane,wall,wood,white,dark,stone,gray,concrete,trim,frame,glass};
+  [roofRef17Facade,roofRef18Facade,roofRef19Facade,roofRef20Facade,roofRef21Facade,roofRef22Facade,roofRef23Facade,roofRef24Facade][m.photoId-5](m,k);

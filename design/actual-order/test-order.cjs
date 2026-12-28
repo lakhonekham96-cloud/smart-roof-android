@@ -1,0 +1,41 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),http=require('http');
+const assets=path.resolve(process.argv[2]||'assets');
+const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://127.0.0.1').pathname;if(p==='/api/status'){res.setHeader('Content-Type','application/json');return res.end('{"configured":false,"providers":[]}')};const f=path.join(assets,({'/':'index.html','/offline-three.js':'offline-three.js','/offline-ui.css':'offline-ui.css'})[p]||'__missing__');if(!fs.existsSync(f)){res.statusCode=404;return res.end()}res.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':'text/html;charset=utf-8');fs.createReadStream(f).pipe(res)});
+(async()=>{let b;try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;b=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});const page=await b.newPage({viewport:{width:390,height:844}}),errors=[],external=[];
+page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());await page.route('**/*',r=>{if(r.request().url().startsWith(origin+'/'))return r.continue();external.push(r.request().url());return r.abort()});
+await page.goto(origin+'/');await page.waitForFunction(()=>document.getElementById('srActualOrder'));
+assert(await page.evaluate(()=>{selectRoofShape('gable');return document.getElementById('srActualOrder').hidden}));
+const results=await page.evaluate(()=>{
+ const $=id=>document.getElementById(id),set=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new Event('input',{bubbles:true}))},check=(v,m)=>{if(!v)throw Error(m)};
+ selectRoofShape('photo_ref24');Object.assign(state,{width:12,length:14,pitch:25,eave:.7,wastagePct:5,tileSystem:'cpac',cpacSpacing:33});updateAllUI();switchMobileTab('boq');$('srActualOrder').open=true;
+ const before=JSON.stringify(getBOQItems(calculateRoofMetrics()));
+ check(!$('srActualOrder').hidden&&$('srOrdArea_main').value===''&&$('srOrdMain').value==='','measured empty');
+ $('srOrdMake').click();check($('srOrdPrint').hidden,'blocks blank');
+ check($('salesMake').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))===false,'legacy provisional guard');
+ for(const [id,v] of Object.entries({srOrdProject:'QA-FICTITIOUS',srOrdCustomer:'QA-customer <script>x</script>',srOrdSupplier:'QA dealer',srOrdDate:'2026-12-28',srOrdSource:'Fictional test measurements',srOrdSKU:'QA CPAC model',srOrdColor:'gray',srOrdCurrency:'LAK',srOrdArea_main:'100',srOrdArea_left:'25',srOrdArea_center:'25',srOrdArea_right:'25',srOrdCoverW:'30',srOrdCoverL:'33',srOrdWaste:'5',srOrdMainPrice:'11000',srOrdDelivery:'250000',srOrdTax:'QA tax terms'}))set(id,v);
+ $('srOrdUseEst').click();check($('srOrdMain').value==='1857','actual measured estimate');
+ for(const k of ['ridge','hip','valley','flashing','fix','foil'])set('srOrdQty_'+k,'0');
+ set('srOrdQty_ridge','20');set('srOrdPrice_ridge','12000');set('srOrdQty_valley','2.5');set('srOrdPrice_valley','10000');
+ $('srOrdConfirm').click();$('srOrdMake').click();check(!$('srOrdPrint').hidden,'print enabled');
+ const html=window.srActualOrderDocumentHtml;check(html.includes('1857')&&html.includes('20,942,000')&&html.includes('&lt;script&gt;x&lt;/script&gt;')&&!html.includes('<script>x</script>')&&$('srOrdPrint').href.includes('kind=order'),'total/escaping/native URL');
+ // A new measured input invalidates approval and document, never silently reuses.
+ set('srOrdMain','1900');$('srOrdConfirm').click();check(!$('srOrdConfirm').checked&&$('srOrdPrint').hidden,'requires difference reason');
+ set('srOrdReason','QA actual dealer layout verified');$('srOrdConfirm').click();$('srOrdMake').click();check(!$('srOrdPrint').hidden,'explicit dealer confirmed quantity');
+ set('srOrdQty_hip','');$('srOrdConfirm').click();check(!$('srOrdConfirm').checked,'blank accessory rejected');set('srOrdQty_hip','0');
+ $('srOrdAdd').click();const x=document.querySelector('.sr-order-extra').dataset.key;for(const [k,v] of [['Name','QA tape'],['Unit','roll'],['Qty','2'],['Price','5000']])set('srOrdX'+k+'_'+x,v);
+ $('srOrdSave').click();check(!!localStorage.getItem('sr.actual.order.draft.v1'),'offline save');
+ $('srOrdClear').click();$('srOrdRestore').click();check($('srOrdSKU').value==='QA CPAC model'&&document.querySelectorAll('.sr-order-extra').length===1&&!$('srOrdConfirm').checked,'restore requires fresh check');
+ $('srOrdConfirm').click();$('srOrdMake').click();check(!$('srOrdPrint').hidden,'restored reviewed');
+ state.width=13;updateAllUI();check($('srOrdPrint').hidden&&!$('srOrdConfirm').checked,'dimension stale guard');
+ state.width=12;updateAllUI();
+ check(before===JSON.stringify(getBOQItems(calculateRoofMetrics())),'unchanged model BOQ');
+ $('srOrdConfirm').click();$('srOrdMake').click();check(!$('srOrdPrint').hidden,'final preview');
+ return {html:window.srActualOrderDocumentHtml,qty:$('srOrdMain').value,estimate:$('srOrdEstimate').textContent};
+});
+assert(await page.frameLocator('#srOrdPreview').locator('body').innerText().then(t=>t.includes('QA-FICTITIOUS')));
+const pdfPage=await b.newPage();await pdfPage.setContent(results.html);const pdf=await pdfPage.pdf({format:'A4',landscape:true});assert(pdf.subarray(0,5).toString()==='%PDF-'&&pdf.length>1000);assert(results.html.includes('@font-face')&&results.html.includes('data:font/ttf;base64'));if(process.env.ORDER_CAPTURE)fs.writeFileSync('fictional-order-test.pdf',pdf);
+if(process.env.ORDER_CAPTURE)await page.locator('#srActualOrder').screenshot({path:'order-fixture.png'});
+for(const width of [320,360,390,412,700]){await page.setViewportSize({width,height:844});assert(await page.locator('#srActualOrder').evaluate(e=>e.scrollWidth<=e.clientWidth+2),width+' overflow')}
+assert.equal(errors.length,0,errors.join('\n'));assert.equal(external.length,0,external.join('\n'));
+console.log('PASS ACTUAL_ORDER separate measured rows, missing data blocked, calculated 1857 fictional, explicitly confirmed total, escaping, save/restore and invalidation, A4 PDF and 5 mobile widths; original BOQ unchanged.');console.log('PDF bytes',pdf.length);
+}finally{if(b)await b.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

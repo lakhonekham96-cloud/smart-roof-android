@@ -16,7 +16,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** Native print-job smoke, without adding any QA interface to the shipped APK. */
 public final class PdfSmokeRunner extends Instrumentation {
-  @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
+  private boolean orderOnly;
+  @Override public void onCreate(Bundle args) { orderOnly=args!=null&&"true".equals(args.getString("orderOnly"));super.onCreate(args); start(); }
   private Object field(Object o,String n) throws Exception {
     Field f=o.getClass().getDeclaredField(n); f.setAccessible(true); return f.get(o);
   }
@@ -50,7 +51,21 @@ public final class PdfSmokeRunner extends Instrumentation {
         if("true".equals(eval(web,"Boolean(document.getElementById('salesMake')&&document.getElementById('ab-calc')&&typeof proSnapshot==='function')"))){ready=true;break;}
         SystemClock.sleep(1000);
       }
-      if(!ready)throw new AssertionError("Offline UI not ready"); 
+      if(!ready)throw new AssertionError("Offline UI not ready");
+      if(orderOnly){
+        if(!"true".equals(eval(web,"(()=>{const $=id=>document.getElementById(id),set=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new Event('input',{bubbles:true}))};selectRoofShape('photo_ref24');switchMobileTab('boq');$('srActualOrder').open=true;const before=JSON.stringify(getBOQItems(calculateRoofMetrics()));$('srOrdMake').click();if(!$('srOrdPrint').hidden)return false;for(const [id,v] of Object.entries({srOrdProject:'QA-FICTITIOUS',srOrdCustomer:'QA customer',srOrdSupplier:'QA dealer',srOrdDate:'2026-12-28',srOrdSource:'QA fictional dimensions',srOrdSKU:'QA CPAC',srOrdColor:'gray',srOrdCurrency:'LAK',srOrdArea_main:'100',srOrdArea_left:'25',srOrdArea_center:'25',srOrdArea_right:'25',srOrdCoverW:'30',srOrdCoverL:'33',srOrdWaste:'5',srOrdMainPrice:'11000',srOrdDelivery:'250000',srOrdTax:'QA only'}))set(id,v);$('srOrdUseEst').click();if($('srOrdMain').value!=='1857')return false;for(const k of ['ridge','hip','valley','flashing','fix','foil'])set('srOrdQty_'+k,'0');set('srOrdQty_ridge','20');set('srOrdPrice_ridge','12000');set('srOrdQty_valley','2.5');set('srOrdPrice_valley','10000');$('srOrdConfirm').click();$('srOrdMake').click();if($('srOrdPrint').hidden||!window.srActualOrderDocumentHtml.includes('20,942,000')||!window.srActualOrderDocumentHtml.includes('data:font/ttf;base64'))return false;set('srOrdMain','1900');$('srOrdConfirm').click();if($('srOrdConfirm').checked||!$('srOrdPrint').hidden)return false;set('srOrdMain','1857');$('srOrdConfirm').click();$('srOrdMake').click();return !$('srOrdPrint').hidden&&$('srOrdPrint').href.includes('kind=order')&&JSON.stringify(getBOQItems(calculateRoofMetrics()))===before;})()")))throw new AssertionError("Actual order data, independent estimate, review guard or print preview");
+        Bundle o=new Bundle();o.putString("stream","\nPASS ANDROID_ACTUAL_ORDER measured fields, fictional confirmed quantities, missing/changed order blocked, A4 preview, unchanged model BOQ\n");sendStatus(0,o);
+        Method m=a.getClass().getDeclaredMethod("salesPrint",Uri.class);m.setAccessible(true);
+        AtomicReference<Throwable> error=new AtomicReference<>();
+        runOnMainSync(()->{try{m.invoke(a,Uri.parse("https://smartroof.local/sales-print?kind=order&wide=1"));}catch(Throwable e){error.set(e);}});
+        if(error.get()!=null)throw new AssertionError(error.get());
+        PrintJob job=null;
+        for(int n=0;n<30;n++){job=(PrintJob)field(a,"salesJob");if(job!=null)break;SystemClock.sleep(1000);}
+        if(job==null||!"SMART ROOF order".equals(job.getInfo().getLabel())||job.isFailed()||job.isCancelled())throw new AssertionError("Native order print job did not load");
+        report.putString("stream","\nPASS NATIVE_ORDER_PRINT_JOB_CREATED: Android emulator order A4 PrintManager; physical PDF save not verified.\n");
+        finish(Activity.RESULT_OK,report);return;
+      }
+ 
       String liveSize=eval(web,"(()=>{const saved=proSnapshot(),p=document.getElementById('srLiveSize'),view=document.getElementById('srSizeCanvas');try{switchMobileTab('studio');selectRoofShape('gable');p.open=true;const ids=['inputWidth','inputLength','inputEave','inputPitchNum','inputWastageNum'];if(!ids.every(id=>document.querySelectorAll('#'+id).length===1&&p.contains(document.getElementById(id))))return false;const a=p.getBoundingClientRect(),b=view.getBoundingClientRect();if(a.top<b.bottom-1||b.width<280)return false;const w=document.getElementById('inputWidth');w.value='10.5';w.dispatchEvent(new Event('input',{bubbles:true}));const l=document.getElementById('inputLength');l.value='12';l.dispatchEvent(new Event('input',{bubbles:true}));const pitch=document.getElementById('inputPitchNum');pitch.value='30';pitch.dispatchEvent(new Event('input',{bubbles:true}));const m=calculateRoofMetrics(),old=JSON.stringify(getBOQItems(m));if(Math.abs(m.slopedArea-126/Math.cos(Math.PI/6))>1e-5)return false;[...p.querySelectorAll('button[data-step-target=inputWidth]')].find(e=>e.dataset.stepDelta==='0.5').click();if(state.width!==11||calculateRoofMetrics().slopedArea<=m.slopedArea||JSON.stringify(getBOQItems(calculateRoofMetrics()))===old)return false;p.open=false;const left=document.getElementById('srLeftDrawer');document.getElementById('srLeftMenu').click();if(!left.open)return false;document.getElementById('srLeftClose').click();return !left.open&&view.clientWidth===document.getElementById('srSizeStage').clientWidth;}finally{p.open=false;proRestore(saved);}})()");
       if(!"true".equals(liveSize))throw new AssertionError("Bottom studio sizing controls, left drawer and real BOQ update");
       Bundle sizeResult=new Bundle();sizeResult.putString("stream","\nPASS ANDROID_LIVE_SIZE_BOTTOM_DRAWER canonical bottom controls, input and BOQ update; left drawer opens/closes\n");sendStatus(0,sizeResult);
