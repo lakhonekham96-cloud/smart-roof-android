@@ -1,8 +1,8 @@
-name: SMART ROOF CORE TEST APK
+name: SMART ROOF LEFT SIZE TEST APK
 on:
   workflow_dispatch:
   push:
-    branches: [feature/v20-core-no-photo-ai-test]
+    branches: [feature/v20-left-size-test]
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - .github/workflows/build-apk.yml
@@ -104,7 +104,7 @@ on:
       - 'design/quote-pdf.test.cjs'
       - 'design/quote-font/**'
   pull_request:
-    branches: [feature/v20-core-no-photo-ai-test]
+    branches: [feature/v20-left-size-test]
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - .github/workflows/build-apk.yml
@@ -274,7 +274,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 90').replace("versionName '6.6'","versionName '2.0'")
+          s=p.read_text().replace('versionCode 66','versionCode 91').replace("versionName '6.6'","versionName '2.0'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -1045,6 +1045,9 @@ jobs:
           python "$D/install-blender-catalog.py" "$H"
           node --check "$D/studio-browser.cjs"
           python "$D/install-pilot-identity.py" project/app
+          cp "$H" "$RUNNER_TEMP/sr-size-before.html"
+          python "$D/install-live-size.py" "$H"
+          node --check "$D/live-size-browser.cjs"
       - name: Retrieve previous V2.0 127 for compatibility checks
         uses: actions/download-artifact@v4
         continue-on-error: true
@@ -1074,6 +1077,13 @@ jobs:
           run-id: 52067985187
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/sr134-apk
+      - name: Retrieve previous CORE TEST 137 for coexistence checks
+        uses: actions/download-artifact@v4
+        with:
+          name: SMART-ROOF-CORE-TEST-APK
+          run-id: 52236238991
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/sr137-apk
       - name: Verify previous APK digests and prepare old local assets
         run: |
           set -eu
@@ -1081,7 +1091,7 @@ jobs:
           import os,hashlib,zipfile
           from pathlib import Path
           tmp=Path(os.environ['RUNNER_TEMP'])
-          for build,digest in [(127,'c824b3f01cdd37b198a0d6b5081475efeecd65481f776536460e3385a34f75b3'),(129,'7e5f9179bef362d883f8d3a4eb50dfe23887aae84c4d93bce54005a8c8e9a52f'),(133,'fee1e1f11ed67d18f80eb768840625b09cce8c9bef9239bf4f335b3768f9e730'),(134,'8536ea39e0e48b58b8427b7b6ff04d3df5f48865666502843b280b72ec5b5ff3')]:
+          for build,digest in [(127,'c824b3f01cdd37b198a0d6b5081475efeecd65481f776536460e3385a34f75b3'),(129,'7e5f9179bef362d883f8d3a4eb50dfe23887aae84c4d93bce54005a8c8e9a52f'),(133,'fee1e1f11ed67d18f80eb768840625b09cce8c9bef9239bf4f335b3768f9e730'),(134,'8536ea39e0e48b58b8427b7b6ff04d3df5f48865666502843b280b72ec5b5ff3'),(137,'db54c5c4211b25aaad46525576fb2cf478330eea98a7306f0e64ffbee6aa1e72')]:
             files=list((tmp/f'sr{build}-apk').rglob('app-debug.apk'))
             if len(files)!=1:
               print(f'Previous #{build} unavailable; comparison not assessed')
@@ -1105,6 +1115,7 @@ jobs:
           command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
           npm install --prefix "$QA" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.51.1
           node "$QA/node_modules/playwright/cli.js" install --with-deps chromium
+          NODE_PATH="$QA/node_modules" node design/next-v20/live-size-browser.cjs project/app/src/main/assets "$RUNNER_TEMP/sr-size-before.html"
           cat > "$QA/test.cjs" <<'JS'
           const {chromium}=require('playwright');
           const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
@@ -1414,8 +1425,8 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/sr-pilot-badging.txt
-          grep -F "package: name='la.smartroof.app.coretest' versionCode='90' versionName='2.0'" /tmp/sr-pilot-badging.txt
-          grep -F "application-label:'SMART ROOF CORE TEST'" /tmp/sr-pilot-badging.txt
+          grep -F "package: name='la.smartroof.app.sizetest' versionCode='91' versionName='2.0'" /tmp/sr-pilot-badging.txt
+          grep -F "application-label:'SMART ROOF SIZE TEST'" /tmp/sr-pilot-badging.txt
           ! "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -F ".paintshare"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
           echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
@@ -1455,19 +1466,23 @@ jobs:
             adb install -r "$(cat "$RUNNER_TEMP/sr134-verified.txt")"
             adb shell am start -W -n la.smartroof.app.painttest/la.smartroof.app.MainActivity
             adb shell am force-stop la.smartroof.app.painttest
+            test -f "$RUNNER_TEMP/sr137-verified.txt"
+            adb install -r "$(cat "$RUNNER_TEMP/sr137-verified.txt")"
             adb install -r project/app/build/outputs/apk/debug/app-debug.apk
             adb shell pm list packages | grep -Fx "package:la.smartroof.app"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.coretest"
+            adb shell pm list packages | grep -Fx "package:la.smartroof.app.sizetest"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.pilot"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.studio"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.painttest"
-            echo "PASS ANDROID_COLOR_TEST_SIDE_BY_SIDE original #127, GLB TEST #129, Studio #133, Paint #134 and TOA TEST coexist"
-            adb shell am start -W -n la.smartroof.app.coretest/la.smartroof.app.MainActivity
+            echo "PASS ANDROID_COLOR_TEST_SIDE_BY_SIDE original #127, GLB TEST #129, Studio #133, Paint #134, Core #137 and Size TEST coexist"
+            adb shell am start -W -n la.smartroof.app.sizetest/la.smartroof.app.MainActivity
             sleep 10
-            adb shell pidof la.smartroof.app.coretest
+            adb shell pidof la.smartroof.app.sizetest
             adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am force-stop la.smartroof.app.coretest
-            adb shell am instrument -w -r la.smartroof.app.coretest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
+            adb shell am force-stop la.smartroof.app.sizetest
+            adb shell am instrument -w -r la.smartroof.app.sizetest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
+            grep 'PASS ANDROID_LIVE_SIZE_LEFT' /tmp/native-print-result.txt
             grep 'PASS ANDROID_3D_ALL_16' /tmp/native-print-result.txt
             grep 'PASS ANDROID_SEVEN_REFERENCE_HOUSES' /tmp/native-print-result.txt
             grep 'PASS ANDROID_ROOF_GUIDE' /tmp/native-print-result.txt
@@ -1494,7 +1509,7 @@ jobs:
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SMART-ROOF-CORE-TEST-APK
+          name: SMART-ROOF-SIZE-TEST-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
