@@ -1550,8 +1550,29 @@ jobs:
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Fresh Android emulator measured-order PDF smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          avd-name: sr-order-qa
+          force-avd-creation: true
+          disable-linux-hw-accel: false
+          disable-animations: false
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          arch: x86_64
+          target: google_apis
+          script: |
+            adb shell settings put global animator_duration_scale 1.0
+            adb shell settings put global window_animation_scale 1.0
+            adb shell settings put global transition_animation_scale 1.0
+            adb install -r project/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -W -n la.smartroof.app.orderclassictest/la.smartroof.app.MainActivity
+            sleep 10
+            adb shell pidof la.smartroof.app.orderclassictest
+            adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am force-stop la.smartroof.app.orderclassictest
-            adb shell am instrument -w -r -e orderOnly true la.smartroof.app.orderclassictest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/order-print-result.txt
+            bash -o pipefail -c 'timeout 600 adb shell am instrument -w -r -e orderOnly true la.smartroof.app.orderclassictest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/order-print-result.txt' || { adb logcat -d -t 500; exit 1; }
             grep 'PASS ANDROID_ACTUAL_ORDER' /tmp/order-print-result.txt
             grep 'PASS NATIVE_ORDER_PRINT_JOB_CREATED' /tmp/order-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/order-print-result.txt
