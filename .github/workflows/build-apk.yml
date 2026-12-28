@@ -274,7 +274,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 93').replace("versionName '6.6'","versionName '2.0'")
+          s=p.read_text().replace('versionCode 66','versionCode 94').replace("versionName '6.6'","versionName '2.0'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -1092,6 +1092,13 @@ jobs:
           run-id: 52236238991
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/sr137-apk
+      - name: Retrieve previous MENU TEST 140 for coexistence checks
+        uses: actions/download-artifact@v4
+        with:
+          name: SMART-ROOF-MENU-TEST-APK
+          run-id: 52251532015
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/sr140-apk
       - name: Verify previous APK digests and prepare old local assets
         run: |
           set -eu
@@ -1099,7 +1106,7 @@ jobs:
           import os,hashlib,zipfile
           from pathlib import Path
           tmp=Path(os.environ['RUNNER_TEMP'])
-          for build,digest in [(127,'c824b3f01cdd37b198a0d6b5081475efeecd65481f776536460e3385a34f75b3'),(129,'7e5f9179bef362d883f8d3a4eb50dfe23887aae84c4d93bce54005a8c8e9a52f'),(133,'fee1e1f11ed67d18f80eb768840625b09cce8c9bef9239bf4f335b3768f9e730'),(134,'8536ea39e0e48b58b8427b7b6ff04d3df5f48865666502843b280b72ec5b5ff3'),(137,'db54c5c4211b25aaad46525576fb2cf478330eea98a7306f0e64ffbee6aa1e72')]:
+          for build,digest in [(127,'c824b3f01cdd37b198a0d6b5081475efeecd65481f776536460e3385a34f75b3'),(129,'7e5f9179bef362d883f8d3a4eb50dfe23887aae84c4d93bce54005a8c8e9a52f'),(133,'fee1e1f11ed67d18f80eb768840625b09cce8c9bef9239bf4f335b3768f9e730'),(134,'8536ea39e0e48b58b8427b7b6ff04d3df5f48865666502843b280b72ec5b5ff3'),(137,'db54c5c4211b25aaad46525576fb2cf478330eea98a7306f0e64ffbee6aa1e72'),(140,'5c85d4ea1e4a19d6921096308e97cfaf24e095e410f7ea77f1c7709ac3099c0d')]:
             files=list((tmp/f'sr{build}-apk').rglob('app-debug.apk'))
             if len(files)!=1:
               print(f'Previous #{build} unavailable; comparison not assessed')
@@ -1115,7 +1122,7 @@ jobs:
                   (dest/name).write_bytes(z.read('assets/'+name))
           PY
       - name: Offline browser functional regression
-        timeout-minutes: 16
+        timeout-minutes: 22
         run: |
           set -eu
           QA="$RUNNER_TEMP/roof-browser"
@@ -1127,6 +1134,11 @@ jobs:
           NODE_PATH="$QA/node_modules" node design/next-v20/drawer-browser.cjs project/app/src/main/assets
           NODE_PATH="$QA/node_modules" node design/test-three-front.cjs project/app/src/main/assets "$RUNNER_TEMP/sr-size-before.html"
           NODE_PATH="$QA/node_modules" node design/test-video-detail.cjs project/app/src/main/assets "$RUNNER_TEMP/sr-video-detail-before.html"
+          cp project/app/src/main/assets/index.html "$RUNNER_TEMP/sr-raised-before.html"
+          patch --batch --fuzz=0 -d project/app/src/main -p1 < design/raised-classic/model24.patch
+          node design/raised-classic/raised-fixtures.cjs
+          NODE_PATH="$QA/node_modules" node design/raised-classic/test-raised.cjs project/app/src/main/assets "$RUNNER_TEMP/sr-raised-before.html"
+
           cat > "$QA/test.cjs" <<'JS'
           const {chromium}=require('playwright');
           const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
@@ -1436,8 +1448,8 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/sr-pilot-badging.txt
-          grep -F "package: name='la.smartroof.app.menutest' versionCode='93' versionName='2.0'" /tmp/sr-pilot-badging.txt
-          grep -F "application-label:'SMART ROOF MENU TEST'" /tmp/sr-pilot-badging.txt
+          grep -F "package: name='la.smartroof.app.classictest' versionCode='94' versionName='2.0'" /tmp/sr-pilot-badging.txt
+          grep -F "application-label:'SMART ROOF CLASSIC TEST'" /tmp/sr-pilot-badging.txt
           ! "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -F ".paintshare"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
           echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
@@ -1479,20 +1491,23 @@ jobs:
             adb shell am force-stop la.smartroof.app.painttest
             test -f "$RUNNER_TEMP/sr137-verified.txt"
             adb install -r "$(cat "$RUNNER_TEMP/sr137-verified.txt")"
+            test -f "$RUNNER_TEMP/sr140-verified.txt"
+            adb install -r "$(cat "$RUNNER_TEMP/sr140-verified.txt")"
             adb install -r project/app/build/outputs/apk/debug/app-debug.apk
             adb shell pm list packages | grep -Fx "package:la.smartroof.app"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.coretest"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.menutest"
+            adb shell pm list packages | grep -Fx "package:la.smartroof.app.classictest"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.pilot"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.studio"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.painttest"
-            echo "PASS ANDROID_COLOR_TEST_SIDE_BY_SIDE original #127, GLB TEST #129, Studio #133, Paint #134, Core #137 and Menu TEST coexist"
-            adb shell am start -W -n la.smartroof.app.menutest/la.smartroof.app.MainActivity
+            echo "PASS ANDROID_COLOR_TEST_SIDE_BY_SIDE original #127, GLB TEST #129, Studio #133, Paint #134, Core #137, Menu #140 and Classic TEST coexist"
+            adb shell am start -W -n la.smartroof.app.classictest/la.smartroof.app.MainActivity
             sleep 10
-            adb shell pidof la.smartroof.app.menutest
+            adb shell pidof la.smartroof.app.classictest
             adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am force-stop la.smartroof.app.menutest
-            adb shell am instrument -w -r la.smartroof.app.menutest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
+            adb shell am force-stop la.smartroof.app.classictest
+            adb shell am instrument -w -r la.smartroof.app.classictest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
             grep 'PASS ANDROID_LIVE_SIZE_BOTTOM_DRAWER' /tmp/native-print-result.txt
             grep 'PASS ANDROID_PROVISIONAL_MODEL_24' /tmp/native-print-result.txt
             grep 'PASS ANDROID_3D_ALL_16' /tmp/native-print-result.txt
@@ -1521,7 +1536,7 @@ jobs:
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SMART-ROOF-MENU-TEST-APK
+          name: SMART-ROOF-CLASSIC-TEST-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 

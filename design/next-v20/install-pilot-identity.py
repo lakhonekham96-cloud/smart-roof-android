@@ -3,11 +3,11 @@ from pathlib import Path
 import sys
 r=Path(sys.argv[1]);gradle=r/'build.gradle';s=gradle.read_text()
 assert s.count("applicationId 'la.smartroof.app'")==1
-gradle.write_text(s.replace("applicationId 'la.smartroof.app'","applicationId 'la.smartroof.app.menutest'"))
+gradle.write_text(s.replace("applicationId 'la.smartroof.app'","applicationId 'la.smartroof.app.classictest'"))
 m=r/'src/main/AndroidManifest.xml';s=m.read_text()
 assert s.count('android:label="SMART ROOF 3D"')==1
 assert 'paintshare' not in s
-m.write_text(s.replace('android:label="SMART ROOF 3D"','android:label="SMART ROOF MENU TEST"'))
+m.write_text(s.replace('android:label="SMART ROOF 3D"','android:label="SMART ROOF CLASSIC TEST"'))
 for p in (r/'src/main/java').rglob('*.java'):
  assert 'la.smartroof.app.paintshare' not in p.read_text(),p
 h=r/'src/main/assets/index.html';s=h.read_text()

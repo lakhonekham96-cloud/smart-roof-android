@@ -1,0 +1,306 @@
+--- a/assets/index.html
++++ b/assets/index.html
+@@ -357,7 +357,63 @@
+  }
+  return finish(faces,faceLabels,lines,[],y,{}); 
+ }
+-root.SmartRoofReferenceKit=Object.freeze({finish,hipUnion});
++function hipUnionRaised(rects,pitch,y){
++ const t=Math.tan(pitch*Math.PI/180);
++ const eps=1e-8,xyArea=p=>Math.abs(p.reduce((n,a,i)=>{const b=p[(i+1)%p.length];return n+a[0]*b[1]-b[0]*a[1]},0))/2;
++ const evalP=(f,v)=>f[0]*v[0]+f[1]*v[1]+f[2],diff=(a,b)=>a.map((v,i)=>v-b[i]);
++ const clean=p=>{const a=[];for(const v of p){if(!a.length||Math.hypot(v[0]-a.at(-1)[0],v[1]-a.at(-1)[1])>eps)a.push(v)}if(a.length>1&&Math.hypot(a[0][0]-a.at(-1)[0],a[0][1]-a.at(-1)[1])<=eps)a.pop();return a.length>=3&&xyArea(a)>1e-9?a:[]};
++ function clip(poly,l,positive=true){if(!poly.length)return [];const out=[],value=v=>(positive?1:-1)*evalP(l,v);for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],va=value(a),vb=value(b),inside=va>=-eps,next=vb>=-eps;if(inside)out.push(a);if(inside!==next){const k=va/(va-vb);out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);}}return clean(out);}
++ function minus(poly,cut){if(!cut.length)return [poly];let rem=poly;const out=[];for(let i=0;i<cut.length&&rem.length;i++){const a=cut[i],b=cut[(i+1)%cut.length],dx=b[0]-a[0],dz=b[1]-a[1],l=[-dz,dx,dz*a[0]-dx*a[1]];const outer=clip(rem,l,false);if(outer.length)out.push(outer);rem=clip(rem,l,true);}return out;}
++ const src=[];
++ for(const [a,b,c,f,label,lift=0] of rects){
++  const Y=y+lift;
++  const P=[[t,0,Y-t*a],[-t,0,Y+t*b],[0,t,Y-t*c],[0,-t,Y+t*f]],base=[[a,c],[b,c],[b,f],[a,f]];
++  for(const plane of P){let poly=base;for(const other of P)if(other!==plane)poly=clip(poly,diff(other,plane));if(poly.length)src.push({poly,plane,label});}
++ }
++ const exposed=[];
++ for(const [i,A] of src.entries()){
++  let pieces=[A.poly];
++  for(const [j,B] of src.entries()){
++   if(i===j||A.label===B.label||!pieces.length)continue;
++   const l=diff(B.plane,A.plane),same=l.every(v=>Math.abs(v)<eps);
++   if(same&&j>i)continue;
++   const cut=same?B.poly:clip(B.poly,l);
++   if(cut.length)pieces=pieces.flatMap(p=>minus(p,cut));
++  }
++  for(const poly of pieces)if(xyArea(poly)>1e-8)exposed.push({poly,plane:A.plane,label:A.label});
++ }
++ const faces=exposed.map(f=>f.poly.map(v=>[v[0],evalP(f.plane,v),v[1]])),faceLabels=exposed.map(f=>f.label),points=exposed.flatMap(f=>f.poly);
++ // Split in plan, not 3D, to recognize height discontinuities at exposed roof joins.
++ const edges=new Map(),round=p=>p.map(x=>Math.round(x*1e6)).join(',');
++ for(const [fi,F] of exposed.entries())for(let i=0;i<F.poly.length;i++){
++  const a=F.poly[i],b=F.poly[(i+1)%F.poly.length],v=b.map((x,k)=>x-a[k]),l2=v.reduce((n,x)=>n+x*x,0);if(l2<1e-12)continue;
++  const ts=[0,1];for(const p of points){let k=p.reduce((n,x,j)=>n+(x-a[j])*v[j],0)/l2;if(k>1e-7&&k<1-1e-7&&Math.hypot(...p.map((x,j)=>x-a[j]-k*v[j]))<1e-6)ts.push(k)}
++  ts.sort((a,b)=>a-b);const ks=ts.filter((x,j)=>!j||Math.abs(x-ts[j-1])>1e-7);
++  for(let k=1;k<ks.length;k++){const u=a.map((x,j)=>x+v[j]*ks[k-1]),q=a.map((x,j)=>x+v[j]*ks[k]);if(len(u,q)<1e-7)continue;const key=[round(u),round(q)].sort().join('|');if(!edges.has(key))edges.set(key,{a:u,b:q,fs:new Set()});edges.get(key).fs.add(fi);}
++ }
++ const lines=[],steps=[],point=(f,p)=>[p[0],evalP(f.plane,p),p[1]];
++ for(const {a,b,fs} of edges.values()){
++  const owners=[...fs].map(i=>exposed[i]),A=owners[0],p=point(A,a),q=point(A,b);
++  if(owners.length===1){lines.push({a:p,b:q,type:'eave'});continue;}
++  const B=owners.find(f=>diff(f.plane,A.plane).some(v=>Math.abs(v)>eps));if(!B)continue;
++  const r=point(B,a),s=point(B,b),dy=p[1]-r[1],dz=q[1]-s[1];
++  if(Math.max(Math.abs(dy),Math.abs(dz))>1e-6){
++    if(dy*dz< -1e-10)throw Error('Unsplit raised roof crossing');
++    const hi=dy+dz>=0?[p,q]:[r,s],lo=dy+dz>=0?[r,s]:[p,q];
++    steps.push([hi[0],hi[1],lo[1],lo[0]]);
++    lines.push({a:hi[0],b:hi[1],type:'flashing'});
++    continue;
++  }
++  const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],center=f=>f.poly.reduce((r,p)=>[r[0]+p[0]/f.poly.length,r[1]+p[1]/f.poly.length],[0,0]);
++  const dx=b[0]-a[0],zz=b[1]-a[1],span=Math.hypot(dx,zz),nx=-zz/span,nz=dx/span;
++  const rising=f=>{const c=center(f),side=Math.sign((c[0]-mid[0])*nx+(c[1]-mid[1])*nz);return side*(f.plane[0]*nx+f.plane[1]*nz);};
++  const type=rising(A)>eps&&rising(B)>eps?'valley':Math.abs(p[1]-q[1])<1e-7?'ridge':'hip';
++  lines.push({a:p,b:q,type});
++ }
++ const g=finish(faces,faceLabels,lines,[],y,{});
++ g.steps=steps;return g;
++}
++root.SmartRoofReferenceKit=Object.freeze({finish,hipUnion,hipUnionRaised});
+ })(globalThis);
+ 
+ // Model 17: compact single-story intersecting hip roof + recessed bench porch.
+@@ -1255,23 +1311,25 @@
+  const x0=-w/2,x1=w/2,z0=-d/2,z1=d/2,y=3.18;
+  // Three distinct footprints, separated by two recesses in the front wall.
+  // The side projection ridges are lower than the main ridge at ordinary spans.
+- const sideW=.28*w,centerW=.32*w,gap=(w-2*sideW-centerW)/2;
++ const centerW=.32*w,gap=Math.min(.30,w*.025),sideW=(w-centerW-2*gap)/2;
+  const centerProjection=Math.min(d*.27,w*.29,2.7),sideProjection=centerProjection*.66;
+  const mainEnd=z1-centerProjection,sideEnd=mainEnd+sideProjection;
+  const cx0=-centerW/2,cx1=centerW/2,lx1=x0+sideW,rx0=x1-sideW;
+- const rects=[[x0,x1,z0,mainEnd,'main'],[x0,lx1,z0,sideEnd,'leftWing'],[cx0,cx1,z0,z1,'porch'],[rx0,x1,z0,sideEnd,'rightWing']];
++ const overlap=Math.min(centerW*1.0,(mainEnd-z0)*.60);
++ const centerLift=Math.min(.52,centerW*.18,Math.tan(pitch*Math.PI/180)*overlap*.48);
++ const rects=[[x0,x1,z0,mainEnd,'main'],[x0,lx1,z0,sideEnd,'leftWing'],[cx0,cx1,mainEnd-overlap,z1,'porch',centerLift],[rx0,x1,z0,sideEnd,'rightWing']];
+  // Visible upper envelope. The same polygon faces power the mesh, calculation,
+  // 2D, section areas and edge lengths; buried overlap is clipped out.
+- const g=K.hipUnion(rects,pitch,y);
+- const ex=Math.min(Math.max(eave,.035),sideW*.15),ez=Math.min(Math.max(eave,.035),centerProjection*.15,(mainEnd-z0)*.12);
++ const g=K.hipUnionRaised(rects,pitch,y);
++ const ex=Math.min(Math.max(eave,.035),sideW*.15),innerEx=Math.min(ex,gap*.16,.10),ez=Math.min(Math.max(eave,.035),centerProjection*.15,(mainEnd-z0)*.12);
+  const F=mainEnd-ez,B=z0+ez,h=y-.14;
+  // Wall blocks meet at the main front wall without overlap.
+  const main={x0:x0+ex,x1:x1-ex,z0:B,z1:F,y:0,h};
+- const left={x0:x0+ex,x1:lx1-ex,z0:F,z1:sideEnd-ez,y:0,h};
+- const center={x0:cx0+ex,x1:cx1-ex,z0:F,z1:z1-ez,y:0,h};
+- const right={x0:rx0+ex,x1:x1-ex,z0:F,z1:sideEnd-ez,y:0,h};
++ const left={x0:x0+ex,x1:lx1-innerEx,z0:F,z1:sideEnd-ez,y:0,h};
++ const center={x0:cx0+innerEx,x1:cx1-innerEx,z0:F,z1:z1-ez,y:0,h};
++ const right={x0:rx0+innerEx,x1:x1-ex,z0:F,z1:sideEnd-ez,y:0,h};
+  g.blocks=[main,left,center,right];
+- g.roofEave=y;g.meta={visualReferenceOnly:true,provisionalRoofGeometry:true,rects,mainEnd,sideEnd,centerProjection,sideProjection,sideW,centerW,gap,ex,ez,z1};
++ g.roofEave=y;g.meta={visualReferenceOnly:true,provisionalRoofGeometry:true,rects,mainEnd,sideEnd,centerProjection,sideProjection,sideW,centerW,gap,ex,innerEx,ez,z1,centerLift};
+  return g;
+ }
+ function roofRef24Facade(m,k){
+@@ -1280,6 +1338,50 @@
+  const B=(x,y,z,w,h,d,material,tag)=>box(x,y,z,w,h,d,material,'classic24-'+tag);
+  const mid=b=>(b.x0+b.x1)/2,W=b=>b.x1-b.x0,D=b=>b.z1-b.z0,Z=b=>(b.z0+b.z1)/2;
+  const pl=.49,h=M.h,ht=h-pl;
++ // Classic24 decorative five-course cornice, uninterrupted around the
++ // complete measured-model eave outline, including both recessed returns.
++ // The ring is inside the roof's 12 x 14 envelope and does NOT change BOQ.
++ const [mainRect,leftRect,centerRect,rightRect]=g.meta.rects;
++ const [xmin,xmax,zmin,zback]=mainRect, lx=leftRect[1], rx=rightRect[0],
++       cx0=centerRect[0],cx1=centerRect[1],zs=leftRect[3],zc=centerRect[3];
++ const outline=[[xmin,zmin],[xmax,zmin],[xmax,zs],[rx,zs],
++   [rx,zback],[cx1,zback],[cx1,zc],[cx0,zc],[cx0,zback],
++   [lx,zback],[lx,zs],[xmin,zs]];
++ const insetMax=Math.min(.60,g.meta.sideProjection*.34,g.meta.sideW*.30,g.meta.centerW*.26);
++ // Each corner is mitered: intersect inset horizontal and vertical lines.
++ const inset=(p,d)=>p.map((v,i)=>{
++   const one=p[(i+p.length-1)%p.length],two=p[(i+1)%p.length];
++   const dx1=v[0]-one[0],dz1=v[1]-one[1],dx2=two[0]-v[0],dz2=two[1]-v[1];
++   return [v[0]-Math.sign(dz1)*d-Math.sign(dz2)*d,v[1]+Math.sign(dx1)*d+Math.sign(dx2)*d];
++ });
++ const trace=(s,p)=>{s.moveTo(...p[0]);for(let j=1;j<p.length;j++)s.lineTo(...p[j]);s.closePath();};
++ // Raised center hip side returns: visual cornice follows the elevated eave.
++ const lift=g.meta.centerLift||0;
++ if(lift>1e-5){
++   const depth=zc-zback, returnWidth=Math.min(.25,depth*.17,g.meta.centerW*.12),yy=g.roofEave+lift-.014;
++   for(const q of [-1,1]){
++     const xx=q<0?cx0:cx1;
++     for(const [i,off,H,f,material] of [[0,0,.105,1,edge],[1,.105,.10,.87,shade],[2,.205,.105,.80,edge],[3,.310,.135,.66,iv],[4,.445,.095,.72,edge]]){
++       const ss=Math.min(1,lift/.20),ww=returnWidth*f;
++       B(xx-q*ww/2,yy-(off+H/2)*ss,(zback+zc)/2,ww,H*ss,depth,material,'raised-porch-side-crown-'+i);
++     }
++   }
++ }
++ // Same five-course moulding proportions and neutral materials as the
++ // raised central portico. Shared cross-section, not a separate roof.
++ const topY=g.roofEave-.014, scale=Math.min(1,insetMax/.29);
++ for(const [i,off,thick,outer,inner,material] of [
++   [0,0,.105,0,1.0,edge],
++   [1,.105,.10,.13,1.0,shade],
++   [2,.205,.105,.20,1.0,edge],
++   [3,.310,.135,.34,1.0,iv],
++   [4,.445,.095,.28,1.0,edge]]) {
++   const s=new T.Shape(),hole=new T.Path();
++   trace(s,inset(outline,insetMax*outer));trace(hole,inset(outline,insetMax*inner).reverse());s.holes.push(hole);
++   const o=mesh(new T.ExtrudeGeometry(s,{depth:thick*scale,bevelEnabled:false,curveSegments:1}),material,'ref-fascia-band-classic24-'+i);
++   o.rotation.x=Math.PI/2;o.position.y=topY-off*scale;
++ }
++
+  const band=(x,w,z,y,H,d,material,tag)=>B(x,y,z+d/2,w,H,d,material,tag);
+  // Closed wall volumes retained. Decorative trim does not contribute roof area.
+  for(const [b,name] of [[M,'main'],[L,'left'],[C,'center'],[R,'right']]){
+@@ -1353,14 +1455,45 @@
+    archBand(midX,wb+st+.09,z+.013,ww*1.23,rr*1.28,shade,tag+'-ornamental-arch',.078,.07);
+  }
+  // Narrow arched sidelights appear in the recessed front wall, visible in the video.
+- const gap=g.meta.gap+g.meta.ex*2;
++ const gap=g.meta.gap+g.meta.innerEx*2;
+  for(const q of [-1,1]){
+    const xx=q*(g.meta.centerW/2+g.meta.gap/2);
+    archWindow(xx,M.z1,pl+.22,Math.min(.66,gap*.76),Math.min(1.61,ht*.66),Math.min(.30,gap*.23),'recessed-sidelight');
+  }
+- for(const f of [.25,.58,.83]){sidePane(M.x0,M.z0+D(M)*f,pl+ht*.49,Math.min(.82,D(M)*.18),Math.min(1.35,ht*.55),-1,3);sidePane(M.x1,M.z0+D(M)*f,pl+ht*.49,Math.min(.82,D(M)*.18),Math.min(1.35,ht*.55),1,3);}
++ // Latest rotating reference: side/back have tall narrow rectangular
++ // windows, one high vent, one side utility door and grounded steps.
++ const sideSpan=D(M)+g.meta.sideProjection,sideStart=M.z0,sideEnd=M.z1+g.meta.sideProjection;
++ const sideY=pl+ht*.48,sideH=Math.min(1.25,ht*.52);
++ const SX=M.x0, RX=M.x1;
++ for(const f of [.16,.36])sidePane(SX,sideStart+sideSpan*f,sideY,Math.min(.54,sideSpan*.10),sideH,-1,1);
++ sidePane(SX,sideStart+sideSpan*.69,sideY,Math.min(1.65,sideSpan*.26),sideH,-1,3);
++ for(const f of [.23,.43,.68])sidePane(RX,sideStart+sideSpan*f,sideY,Math.min(.54,sideSpan*.10),sideH,1,1);
++ sidePane(RX,sideStart+sideSpan*.51,pl+ht*.72,Math.min(.40,sideSpan*.09),.38,1,1);
++ // Side entrance and solid three-tread base, outside right wall near rear.
++ const dzSide=M.z0+Math.min(1.35,D(M)*.30),doorW=Math.min(.87,D(M)*.19),doorH=Math.min(1.94,ht*.78);
++ B(RX+.048,pl+doorH/2,dzSide,.075,doorH+.04,doorW+.08,frame,'side-door-frame');
++ B(RX+.095,pl+doorH/2,dzSide,.06,doorH,doorW,wood,'side-door-leaf');
++ B(RX+.13,pl+doorH*.49,dzSide+doorW*.28,.039,.16,.03,gold,'side-door-handle');
++ const stairRun=Math.min(.84,sideSpan*.15);
++ for(let j=0;j<3;j++){const hh=pl*(3-j)/3;B(RX+stairRun*(j+.5)/3,hh/2,dzSide,stairRun/3+.012,hh,doorW+.22,concrete,'side-step');}
++ const rearW=W(M),rearN=rearW>=8?5:rearW>=4?3:1;
++ const rearWin=Math.min(.63,rearW/(rearN+1)*.46),rearH=Math.min(1.25,ht*.52);
++ const rearWinRect=(x,z,w,h,y,tag)=>{B(x,y,z-.030,w+.13,h+.13,.06,edge,tag+'-surround');B(x,y,z-.072,w,h,.04,frame,tag+'-frame');B(x,y,z-.10,w*.82,h*.88,.021,glass,tag+'-glass');B(x,y-h/2-.065,z-.105,w+.20,.055,.14,edge,tag+'-sill');};
++ for(let j=0;j<rearN;j++)rearWinRect(M.x0+rearW*(j+1)/(rearN+1),M.z0,rearWin,rearH,sideY,'rear-narrow-window');
++ if(rearW>=4)rearWinRect(M.x0+rearW*.28,M.z0,Math.min(.38,rearWin),.36,pl+ht*.73,'rear-vent');
++ // Continuous darker plinth cap, intermediate pilasters and dark wall lights.
++ for(const [x,sgn] of [[SX,-1],[RX,1]])for(const f of [.035,.57,.96]){
++   const z=sideStart+sideSpan*f;
++   B(x+sgn*.04,pl+ht/2,z,.12,ht,.18,iv,'side-pilaster');
++   B(x+sgn*.10,h-.59,z,.045,.15,.075,black,'side-wall-light');
++ }
++ for(const f of (rearN===5?[.035,.25,7/12,.965]:rearN===3?[.035,.375,.625,.965]:[.035,.965])){
++   const x=M.x0+rearW*f;
++   B(x,pl+ht/2,M.z0-.04,.18,ht,.13,iv,'rear-pilaster');
++   B(x,h-.59,M.z0-.115,.075,.15,.045,black,'rear-wall-light');
++ }
+  // At the portal, a warm recessed arch and walnut double doors with concentric brass inlay.
+- const P=W(C),dw=Math.min(P*.62,1.92),dh=Math.min(2.03,ht*.81),front=g.meta.z1+.035,dz=C.z1+.055;
++ const P=W(C),dw=Math.min(P*.62,1.92),porchLift=g.meta.centerLift,crownBottom=topY-.54*scale+porchLift,dh=Math.min(2.03,ht*.81,crownBottom-pl-.22),front=g.meta.z1+.025,dz=C.z1+.055;
+  B(0,pl+dh/2,dz,dw+.15,dh+.12,.09,frame,'door-frame');
+  for(const q of [-1,1]){
+    B(q*dw*.25,pl+dh/2,dz+.057,dw*.49,dh,.06,wood,'double-door-leaf');
+@@ -1372,21 +1505,30 @@
+  ring.position.set(0,pl+dh*.51,dz+.15);
+  const inner=mesh(new T.TorusGeometry(ringR*.77,Math.min(.013,ringR*.05),7,48),wood2,'classic24-inner-door-ornament');inner.position.copy(ring.position);inner.position.z+=.02;
+  B(0,pl+dh+.09,dz,dw,.12,.055,wood2,'door-transom');
+- const top=h+Math.min(.97,P*.255),beamBase=h-.14,archSpan=Math.min(P*.65,2.13),archSpring=h+Math.min(.30,P*.08),archRise=Math.min(.45,P*.12);
++ const top=crownBottom,beamBase=Math.max(pl+dh,top-.24),archSpan=Math.min(P*.65,2.13),archRise=Math.min(.28,P*.105,Math.max(.10,porchLift*.55)),archSpring=top-archRise-.055;
+  // Portico visual upper wall is a decorative arch front; roof geometry is unchanged.
+  const archZ=front+.045,side=(P-archSpan)/2;
+- shape(0,pl+dh+.14,archZ-.11,archSpan+.12,archRise,Math.max(.09,archSpring-pl-dh-.14),shade,'portal-warm-recess',.05);
++ shape(0,pl+dh+.025,archZ-.11,archSpan+.12,archRise,Math.max(.025,archSpring-pl-dh-.025),shade,'portal-warm-recess',.05);
+  for(const q of [-1,1]) B(q*(archSpan/2+side/2),beamBase+(top-beamBase)/2,archZ,side,top-beamBase,.14,iv,'portal-upper-side');
+- B(0,top-.12,archZ,P,.24,.14,iv,'portal-upper-lintel');
+- archBand(0,archSpring,archZ+.075,archSpan,archRise,edge,'portal-arch',Math.min(.13,P*.045),.14);
+- archBand(0,archSpring-.015,archZ+.065,archSpan+.20,archRise+.09,shade,'portal-arch-shadow',.08,.065);
+- cornices(0,P+.16,archZ+.06,top+.055,'raised-center-cornice',Math.min(.30,P*.15));
++ B(0,top-.06,archZ,P,.12,.14,iv,'portal-upper-lintel');
++ archBand(0,archSpring,archZ+.075,archSpan,archRise,edge,'portal-arch',Math.min(.05,P*.045),.08);
++ archBand(0,archSpring-.025,archZ+.065,archSpan+.14,archRise+.02,shade,'portal-arch-shadow',.035,.06);
++ // Match the connected cornice cross-section at the taller center entry.
++ // This is a decorative portico only: no inferred change to the roof envelope
++ // or actual sloped roof area, and no construction recommendation.
++ const capTop=topY+porchLift,capDepth=Math.min(.24,P*.13),capWidth=P+.12;
++ for(const [i,off,H,f,material] of [[0,0,.105,1,edge],[1,.105,.10,.87,shade],[2,.205,.105,.80,edge],[3,.310,.135,.66,iv],[4,.445,.095,.72,edge]]){
++   const sideDepth=capDepth*f,outerWidth=capWidth+capDepth*f;
++   B(0,capTop-(off+H/2)*scale,archZ+sideDepth/2,outerWidth,H*scale,sideDepth,material,'raised-center-cornice-layer');
++   for(const side of [-1,1])B(side*(outerWidth/2-sideDepth/2),capTop-(off+H/2)*scale,archZ-sideDepth/2,sideDepth,H*scale,sideDepth*2,material,'center-cornice-miter-return');
++ }
+  const cw=Math.min(.25,P*.09),ch=archSpring-pl;
+- B(0,pl/2,(C.z1+front)/2,P,pl,front-C.z1,plinth,'portico-platform');
+- B(0,pl+.03,(C.z1+front)/2,P,.06,front-C.z1,concrete,'portico-floor');
++ const platformEnd=front+cw*.66,platformStart=C.z1-.015,platformDepth=platformEnd-platformStart;
++ B(0,pl/2,(platformStart+platformEnd)/2,P+.06,pl,platformDepth,plinth,'portico-platform');
++ B(0,pl+.03,(platformStart+platformEnd)/2,P+.10,.06,platformDepth+.045,concrete,'portico-floor');
+  for(const q of [-1,1]){
+    const x=q*(P/2-cw*.92);
+-   column(x,front,ch,cw,pl,'portal-column');column(x-q*cw*1.13,front-.035,ch,cw*.71,pl,'portal-paired-column');
++   column(x,front,cw,ch,pl,'portal-column');column(x-q*cw*1.13,front-.035,cw*.71,ch,pl,'portal-paired-column');
+    sconce(q*(P/2-cw*.48),archSpring-.27,front+.12,'portal');
+  }
+  // Video-like warm chandelier silhouette, centered below elevated portal.
+@@ -1396,7 +1538,7 @@
+  cradle.rotation.x=Math.PI/2;cradle.position.set(0,cy-.27,cz);
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5,r=Math.min(.17,P*.055),x=r*Math.cos(a),z=cz+r*Math.sin(a);B(x,cy-.20,z,.043,.11,.043,black,'chandelier-arm');B(x,cy-.13,z,.037,.064,.037,light,'chandelier-candle');}
+  const sw=Math.min(P*.58,2.28),sd=Math.min(1.02,Math.max(.24,g.meta.centerProjection*.49));
+- for(let i=0;i<4;i++){const H=pl*(4-i)/4;B(0,H/2,front+sd*(i+.5)/4,sw+i*.04,H,sd/4+.012,concrete,'center-step');B(0,H+.012,front+sd*(i+1)/4,sw+i*.04,.024,.034,edge,'step-nosing');}
++ for(let i=0;i<4;i++){const H=pl*(4-i)/4,z=platformEnd+sd*(i+.5)/4;B(0,H/2,z,sw+i*.04,H,sd/4+.012,concrete,'center-step');B(0,H+.012,platformEnd+sd*(i+1)/4,sw+i*.04,.024,.034,edge,'step-nosing');for(const q of [-1,1])B(q*sw*.30,H+.013,z,.065,.025,sd/4+.009,black,'step-black-inlay');}
+  for(const q of [-1,1]){
+    const x=q*(sw/2+.30),z=front+.62,sz=Math.min(.47,P*.13);
+    B(x,pl*.53,z,sz,pl*1.06,.60,plinth,'stair-planter-pedestal');
+@@ -2064,7 +2206,7 @@
+ <div id="pitchWarning" class="hidden mt-1.5 p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-[11px] flex items-start gap-2">
+               <span id="pitchWarningText"></span>
+             </div>
+-</details><div id="srSizeCanvas"><div id="srProvisionalThreeFront" hidden style="padding:9px 12px;font-size:12px;font-weight:700;background:#fff0c7;color:#713c0a;line-height:1.55">ແບບ 24 ສົມມຸດຈາກຮູບດ້ານໜ້າ · ມຸກຊ້າຍ / ກາງ / ຂວາ · ຍັງບໍ່ວັດຂະໜາດແຍກແຕ່ລະມຸກ. BOQ ແມ່ນຄ່າຈຳລອງເທົ່ານັ້ນ; ຫ້າມນຳໄປສັ່ງຊື້ ຫຼື ສະເໜີລາຄາໃຫ້ລູກຄ້າ.<button type="button" id="srThreeFrontPreset1214" style="display:block;margin-top:7px;padding:8px 10px;border-radius:8px;background:#0f766e;color:white;font-weight:800">ໃຊ້ຂະໜາດ 12 × 14 ມ. (ລວມຊາຍຄາ)</button></div>
++</details><div id="srSizeCanvas"><div id="srProvisionalThreeFront" hidden style="padding:9px 12px;font-size:12px;font-weight:700;background:#fff0c7;color:#713c0a;line-height:1.55">ແບບ 24 ສົມມຸດຈາກຮູບດ້ານໜ້າ · ມຸກຊ້າຍ / ກາງ / ຂວາ · ຍັງບໍ່ວັດຂະໜາດແຍກແຕ່ລະມຸກ. BOQ ແມ່ນຄ່າຈຳລອງເທົ່ານັ້ນ; ຫ້າມນຳໄປສັ່ງຊື້ ຫຼື ສະເໜີລາຄາໃຫ້ລູກຄ້າ.<div id="sr24PorchDimensions" style="background:#fff9ea;border:1px solid #e7c783;border-radius:8px;padding:6px 8px;margin-top:6px;font-weight:600"></div><button type="button" id="srThreeFrontPreset1214" style="display:block;margin-top:7px;padding:8px 10px;border-radius:8px;background:#0f766e;color:white;font-weight:800">ໃຊ້ຂະໜາດ 12 × 14 ມ. (ລວມຊາຍຄາ)</button></div>
+ <div id="roofCanvasStage">
+   <div id="threeCanvasContainer" class="w-full h-full cursor-grab active:cursor-grabbing select-none" aria-label="ລາກເພື່ອໝຸນ 3D; ໃຊ້ 2 ນິ້ວເພື່ອຊູມ" style="touch-action:none"></div>
+   <svg id="roofDimOverlay" aria-hidden="true" hidden style="display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8"></svg>
+@@ -3131,8 +3273,10 @@
+  function pane(x,z,y,w,h,n=1){if(w<=0||h<=0)return;const b=Math.min(.055,w*.08,h*.08);box(x,y,z+.025,w+2*b,h+2*b,.06,trim,'ref-window-case');box(x,y,z+.056,w,h,.044,frame,'ref-window-frame');for(let i=0;i<n;i++)box(x+w*((i+.5)/n-.5),y,z+.087,Math.max(.012,w/n-b),Math.max(.012,h-b),.025,glass,'ref-window-glass');box(x,y-h/2-b,z+.077,w+2*b,.043,.13,trim,'ref-window-sill');}
+  function sidePane(x,z,y,w,h,sgn,n=1){if(w<=0||h<=0)return;const b=Math.min(.055,w*.08,h*.08);box(x+sgn*.03,y,z,.06,h+2*b,w+2*b,trim,'ref-side-case');box(x+sgn*.06,y,z,.04,h,w,frame,'ref-side-frame');for(let i=0;i<n;i++)box(x+sgn*.09,y,z+w*((i+.5)/n-.5),.025,Math.max(.012,h-b),Math.max(.012,w/n-b),glass,'ref-side-glass');}
+  g.faces.forEach((f,i)=>{poly(f,roof,'photo-roof-face-'+i,true);poly(f.map(([x,y,z])=>[x,y-.065,z]),trim,'ref-soffit-'+i);});
++ if(m.photoId===12)for(const [i,f] of (g.steps||[]).entries())poly(f,wall,'ref-raised-step-wall-'+i);
+  const cap=mat(look&&m.photoId===11?'#f5f3ed':look?'#555e69':'#767a7e');
+- for(const e of g.lines)beam(e.a,e.b,e.type==='valley'?(m.photoId===11?cap:dark):e.type==='eave'||e.type==='verge'?(m.photoId===10?cap:trim):cap,'ref-'+e.type,m.photoId===11?(e.type==='ridge'?.145:e.type==='valley'?.065:.125):m.photoId===10?(e.type==='ridge'||e.type==='hip'?.17:.085):e.type==='eave'||e.type==='verge'?.105:.085);
++ const classicValley=m.photoId===12?mat(look?'#4d5660':shadeHexColor(colorObj.hex,-12)):null;
++ for(const e of g.lines)beam(e.a,e.b,e.type==='valley'?(classicValley||(m.photoId===11?cap:dark)):e.type==='eave'||e.type==='verge'?(m.photoId===10?cap:trim):cap,'ref-'+e.type,m.photoId===11?(e.type==='ridge'?.145:e.type==='valley'?.065:.125):m.photoId===10?(e.type==='ridge'||e.type==='hip'?.17:.085):m.photoId===12&&e.type==='valley'?.065:e.type==='eave'||e.type==='verge'?.105:.085);
+  if(!wire)addVisualRoofCapJunctions(g.lines,mesh,cap,m.photoId===11?.145:m.photoId===10?.17:.085);
+  const k={mat,mesh,box,beam,poly,pane,sidePane,wall,wood,white,dark,stone,gray,concrete,trim,frame,glass};
+  [roofRef17Facade,roofRef18Facade,roofRef19Facade,roofRef20Facade,roofRef21Facade,roofRef22Facade,roofRef23Facade,roofRef24Facade][m.photoId-5](m,k);
+@@ -5245,11 +5389,23 @@
+  }
+  return tris;
+ }
++// The raised model already contains mutually disjoint visible polygon faces.
++// Avoid re-clipping its many triangulated subdivisions; never count step walls as tiles.
++function roofRaised24Parts(m){
++ const g=m.photoGeometry,rows=new Map(),pitch=m.thetaDeg,ratio=1/Math.cos(pitch*Math.PI/180);
++ for(const [i,f] of g.faces.entries()){
++   const label=g.faceLabels[i],p=f.map(v=>[v[0],v[2]]),area=Math.abs(p.reduce((sum,a,j)=>{const b=p[(j+1)%p.length];return sum+a[0]*b[1]-a[1]*b[0]},0))*.5;
++   let r=rows.get(label);if(!r){r={label,plan:0,slope:0,gross:0,pitchMin:pitch,pitchMax:pitch,minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity,polys:[]};rows.set(label,r)}
++   r.plan+=area;r.slope+=area*ratio;r.gross+=area*ratio;r.polys.push(p);
++   for(const [x,z] of p){r.minX=Math.min(r.minX,x);r.maxX=Math.max(r.maxX,x);r.minZ=Math.min(r.minZ,z);r.maxZ=Math.max(r.maxZ,z)}
++ }
++ const rr=[...rows.values()];return {rows:rr,visibleFaces:g.faces,plan:rr.reduce((v,r)=>v+r.plan,0),slope:rr.reduce((v,r)=>v+r.slope,0),gross:rr.reduce((v,r)=>v+r.gross,0)};
++}
+ function roofPartsResult(m){
+  const key=roofPartsKey(m);
+  if(!m.photoGeometry&&roofPartKey!==key)return null;
+  if(roofPartCache?.key===key)return roofPartCache.result;
+- const result=SmartRoofParts.measure(m.photoGeometry?roofPhotoParts(m):roofPartTriangles);
++ const result=state.shape==='photo_ref24'&&m.photoGeometry?.steps?roofRaised24Parts(m):SmartRoofParts.measure(m.photoGeometry?roofPhotoParts(m):roofPartTriangles);
+  roofPartCache={key,result};
+  return result;
+ }
+@@ -11435,6 +11591,9 @@
+  const sync=()=>{
+  const active=state.shape==='photo_ref24';
+  document.getElementById('srProvisionalThreeFront').hidden=!active;
++ if(active){const m=calculateRoofMetrics(),g=m.photoGeometry.meta,f=x=>Number(x).toFixed(2);
++ document.getElementById('sr24PorchDimensions').textContent='ດ້ານໜ້າ '+f(m.totalX)+' ມ. · ມຸກ ຊ້າຍ '+f(g.sideW)+' / ກາງ '+f(g.centerW)+' / ຂວາ '+f(g.sideW)+' ມ. · ຊ່ອງຫວ່າງຂອບຄາ '+f(g.gap)+' ມ./ຂ້າງ · ມຸກກາງຍົກ '+f(g.centerLift)+' ມ. (ຄ່າຈຳລອງ)';}
++
+  const n=document.getElementById('estimateNotice');if(active&&n&&!n.textContent.includes(warn))n.textContent+=' '+warn;
+  };
+  const original=updateAllUI;updateAllUI=function(...args){const result=original.apply(this,args);sync();return result};
