@@ -6,6 +6,7 @@ on:
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - .github/workflows/build-apk.yml
+      - 'design/next-v20/install-glb-native.py'
       - 'design/roof-accessory-boq.js'
       - 'design/roof-v7-validation.js'
       - 'design/PdfSmokeRunner.java'
@@ -107,6 +108,7 @@ on:
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - .github/workflows/build-apk.yml
+      - 'design/next-v20/install-glb-native.py'
       - 'design/roof-accessory-boq.js'
       - 'design/roof-v7-validation.js'
       - 'design/PdfSmokeRunner.java'
