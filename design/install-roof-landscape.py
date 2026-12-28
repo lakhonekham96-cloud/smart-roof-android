@@ -104,4 +104,9 @@ subprocess.run([sys.executable, str(root/'install-roof-calculation-audit.py'), s
 
 subprocess.run([sys.executable, str(root/'install-offline-catalog.py'), str(p)], check=True)
 
-subprocess.run([sys.executable, str(root/'install-photo-paint.py'), str(p)], check=True)
+# PHOTO_AI_PAUSED: retain the catalog and measured paint calculator.
+s=p.read_text()
+anchor='<div id="colorReport"'
+assert s.count(anchor)==1
+notice='<p id="srPhotoAiPaused" class="no-print" style="margin:8px 0;padding:10px;border-radius:10px;background:#fff4d8;color:#73510a">AI ປ່ຽນສີຮູບເຮືອນ / ລົບວັດຖຸ: ພັກໄວ້ກ່ອນ. Catalog ສີ, ການຄຳນວນສີ ແລະ BOQ ຍັງໃຊ້ໄດ້. AG1000: ສີຂາວອ້າງອີງ (#FFFFFF ປະມານ), ກວດແຜ່ນສີຈິງ.</p>'
+p.write_text(s.replace(anchor,notice+anchor,1))

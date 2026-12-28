@@ -1,8 +1,8 @@
-name: SMART ROOF COLOR TEST APK
+name: SMART ROOF CORE TEST APK
 on:
   workflow_dispatch:
   push:
-    branches: [feature/v20-color-reference-test]
+    branches: [feature/v20-core-no-photo-ai-test]
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - .github/workflows/build-apk.yml
@@ -103,7 +103,7 @@ on:
       - 'design/quote-pdf.test.cjs'
       - 'design/quote-font/**'
   pull_request:
-    branches: [feature/v20-color-reference-test]
+    branches: [feature/v20-core-no-photo-ai-test]
     paths:
       - SMART_ROOF_ANDROID_SOURCE.zip
       - .github/workflows/build-apk.yml
@@ -272,7 +272,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 89').replace("versionName '6.6'","versionName '2.0'")
+          s=p.read_text().replace('versionCode 66','versionCode 90').replace("versionName '6.6'","versionName '2.0'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -1000,9 +1000,6 @@ jobs:
           node design/legacy-roof-takeoff.test.cjs
           node design/offline-catalog.test.cjs project/app/src/main/assets/index.html
           python design/install-catalog-photo-native.py project/app/src/main/java/la/smartroof/app/MainActivity.java
-          python design/install-photo-paint-native.py project/app/src/main/java/la/smartroof/app/MainActivity.java
-          python design/install-photo-paint-model-native.py project/app/src/main/java/la/smartroof/app/MainActivity.java
-          node design/photo-paint.test.cjs project/app/src/main/assets/index.html
           node design/quality-gate.test.cjs
           node design/integrity-test.cjs
           node design/photo-roof-integrated.test.cjs project/app/src/main/assets/index.html
@@ -1097,9 +1094,6 @@ jobs:
                 for name in ['index.html','offline-three.js','offline-ui.css']:
                   (dest/name).write_bytes(z.read('assets/'+name))
           PY
-      - name: Bundle offline MobileSAM and ONNX Runtime
-        timeout-minutes: 8
-        run: bash design/bundle-photo-paint-model.sh project/app/src/main/assets "$RUNNER_TEMP/paint-ml"
       - name: Offline browser functional regression
         timeout-minutes: 12
         run: |
@@ -1109,11 +1103,6 @@ jobs:
           command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
           npm install --prefix "$QA" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.51.1
           node "$QA/node_modules/playwright/cli.js" install --with-deps chromium
-          python design/install-photo-paint.py --standalone "$QA/paint-studio.html"
-          node design/paint-report-browser.test.cjs "$QA/node_modules/playwright" "$QA/paint-studio.html"
-          node design/toa-reference-browser.test.cjs "$QA/node_modules/playwright" "$QA/paint-studio.html"
-          node design/exterior-status-browser.test.cjs "$QA/node_modules/playwright" "$QA/paint-studio.html"
-          node design/paint-provenance-browser.test.cjs "$QA/node_modules/playwright" "$QA/paint-studio.html"
           cat > "$QA/test.cjs" <<'JS'
           const {chromium}=require('playwright');
           const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
@@ -1138,6 +1127,7 @@ jobs:
               page.on('dialog',d=>d.accept());
               await page.route('**/*',r=>{if(r.request().url().startsWith(origin+'/'))return r.continue();external.push(r.request().url());return r.abort();});
               await page.goto(origin+'/',{waitUntil:'load'});
+              assert(await page.evaluate(()=>{const $=id=>document.getElementById(id),c=window.SmartRoofOfflineCatalog;return !!$('srPhotoAiPaused')&&!!$('paintArea')&&!!$('paintCoverage')&&!!$('paintPricing')&&!$('ppStudio')&&!window.SmartRoofPhotoPaint&&c.data.length===4124&&c.data.filter(x=>x.brand==='TOA'&&x.exteriorStatus==='manufacturer-restricted').length===62;}));
               await page.waitForFunction(()=>document.getElementById('offlineDraft')&&document.getElementById('salesMake')&&document.getElementById('accessoryBOQ'));
               const newShapeKeys=['photo_double_gable','photo_nordic_gable','photo_shed_canopy','photo_video_modern','photo_video_hip'];
               const allShapes=['gable','hip','manila','lean','modern_gable','gold_manila','split_shed','u_hip','l_hip_porch','thai_porch_hip','modern_2shed',...newShapeKeys];
@@ -1401,11 +1391,9 @@ jobs:
             assert 'class="boq-photo"' not in html
             assert 'function boqPhoto(' not in html
             assert 'assets/reference-photos.json' not in names
-            import hashlib
-            for f,digest in {'encoder.onnx':'580f5fb648ea1062c0aabc26217aed56921985f03f0cbbd852bba81d760cc749','decoder.onnx':'93915fc7c993ab9d59ab8c9ccd3bce37f7509c81ab4150a74abd4d2abbd8570d','lama.onnx':'7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2'}.items():
-              assert hashlib.sha256(z.read('assets/paint-model/'+f)).hexdigest()==digest
-            assert 'assets/paint-model/ort-wasm-simd-threaded.wasm' in names
-            assert 'id="ppOriginalCanvas"' in html and 'screenImportedGeometry' in html and 'id="ppAutoSwitch"' in html and 'id="ppToaRefs"' in html and 'id="ppStyleExamples"' in html
+            assert not any(x.startswith('assets/paint-model/') for x in names)
+            assert 'id="srPhotoAiPaused"' in html and 'id="paintArea"' in html and 'id="paintCoverage"' in html
+            assert all(x not in html for x in ['id="ppStudio"','id="ppOriginalCanvas"','id="ppAutoSwitch"','SmartRoofPhotoPaint','SmartRoofPaintPrecision'])
 
             assert 'id="boq-quantity-lock"' in html
             assert 'id="boq-fluid-layout"' in html
@@ -1424,9 +1412,9 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/sr-pilot-badging.txt
-          grep -F "package: name='la.smartroof.app.colortest' versionCode='89' versionName='2.0'" /tmp/sr-pilot-badging.txt
-          grep -F "application-label:'SMART ROOF COLOR TEST'" /tmp/sr-pilot-badging.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -F "la.smartroof.app.colortest.paintshare"
+          grep -F "package: name='la.smartroof.app.coretest' versionCode='90' versionName='2.0'" /tmp/sr-pilot-badging.txt
+          grep -F "application-label:'SMART ROOF CORE TEST'" /tmp/sr-pilot-badging.txt
+          ! "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -F ".paintshare"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
           echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
           cat /tmp/roof-permissions.txt >> "$GITHUB_STEP_SUMMARY"
@@ -1467,17 +1455,17 @@ jobs:
             adb shell am force-stop la.smartroof.app.painttest
             adb install -r project/app/build/outputs/apk/debug/app-debug.apk
             adb shell pm list packages | grep -Fx "package:la.smartroof.app"
-            adb shell pm list packages | grep -Fx "package:la.smartroof.app.colortest"
+            adb shell pm list packages | grep -Fx "package:la.smartroof.app.coretest"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.pilot"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.studio"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.painttest"
             echo "PASS ANDROID_COLOR_TEST_SIDE_BY_SIDE original #127, GLB TEST #129, Studio #133, Paint #134 and TOA TEST coexist"
-            adb shell am start -W -n la.smartroof.app.colortest/la.smartroof.app.MainActivity
+            adb shell am start -W -n la.smartroof.app.coretest/la.smartroof.app.MainActivity
             sleep 10
-            adb shell pidof la.smartroof.app.colortest
+            adb shell pidof la.smartroof.app.coretest
             adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am force-stop la.smartroof.app.colortest
-            adb shell am instrument -w -r la.smartroof.app.colortest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
+            adb shell am force-stop la.smartroof.app.coretest
+            adb shell am instrument -w -r la.smartroof.app.coretest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
             grep 'PASS ANDROID_3D_ALL_16' /tmp/native-print-result.txt
             grep 'PASS ANDROID_SEVEN_REFERENCE_HOUSES' /tmp/native-print-result.txt
             grep 'PASS ANDROID_ROOF_GUIDE' /tmp/native-print-result.txt
@@ -1497,19 +1485,14 @@ jobs:
             grep 'PASS ANDROID_ALL_HOUSE_DETAILS_16' /tmp/native-print-result.txt
             grep 'PASS ANDROID_BOQ_3_CATEGORIES' /tmp/native-print-result.txt
             grep 'PASS ANDROID_OFFLINE_CATALOG' /tmp/native-print-result.txt
+            grep 'PASS ANDROID_PHOTO_AI_PAUSED' /tmp/native-print-result.txt
             grep 'PASS ANDROID_PRIVATE_PHOTO_PACK' /tmp/native-print-result.txt
-            grep 'PASS ANDROID_PHOTO_PAINT' /tmp/native-print-result.txt
-            grep 'PASS ANDROID_MOBILESAM_LOCAL' /tmp/native-print-result.txt
-            grep 'PASS ANDROID_LAMA_LOCAL' /tmp/native-print-result.txt
-            grep 'PASS ANDROID_TOA_REFERENCE' /tmp/native-print-result.txt
-            grep 'PASS ANDROID_PAINT_MEASURED_REPORT' /tmp/native-print-result.txt
-            grep 'PASS ANDROID_ONLINE_PAINT_HANDOFF' /tmp/native-print-result.txt
             grep 'PASS NATIVE_PRINT_JOB_CREATED' /tmp/native-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/native-print-result.txt
             cat /tmp/native-print-result.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SMART-ROOF-COLOR-TEST-APK
+          name: SMART-ROOF-CORE-TEST-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 

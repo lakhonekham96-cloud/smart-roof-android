@@ -3,22 +3,18 @@ from pathlib import Path
 import sys
 r=Path(sys.argv[1]);gradle=r/'build.gradle';s=gradle.read_text()
 assert s.count("applicationId 'la.smartroof.app'")==1
-gradle.write_text(s.replace("applicationId 'la.smartroof.app'","applicationId 'la.smartroof.app.colortest'"))
+gradle.write_text(s.replace("applicationId 'la.smartroof.app'","applicationId 'la.smartroof.app.coretest'"))
 m=r/'src/main/AndroidManifest.xml';s=m.read_text()
 assert s.count('android:label="SMART ROOF 3D"')==1
-assert s.count('android:authorities="la.smartroof.app.paintshare"')==1
-m.write_text(s.replace('android:label="SMART ROOF 3D"','android:label="SMART ROOF COLOR TEST"').replace('android:authorities="la.smartroof.app.paintshare"','android:authorities="la.smartroof.app.colortest.paintshare"'))
-count=0
+assert 'paintshare' not in s
+m.write_text(s.replace('android:label="SMART ROOF 3D"','android:label="SMART ROOF CORE TEST"'))
 for p in (r/'src/main/java').rglob('*.java'):
- s=p.read_text()
- count+=s.count('"la.smartroof.app.paintshare"')
- if '"la.smartroof.app.paintshare"' in s:p.write_text(s.replace('"la.smartroof.app.paintshare"','"la.smartroof.app.colortest.paintshare"'))
-assert count==2,count
+ assert 'la.smartroof.app.paintshare' not in p.read_text(),p
 h=r/'src/main/assets/index.html';s=h.read_text()
 assert s.count('              SMART ROOF 3D\n            </h1>')==1
-s=s.replace('              SMART ROOF 3D\n            </h1>','              SMART ROOF COLOR TEST · V2.0\n            </h1>',1)
+s=s.replace('              SMART ROOF 3D\n            </h1>','              SMART ROOF CORE TEST · V2.0\n            </h1>',1)
 assert s.count('rounded-md">V7.7</span>')==1
 s=s.replace('rounded-md">V7.7</span>','rounded-md">V2.0</span>',1)
 # Correct the old printable header, leaving named report DOM IDs and formulas untouched.
-s=s.replace('ລະບົບຄຳນວນກະເບື້ອງ 3D ຄົບວົງຈອນ — SMART ROOF 3D PRO V6.6','ລະບົບຄຳນວນກະເບື້ອງ 3D ຄົບວົງຈອນ — SMART ROOF COLOR TEST V2.0')
+s=s.replace('ລະບົບຄຳນວນກະເບື້ອງ 3D ຄົບວົງຈອນ — SMART ROOF 3D PRO V6.6','ລະບົບຄຳນວນກະເບື້ອງ 3D ຄົບວົງຈອນ — SMART ROOF CORE TEST V2.0')
 h.write_text(s)
