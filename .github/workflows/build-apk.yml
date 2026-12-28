@@ -274,7 +274,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 92').replace("versionName '6.6'","versionName '2.0'")
+          s=p.read_text().replace('versionCode 66','versionCode 93').replace("versionName '6.6'","versionName '2.0'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -1050,6 +1050,9 @@ jobs:
           node design/roof-three-front.test.cjs
           python design/install-three-front.py "$H"
           python "$D/install-bottom-drawer.py" "$H"
+          cp "$H" "$RUNNER_TEMP/sr-video-detail-before.html"
+          python design/install-video-detail.py "$H"
+          node --check design/test-video-detail.cjs
           node --check "$D/live-size-browser.cjs"
           node --check "$D/drawer-browser.cjs"
           node --check design/test-three-front.cjs
@@ -1123,6 +1126,7 @@ jobs:
           NODE_PATH="$QA/node_modules" node design/next-v20/live-size-browser.cjs project/app/src/main/assets "$RUNNER_TEMP/sr-size-before.html"
           NODE_PATH="$QA/node_modules" node design/next-v20/drawer-browser.cjs project/app/src/main/assets
           NODE_PATH="$QA/node_modules" node design/test-three-front.cjs project/app/src/main/assets "$RUNNER_TEMP/sr-size-before.html"
+          NODE_PATH="$QA/node_modules" node design/test-video-detail.cjs project/app/src/main/assets "$RUNNER_TEMP/sr-video-detail-before.html"
           cat > "$QA/test.cjs" <<'JS'
           const {chromium}=require('playwright');
           const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
@@ -1249,7 +1253,7 @@ jobs:
                 for(let n=17;n<=23;n++){
                   const shape='photo_ref'+n;
                   const result=await page.evaluate(shape=>{const family=roofShapeFamily(shape);document.querySelector('[data-qshape="'+family+'"]').click();if(shape==='photo_ref17'){const v=document.getElementById('roofReferenceSelect');v.value=shape;v.dispatchEvent(new Event('change',{bubbles:true}));}const m=calculateRoofMetrics(),g=m.photoGeometry,r=roofPartsResult(m);renderer.render(scene,camera);const snap=()=>JSON.stringify(getBOQItems(calculateRoofMetrics())),before=snap(),sel=document.getElementById('roofViewSelect'),choose=v=>{sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}));};let finite=true;houseGroup.traverse(o=>{if(o.isMesh&&o.geometry?.attributes?.position&&!o.geometry.attributes.position.array.every(Number.isFinite))finite=false;});const render=houseGroup.children.filter(x=>x.name.startsWith('photo-roof-face-')).length===g.faces.length&&renderer.info.render.calls>0&&finite&&!renderer.getContext().isContextLost();
-                    const valid=state.shape===shape&&m.photoId>=5&&document.querySelectorAll('[data-qshape]').length===16&&document.getElementById('roofReferenceSelect').value===shape&&Math.abs(r.plan-m.planArea)<1e-6&&Math.abs(r.slope-m.slopedArea)<1e-6&&document.getElementById('videoHouseInteriorToggle').hidden&&roofModelEdges(m).length>0;
+                    const valid=state.shape===shape&&m.photoId>=5&&document.querySelectorAll('[data-qshape]').length===17&&!!document.querySelector('[data-qshape=photo_ref24]')&&document.getElementById('roofReferenceSelect').value===shape&&Math.abs(r.plan-m.planArea)<1e-6&&Math.abs(r.slope-m.slopedArea)<1e-6&&document.getElementById('videoHouseInteriorToggle').hidden&&roofModelEdges(m).length>0;
                     const block=g.blocks,wallX=Math.max(...block.map(b=>b.x1))-Math.min(...block.map(b=>b.x0)),wallZ=Math.max(...block.map(b=>b.z1))-Math.min(...block.map(b=>b.z0));toggleRoofDimensions();const dims=Math.abs(roofDimsModel[0].n-wallX)<1e-6&&Math.abs(roofDimsModel[1].n-wallZ)<1e-6;toggleRoofDimensions();
                     choose('hologram');renderer.render(scene,camera);const holo=roofHoloOriginals.size>0&&roofHoloOutline.geometry.attributes.position.count>0;choose('plan2d');const plan=state.viewMode==='plan2d';choose('realistic');const prior=roofCladdingChoice;setRoofCladding('matched');renderer.render(scene,camera);const shera=houseGroup.children.filter(o=>o.name.startsWith('photo-roof-face-')).length===g.faces.length;setRoofCladding(prior);const version=document.getElementById('roofReferenceSelect');version.value=family;version.dispatchEvent(new Event('change',{bubbles:true}));const retained=state.shape===family;version.value=shape;version.dispatchEvent(new Event('change',{bubbles:true}));
                     return {render,valid,dims,holo,plan,shera,retained,unchanged:before===snap(),fits:document.documentElement.scrollWidth<=innerWidth+2};},shape);
@@ -1432,7 +1436,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/sr-pilot-badging.txt
-          grep -F "package: name='la.smartroof.app.menutest' versionCode='92' versionName='2.0'" /tmp/sr-pilot-badging.txt
+          grep -F "package: name='la.smartroof.app.menutest' versionCode='93' versionName='2.0'" /tmp/sr-pilot-badging.txt
           grep -F "application-label:'SMART ROOF MENU TEST'" /tmp/sr-pilot-badging.txt
           ! "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -F ".paintshare"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
