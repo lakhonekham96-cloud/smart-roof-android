@@ -17,25 +17,24 @@ const server=http.createServer((req,res)=>{
  const dump=()=>page.evaluate(()=>({width:state.width,length:state.length,eave:state.eave,pitch:state.pitch,wastage:state.wastagePct,shape:state.shape,metrics:calculateRoofMetrics().slopedArea,rows:JSON.stringify(getBOQItems(calculateRoofMetrics()))}));
  const controls=async()=>{for(const [id,value] of Object.entries({inputWidth:'10.5',inputLength:'12',inputEave:'0.5',inputPitchNum:'30',inputWastageNum:'8'})){await page.locator('#'+id).fill(value);}};
  await ready('/');
- await page.locator('#srLiveSize>summary').click();
  assert(await page.evaluate(ids=>ids.every(id=>document.querySelectorAll('#'+id).length===1&&document.getElementById('srLiveSize').contains(document.getElementById(id))),ids));
  for(const width of [320,360,390,412,700]){
   await page.setViewportSize({width,height:850});
-  assert(await page.locator('#srLiveSize').evaluate(p=>{const r=p.getBoundingClientRect(),grid=p.querySelector('.sr-size-grid');const canvas=document.querySelector('#srSizeCanvas').getBoundingClientRect();return p.open&&r.left>=0&&r.right<=innerWidth+1&&r.right<=canvas.left+1&&canvas.width>=120&&grid.scrollWidth<=grid.clientWidth+1&&[...p.querySelectorAll('.sr-size-controls input,.sr-size-controls button')].every(e=>{let q=e.getBoundingClientRect();return q.width>=30&&q.height>=34&&q.left>=r.left&&q.right<=r.right})}),'size panel '+width);
+  assert(await page.locator('#srLiveSize').evaluate(p=>{const r=p.getBoundingClientRect(),grid=p.querySelector('.sr-size-grid');const canvas=document.querySelector('#srSizeCanvas').getBoundingClientRect();return p.open&&r.left>=0&&r.right<=innerWidth+1&&r.top>=canvas.bottom-1&&canvas.width>=280&&grid.scrollWidth<=grid.clientWidth+1&&[...p.querySelectorAll('.sr-size-controls input,.sr-size-controls button')].every(e=>{let q=e.getBoundingClientRect();return q.width>=30&&q.height>=34&&q.left>=r.left&&q.right<=r.right})}),'size panel '+width);
  }
  await page.setViewportSize({width:390,height:850});
  await page.evaluate(()=>selectRoofShape('gable'));await controls();
  const updated=await dump();assert.equal(updated.width,10.5);assert.equal(updated.length,12);assert.equal(updated.eave,.5);assert.equal(updated.pitch,30);assert.equal(updated.wastage,8);
  assert(Math.abs(updated.metrics-(10.5*12/Math.cos(Math.PI/6)))<1e-5);
- const inc=page.locator('#srLiveSize button[data-step-target="inputWidth"][data-step-delta="0.5"]');await inc.click();const plus=await dump();assert.equal(plus.width,11);assert(plus.metrics>updated.metrics&&plus.rows!==updated.rows);
+ const inc=page.locator('#srLiveSize button[data-step-target="inputWidth"][data-step-delta="0.5"]');await inc.click();const plus=await dump();assert.equal(plus.width,11);assert(plus.metrics>updated.metrics&&plus.rows!==updated.rows);assert(await page.evaluate(()=>document.getElementById("srLiveTileCount").textContent.trim()===document.getElementById("pillTiles").textContent.trim()));
  await page.locator('#srLiveSize>summary').click();assert(!(await page.locator('#srLiveSize').evaluate(e=>e.open)));assert(await page.evaluate(()=>document.querySelector('#srSizeCanvas').clientWidth===document.querySelector('#srSizeStage').clientWidth));
- await page.locator('[data-mobtab="config"]').click();await page.locator('#srOpenLiveSize').click();await page.waitForFunction(()=>state.activeMobileTab==='studio'&&document.querySelector('#srLiveSize').open);
- await page.locator('#srToolFinderNav').click();await page.locator('[data-tool="config"]').click();assert(await page.evaluate(()=>state.activeMobileTab==='studio'&&document.querySelector('#srLiveSize').open));
- await page.evaluate(()=>window.scrollTo(0,document.querySelector('#srLiveSize').getBoundingClientRect().top+window.scrollY-130));
+ await page.locator('#srLeftMenu').click();await page.locator('[data-mobtab="config"]').click();await page.locator('#srOpenLiveSize').click();await page.waitForFunction(()=>state.activeMobileTab==='studio'&&document.querySelector('#srLiveSize').open);
+ await page.locator('#srLeftMenu').click();await page.locator('#srToolFinderNav').click();await page.locator('[data-tool="config"]').click();assert(await page.evaluate(()=>state.activeMobileTab==='studio'&&document.querySelector('#srLiveSize').open));
+ await page.evaluate(()=>window.scrollTo(0,document.querySelector('#srSizeStage').getBoundingClientRect().top+window.scrollY-80));
  if(capture)await page.screenshot({path:capture});
  if(before){
   const snap=await dump();await ready('/before');await page.evaluate(()=>{switchMobileTab('config');selectRoofShape('gable')});await controls();await page.locator('button[data-step-target="inputWidth"][data-step-delta="0.5"]').click();const old=await dump();assert.deepEqual({metrics:snap.metrics,rows:snap.rows},{metrics:old.metrics,rows:old.rows});
  }
  assert.equal(errors.length,0,errors.join('\n'));assert.equal(external.length,0,external.join('\n'));
- console.log('PASS LIVE_SIZE 5 widths, one canonical set, actual input and stepper update state/area/BOQ, settings and finder routes, no external requests'+(before?', original UI metric/BOQ parity':''));
+ console.log('PASS BOTTOM_SIZE 5 widths, one canonical set, actual input and stepper update state/area/BOQ, settings and finder routes, no external requests'+(before?', original UI metric/BOQ parity':''));
  }finally{if(b)await b.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
