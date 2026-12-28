@@ -1,13 +1,13 @@
-"""Explicit local document picker; apply after catalog and photo installers. No camera, network, or new permissions."""
+"""Explicit local document picker; apply after catalog installer (photo AI paused). No camera, network, or new permissions."""
 from pathlib import Path
 import sys
 p=Path(sys.argv[1]);s=p.read_text()
 def once(a,b):
  global s
  assert s.count(a)==1,(a,s.count(a));s=s.replace(a,b,1)
-a='if("/paint-export".equals(u.getPath())){if(r.hasGesture())pickPaintExport();return true;}'
+a='if("/catalog-photo-pack".equals(u.getPath())){if(r.hasGesture())pickCatalogPhotoPack();return true;}'
 once(a,a+'if("/glb-export".equals(u.getPath())){if(r.hasGesture())pickGlbExport();return true;}')
-a='   if(requestCode==PAINT_EXPORT_REQUEST)'
+a='   if(requestCode==CATALOG_PHOTO_PACK_REQUEST)'
 once(a,'''   if(requestCode==GLB_EXPORT_REQUEST){if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)beginGlbTransfer(data.getData());else glbDone("cancelled");return;}
 '''+a)
 a=' @Override public void onBackPressed()'
