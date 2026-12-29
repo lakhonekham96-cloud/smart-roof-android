@@ -1,4 +1,4 @@
-name: SMART ROOF MENU CLASSIC TEST APK
+name: SMART ROOF ORDER ARCHIVE TEST APK
 on:
   workflow_dispatch:
   push:
@@ -274,7 +274,7 @@ jobs:
           '''+s[b:]
           p.write_text(s)
           p=Path('project/app/build.gradle')
-          s=p.read_text().replace('versionCode 66','versionCode 95').replace("versionName '6.6'","versionName '2.0'")
+          s=p.read_text().replace('versionCode 66','versionCode 96').replace("versionName '6.6'","versionName '2.0'")
           p.write_text(s)
           p=Path('project/app/src/main/assets/index.html')
           s=p.read_text().replace('Internet API: API Key required (server)','Offline • ຕັ້ງຄ່າ Serper API ເມື່ອຕ້ອງການ').replace('Internet API: open via server.py','Offline • ບໍ່ພົບ API')
@@ -1106,6 +1106,13 @@ jobs:
           run-id: 52266171247
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/sr141-apk
+      - name: Retrieve previous Order TEST 143 for coexistence checks
+        uses: actions/download-artifact@v4
+        with:
+          name: SMART-ROOF-ORDER-TEST-APK
+          run-id: 52280761510
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/sr143-apk
       - name: Verify previous APK digests and prepare old local assets
         run: |
           set -eu
@@ -1113,7 +1120,7 @@ jobs:
           import os,hashlib,zipfile
           from pathlib import Path
           tmp=Path(os.environ['RUNNER_TEMP'])
-          for build,digest in [(127,'c824b3f01cdd37b198a0d6b5081475efeecd65481f776536460e3385a34f75b3'),(129,'7e5f9179bef362d883f8d3a4eb50dfe23887aae84c4d93bce54005a8c8e9a52f'),(133,'fee1e1f11ed67d18f80eb768840625b09cce8c9bef9239bf4f335b3768f9e730'),(134,'8536ea39e0e48b58b8427b7b6ff04d3df5f48865666502843b280b72ec5b5ff3'),(137,'db54c5c4211b25aaad46525576fb2cf478330eea98a7306f0e64ffbee6aa1e72'),(140,'5c85d4ea1e4a19d6921096308e97cfaf24e095e410f7ea77f1c7709ac3099c0d'),(141,'2fe76de96f85389ce902e6ed237b001be4183a237491f9b5d8ae79e4280733bf')]:
+          for build,digest in [(127,'c824b3f01cdd37b198a0d6b5081475efeecd65481f776536460e3385a34f75b3'),(129,'7e5f9179bef362d883f8d3a4eb50dfe23887aae84c4d93bce54005a8c8e9a52f'),(133,'fee1e1f11ed67d18f80eb768840625b09cce8c9bef9239bf4f335b3768f9e730'),(134,'8536ea39e0e48b58b8427b7b6ff04d3df5f48865666502843b280b72ec5b5ff3'),(137,'db54c5c4211b25aaad46525576fb2cf478330eea98a7306f0e64ffbee6aa1e72'),(140,'5c85d4ea1e4a19d6921096308e97cfaf24e095e410f7ea77f1c7709ac3099c0d'),(141,'2fe76de96f85389ce902e6ed237b001be4183a237491f9b5d8ae79e4280733bf'),(143,'aa6fda03ff686f5e89449b84621a097bc25aa6c54d4e7aaf2169055ab50916cb')]:
             files=list((tmp/f'sr{build}-apk').rglob('app-debug.apk'))
             if len(files)!=1:
               print(f'Previous #{build} unavailable; comparison not assessed')
@@ -1461,8 +1468,8 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/roof-permissions.txt
           sha256sum "$APK" | tee /tmp/roof-sha256.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/sr-pilot-badging.txt
-          grep -F "package: name='la.smartroof.app.orderclassictest' versionCode='95' versionName='2.0'" /tmp/sr-pilot-badging.txt
-          grep -F "application-label:'SMART ROOF ORDER TEST'" /tmp/sr-pilot-badging.txt
+          grep -F "package: name='la.smartroof.app.orderarchivetest' versionCode='96' versionName='2.0'" /tmp/sr-pilot-badging.txt
+          grep -F "application-label:'SMART ROOF ARCHIVE TEST'" /tmp/sr-pilot-badging.txt
           ! "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml | grep -F ".paintshare"
           cat /tmp/roof-sha256.txt >> "$GITHUB_STEP_SUMMARY"
           echo "### APK permission inventory" >> "$GITHUB_STEP_SUMMARY"
@@ -1508,22 +1515,25 @@ jobs:
             adb install -r "$(cat "$RUNNER_TEMP/sr140-verified.txt")"
             test -f "$RUNNER_TEMP/sr141-verified.txt"
             adb install -r "$(cat "$RUNNER_TEMP/sr141-verified.txt")"
+            test -f "$RUNNER_TEMP/sr143-verified.txt"
+            adb install -r "$(cat "$RUNNER_TEMP/sr143-verified.txt")"
             adb install -r project/app/build/outputs/apk/debug/app-debug.apk
             adb shell pm list packages | grep -Fx "package:la.smartroof.app"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.coretest"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.menutest"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.classictest"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.orderclassictest"
+            adb shell pm list packages | grep -Fx "package:la.smartroof.app.orderarchivetest"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.pilot"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.studio"
             adb shell pm list packages | grep -Fx "package:la.smartroof.app.painttest"
-            echo "PASS ANDROID_COLOR_TEST_SIDE_BY_SIDE original #127, GLB TEST #129, Studio #133, Paint #134, Core #137, Menu #140, Classic #141 and Order TEST coexist"
-            adb shell am start -W -n la.smartroof.app.orderclassictest/la.smartroof.app.MainActivity
+            echo "PASS ANDROID_COLOR_TEST_SIDE_BY_SIDE original #127, GLB TEST #129, Studio #133, Paint #134, Core #137, Menu #140, Classic #141, Order #143 and Archive TEST coexist"
+            adb shell am start -W -n la.smartroof.app.orderarchivetest/la.smartroof.app.MainActivity
             sleep 10
-            adb shell pidof la.smartroof.app.orderclassictest
+            adb shell pidof la.smartroof.app.orderarchivetest
             adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am force-stop la.smartroof.app.orderclassictest
-            adb shell am instrument -w -r la.smartroof.app.orderclassictest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
+            adb shell am force-stop la.smartroof.app.orderarchivetest
+            adb shell am instrument -w -r la.smartroof.app.orderarchivetest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/native-print-result.txt
             grep 'PASS ANDROID_LIVE_SIZE_BOTTOM_DRAWER' /tmp/native-print-result.txt
             grep 'PASS ANDROID_PROVISIONAL_MODEL_24' /tmp/native-print-result.txt
             grep 'PASS ANDROID_3D_ALL_16' /tmp/native-print-result.txt
@@ -1567,12 +1577,12 @@ jobs:
             adb shell settings put global window_animation_scale 1.0
             adb shell settings put global transition_animation_scale 1.0
             adb install -r project/app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -W -n la.smartroof.app.orderclassictest/la.smartroof.app.MainActivity
+            adb shell am start -W -n la.smartroof.app.orderarchivetest/la.smartroof.app.MainActivity
             sleep 10
-            adb shell pidof la.smartroof.app.orderclassictest
+            adb shell pidof la.smartroof.app.orderarchivetest
             adb install -r project/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am force-stop la.smartroof.app.orderclassictest
-            bash -o pipefail -c 'timeout 600 adb shell am instrument -w -r -e orderOnly true la.smartroof.app.orderclassictest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/order-print-result.txt' || { adb logcat -d -t 500; exit 1; }
+            adb shell am force-stop la.smartroof.app.orderarchivetest
+            bash -o pipefail -c 'timeout 600 adb shell am instrument -w -r -e orderOnly true la.smartroof.app.orderarchivetest.test/la.smartroof.app.PdfSmokeRunner | tee /tmp/order-print-result.txt' || { adb logcat -d -t 500; exit 1; }
             grep 'PASS ANDROID_ACTUAL_ORDER' /tmp/order-print-result.txt
             grep 'PASS NATIVE_ORDER_PRINT_JOB_CREATED' /tmp/order-print-result.txt
             grep 'INSTRUMENTATION_CODE: -1' /tmp/order-print-result.txt
@@ -1580,8 +1590,9 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SMART-ROOF-ORDER-TEST-APK
+          name: SMART-ROOF-ARCHIVE-TEST-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
 
 
